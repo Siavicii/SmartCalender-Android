@@ -790,6 +790,16 @@
         ],
         "isHoliday": true,
         "source": "ایرنا"
+      },
+      {
+        "title": "مدارس و مراکز آموزش عالی یزد غیرحضوری شد",
+        "reason": "شیوع آنفلوانزا",
+        "scope": "schools",
+        "cities": [
+          "یزد"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
       }
     ]
   },
