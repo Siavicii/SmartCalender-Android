@@ -299,38 +299,140 @@ const BASE_EV={"1-1":[["جشن نوروز و آغاز سال نو (تعطیل ر
 const IR_OFFICIAL_YEAR_HOL={"1405":{"1-1":[["عید سعید فطر (تعطیل رسمی)",1]],"1-2":[["تعطیل به مناسبت عید سعید فطر (تعطیل رسمی)",1]],"1-25":[["شهادت امام جعفر صادق (ع) (تعطیل رسمی)",1]],"3-6":[["عید سعید قربان (تعطیل رسمی)",1]],"3-14":[["عید سعید غدیر خم (تعطیل رسمی)",1]],"4-3":[["تاسوعای حسینی (تعطیل رسمی)",1]],"4-4":[["عاشورای حسینی (تعطیل رسمی)",1]],"5-13":[["اربعین حسینی (تعطیل رسمی)",1]],"5-21":[["رحلت حضرت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع) (تعطیل رسمی)",1]],"5-22":[["شهادت امام رضا (ع) (تعطیل رسمی)",1]],"5-30":[["شهادت امام حسن عسکری (ع) (تعطیل رسمی)",1]],"6-8":[["ولادت حضرت رسول اکرم (ص) و امام جعفر صادق (ع) (تعطیل رسمی)",1]],"8-22":[["شهادت حضرت فاطمه زهرا (س) (تعطیل رسمی)",1]],"10-2":[["ولادت امام علی (ع) و روز پدر (تعطیل رسمی)",1]],"10-16":[["مبعث حضرت رسول اکرم (ص) (تعطیل رسمی)",1]],"11-4":[["ولادت حضرت قائم (عج) / نیمه شعبان (تعطیل رسمی)",1]],"12-9":[["شهادت امام علی (ع) (تعطیل رسمی)",1]],"12-19":[["عید سعید فطر (تعطیل رسمی)",1]],"12-20":[["تعطیل به مناسبت عید سعید فطر (تعطیل رسمی)",1]],"1-30":[["ولادت حضرت معصومه (س) و روز دختر",0]],"2-9":[["ولادت امام رضا (ع)",0]],"2-28":[["سالروز ازدواج حضرت علی (ع) و حضرت فاطمه (س) و روز ازدواج",0]],"3-5":[["روز عرفه (روز نیایش)",0]],"9-9":[["ولادت حضرت فاطمه زهرا (س) و روز زن و مادر",0]],"9-20":[["ولادت امام محمد باقر (ع)",0]],"9-22":[["شهادت امام علی النقی (ع)",0]],"9-29":[["ولادت امام محمد تقی (ع)",0]]},"1406":{"1-14":[["شهادت امام جعفر صادق (ع) (تعطیل رسمی)",1]],"2-27":[["عید سعید قربان (تعطیل رسمی)",1]],"3-4":[["عید سعید غدیر خم (تعطیل رسمی)",1]],"3-24":[["تاسوعای حسینی (تعطیل رسمی)",1]],"3-25":[["عاشورای حسینی (تعطیل رسمی)",1]],"5-3":[["اربعین حسینی (تعطیل رسمی)",1]],"5-11":[["رحلت حضرت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع) (تعطیل رسمی)",1]],"5-12":[["شهادت امام رضا (ع) (تعطیل رسمی)",1]],"5-20":[["شهادت امام حسن عسکری (ع) (تعطیل رسمی)",1]],"5-29":[["ولادت حضرت رسول اکرم (ص) و امام جعفر صادق (ع) (تعطیل رسمی)",1]],"8-11":[["شهادت حضرت فاطمه زهرا (س) (تعطیل رسمی)",1]],"9-21":[["ولادت امام علی (ع) و روز پدر (تعطیل رسمی)",1]],"10-5":[["مبعث حضرت رسول اکرم (ص) (تعطیل رسمی)",1]],"10-23":[["ولادت حضرت قائم (عج) / نیمه شعبان (تعطیل رسمی)",1]],"11-28":[["شهادت امام علی (ع) (تعطیل رسمی)",1]],"12-8":[["عید سعید فطر (تعطیل رسمی)",1]],"12-9":[["تعطیل به مناسبت عید سعید فطر (تعطیل رسمی)",1]],"1-19":[["ولادت حضرت معصومه (س) و روز دختر",0]],"1-29":[["ولادت امام رضا (ع)",0]],"2-18":[["سالروز ازدواج حضرت علی (ع) و حضرت فاطمه (س) و روز ازدواج",0]],"2-26":[["روز عرفه (روز نیایش)",0]],"8-28":[["ولادت حضرت فاطمه زهرا (س) و روز زن و مادر",0]]}};
 const REMOTE_IR_HOL_KEY="smartcal_remote_ir_hol_v1";
 let remoteIrHol=JSON.parse(localStorage.getItem(REMOTE_IR_HOL_KEY)||"{}");
+const CITY_TO_PROVINCE_APP = {
+  "تهران": "تهران", "ری": "تهران", "شمیرانات": "تهران", "اسلامشهر": "تهران", "کرج": "البرز",
+  "سنندج": "کردستان", "سقز": "کردستان", "مریوان": "کردستان", "بانه": "کردستان", "قروه": "کردستان", "بیجار": "کردستان",
+  "ارومیه": "آذربایجان غربی", "مهاباد": "آذربایجان غربی", "بوکان": "آذربایجان غربی", "خوی": "آذربایجان غربی",
+  "تبریز": "آذربایجان شرقی", "مراغه": "آذربایجان شرقی",
+  "مشهد": "خراسان رضوی", "نیشابور": "خراسان رضوی",
+  "اصفهان": "اصفهان", "کاشان": "اصفهان",
+  "شیراز": "فارس", "مرودشت": "فارس",
+  "اهواز": "خوزستان", "آبادان": "خوزستان", "خرمشهر": "خوزستان",
+  "رشت": "گیلان", "انزلی": "گیلان", "ساری": "مازندران", "بابل": "مازندران", "گرگان": "گلستان",
+  "کرمانشاه": "کرمانشاه", "ایلام": "ایلام", "همدان": "همدان", "اراک": "مرکزی", "قم": "قم",
+  "قزوین": "قزوین", "زنجان": "زنجان", "اردبیل": "اردبیل", "یزد": "یزد", "کرمان": "کرمان",
+  "بندرعباس": "هرمزگان", "بوشهر": "بوشهر", "زاهدان": "سیستان و بلوچستان", "خرم‌آباد": "لرستان",
+  "شهرکرد": "چهارمحال و بختیاری", "یاسوج": "کهگیلویه و بویراحمد", "سمنان": "سمنان", "بجنورد": "خراسان شمالی", "بیرجند": "خراسان جنوبی"
+};
+
+function mergeHolidaysPayloads(docs) {
+  if (!Array.isArray(docs) || !docs.length) return null;
+  const merged = {};
+  const mergedEmg = {};
+  let bestMetaTs = -1;
+  let bestMeta = null;
+
+  for (const d of docs) {
+    if (!d || typeof d !== "object" || Array.isArray(d)) continue;
+    for (const k of Object.keys(d)) {
+      if (/^\d{4}$/.test(k) && d[k] && typeof d[k] === "object") {
+        if (!merged[k]) merged[k] = { ...d[k] };
+        else {
+          for (const dk of Object.keys(d[k])) {
+            if (!merged[k][dk]) merged[k][dk] = d[k][dk];
+          }
+        }
+      }
+    }
+    if (d._meta && typeof d._meta === "object") {
+      const mts = Number(d._meta.last_time_ir_check_ts || 0);
+      if (mts >= bestMetaTs) { bestMetaTs = mts; bestMeta = d._meta; }
+    }
+    if (d.emergency && typeof d.emergency === "object") {
+      for (const dk of Object.keys(d.emergency)) {
+        const arr = d.emergency[dk];
+        if (!Array.isArray(arr) || !arr.length) continue;
+        if (!mergedEmg[dk]) mergedEmg[dk] = [];
+        for (const it of arr) {
+          if (!it || !it.title) continue;
+          const sig = normFaCity(it.title) + "|" + (Array.isArray(it.cities) ? it.cities.map(normFaCity).sort().join(",") : "");
+          if (!mergedEmg[dk].some(ex => (normFaCity(ex.title) + "|" + (Array.isArray(ex.cities) ? ex.cities.map(normFaCity).sort().join(",") : "")) === sig)) {
+            mergedEmg[dk].push(it);
+          }
+        }
+      }
+    }
+  }
+  merged.emergency = mergedEmg;
+  if (bestMeta) merged._meta = bestMeta;
+  return merged;
+}
+
+async function fetchHolidayDoc(u, timeoutMs = 6500) {
+  const fullUrl = u + (u.includes("?") ? "&" : "?") + "t=" + Date.now();
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+    const r = await fetch(fullUrl, { cache: "no-store", signal: ctrl.signal });
+    clearTimeout(tid);
+    if (r && r.ok) {
+      const d = await r.json();
+      if (d && typeof d === "object" && !Array.isArray(d)) return d;
+    }
+  } catch (e) {}
+  if (u.startsWith("https://")) {
+    try {
+      if (window.NativePlatformBridge && typeof window.NativePlatformBridge.fetchUrlAsync === "function") {
+        const txt = await window.NativePlatformBridge.fetchUrlAsync(fullUrl, timeoutMs);
+        if (txt) { const d = JSON.parse(txt); if (d && typeof d === "object" && !Array.isArray(d)) return d; }
+      } else if (window.AndroidBridge && typeof window.AndroidBridge.fetchUrlNativeAsync === "function" && typeof fetchUrlNativePromise === "function") {
+        const txt = await fetchUrlNativePromise(fullUrl, timeoutMs);
+        if (txt) { const d = JSON.parse(txt); if (d && typeof d === "object" && !Array.isArray(d)) return d; }
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
 async function syncRemoteIrHolidays(force=false){
   const lastTs=Number(localStorage.getItem(REMOTE_IR_HOL_KEY+"_ts")||0);
-  if(!force && Date.now()-lastTs<7200000) return false;
-  const urls=[
-    "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-Android@main/holidays.json",
+  const hasAnyEmg = !!(remoteIrHol && remoteIrHol.emergency && Object.keys(remoteIrHol.emergency).length > 0);
+  // 15-min refresh TTL; immediately refresh if emergency cache is empty or forced
+  if(!force && hasAnyEmg && (Date.now()-lastTs < 900000)) return false;
+  if(!force && !hasAnyEmg && (Date.now()-lastTs < 180000)) return false;
+
+  const isLocalFile = (location.protocol === "file:");
+  const urls = [
+    ...(isLocalFile ? [] : ["./holidays.json"]),
     "https://raw.githubusercontent.com/Siavicii/SmartCalender-Android/main/holidays.json",
-    "./holidays.json"
+    "https://raw.githubusercontent.com/Siavicii/SmartCalender-PWA/main/holidays.json",
+    "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-Android@main/holidays.json",
+    "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-PWA@main/holidays.json"
   ];
-  for(const u of urls){
-    try{
-      const r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
-      if(!r.ok) continue;
-      const d=await r.json();
-      if(d && typeof d==="object" && !Array.isArray(d)){
-        remoteIrHol=d;
-        localStorage.setItem(REMOTE_IR_HOL_KEY,JSON.stringify(d));
-        localStorage.setItem(REMOTE_IR_HOL_KEY+"_ts",String(Date.now()));
-        if (window.NativePlatformBridge && typeof window.NativePlatformBridge.syncHolidays === "function") {
-          try { window.NativePlatformBridge.syncHolidays(d); } catch (e) {}
-        }
-        if(typeof render==="function") render();
-        return true;
-      }
-    }catch(e){}
+
+  const settled = await Promise.allSettled(urls.map(u => fetchHolidayDoc(u, 6500)));
+  const docs = settled.map(s => (s.status === "fulfilled" ? s.value : null)).filter(Boolean);
+  if (!docs.length) return false;
+
+  const merged = mergeHolidaysPayloads(docs);
+  if (merged) {
+    remoteIrHol = merged;
+    localStorage.setItem(REMOTE_IR_HOL_KEY, JSON.stringify(merged));
+    localStorage.setItem(REMOTE_IR_HOL_KEY + "_ts", String(Date.now()));
+    if (window.NativePlatformBridge && typeof window.NativePlatformBridge.syncHolidays === "function") {
+      try { window.NativePlatformBridge.syncHolidays(merged); } catch (e) {}
+    }
+    if (typeof render === "function") render();
+    return true;
   }
   return false;
 }
-setTimeout(()=>{try{syncRemoteIrHolidays(false);}catch(e){}},3500);
+setTimeout(()=>{try{syncRemoteIrHolidays(false);}catch(e){}}, 900);
 
-// Emergency AI-Detected Closures (matched to user's selected city or nationwide)
+// Emergency AI-Detected Closures (matched to user's selected city/province or nationwide)
 function normFaCity(s) {
-  return String(s || "").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\s+/g, " ").trim();
+  return String(s || "")
+    .replace(/\([^)]*\)/g, "")
+    .replace(/ي/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/^استان\s+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function isUserCityIranian() {
+  const cityRaw = (cfg && cfg.city ? cfg.city.split(",")[2] : "") || "";
+  const userCity = normFaCity(cityRaw);
+  return !!(userCity && CITY_TO_PROVINCE_APP[userCity]);
 }
 function getEmergencyHolidaysForDay(jy, jm, jd) {
   const emgMap = (remoteIrHol && remoteIrHol.emergency) || {};
@@ -338,11 +440,12 @@ function getEmergencyHolidaysForDay(jy, jm, jd) {
   if (!Array.isArray(list) || !list.length) return [];
   const cityRaw = (cfg && cfg.city ? cfg.city.split(",")[2] : "") || "";
   const userCity = normFaCity(cityRaw);
-  const userProv = normFaCity((cfg && cfg.province) || "");
+  const inferredProv = CITY_TO_PROVINCE_APP[userCity] || "";
+  const userProv = normFaCity((cfg && cfg.province) || inferredProv);
   return list.filter(item => {
     if (!item || !item.title) return false;
-    const cities = Array.isArray(item.cities) ? item.cities.map(normFaCity) : [];
-    if (!cities.length || cities.some(c => c === "سراسری" || c === "کل کشور" || c === "ایران" || c === "all")) return true;
+    const cities = Array.isArray(item.cities) ? item.cities.map(normFaCity).filter(Boolean) : [];
+    if (!cities.length || cities.some(c => c === "سراسری" || c === "کل کشور" || c === "ایران" || c.toLowerCase() === "all")) return true;
     if (!userCity && !userProv) return true;
     return cities.some(c =>
       (userCity && (c.includes(userCity) || userCity.includes(c))) ||
@@ -350,6 +453,56 @@ function getEmergencyHolidaysForDay(jy, jm, jd) {
     );
   });
 }
+let _dismissedAppEmgSig = "";
+function renderTopEmergencyBannerApp() {
+  const banner = document.getElementById("topEmergencyBanner");
+  if (!banner || typeof tod === "undefined" || typeof j2d !== "function" || typeof d2j !== "function") return;
+  const todayItems = getEmergencyHolidaysForDay(tod.jy, tod.jm, tod.jd);
+  const tom = d2j(j2d(tod.jy, tod.jm, tod.jd) + 1);
+  const tomItems = getEmergencyHolidaysForDay(tom.jy, tom.jm, tom.jd);
+  const entries = [];
+  if (todayItems.length) entries.push({ dayLbl: tr("امروز", "ئەمڕۆ", "Today"), j: { ...tod }, items: todayItems });
+  if (tomItems.length) entries.push({ dayLbl: tr("فردا", "سبەی", "Tomorrow"), j: { ...tom }, items: tomItems });
+  if (!entries.length) {
+    banner.style.display = "none";
+    banner.innerHTML = "";
+    return;
+  }
+  const sig = entries.map(e => `${e.j.jy}-${e.j.jm}-${e.j.jd}:${e.items.map(x => x.title).join("|")}`).join(";");
+  if (sig === _dismissedAppEmgSig) { banner.style.display = "none"; return; }
+  const allItems = entries.flatMap(e => e.items);
+  const anyFull = allItems.some(it => it.isHoliday !== false && it.scope !== "schools");
+  banner.className = "top-emg-banner" + (anyFull ? "" : " scope-schools");
+  banner.style.display = "flex";
+  banner.innerHTML = entries.map((en, idx) => {
+    const it = en.items[0];
+    const scopeLbl = it.scope === "schools"
+      ? tr("مدارس / غیرحضوری", "قوتابخانەکان", "Schools Only")
+      : (it.scope === "offices" ? tr("ادارات", "فەرمانگەکان", "Offices") : tr("تعطیلی اضطراری", "پشووی نائاسایی", "Emergency"));
+    const citiesStr = Array.isArray(it.cities) && it.cities.length ? it.cities.join("، ") : tr("سراسری", "سەرتاسەری", "Nationwide");
+    const subTxt = [it.reason, `📍 ${citiesStr}`, it.source ? `🤖 ${it.source}` : ""].filter(Boolean).join(" • ");
+    return `
+      <div class="top-emg-row">
+        <div class="top-emg-main" onclick="sel={jy:${en.j.jy},jm:${en.j.jm},jd:${en.j.jd}};if(typeof syncViewToCalType==='function')syncViewToCalType(cfg.calType||'jalali');render();document.getElementById('dayDetailCard')?.scrollIntoView({behavior:'smooth',block:'nearest'});">
+          <span style="font-size:18px;line-height:1">🚨</span>
+          <div style="min-width:0;flex:1">
+            <div class="emg-title">${esc(en.dayLbl)}: ${esc(it.title)}${en.items.length > 1 ? ` (+${fa(en.items.length - 1)})` : ""}</div>
+            <div class="emg-reason" style="font-size:10.5px;opacity:.9">${esc(subTxt)}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
+          <span class="tag" style="font-size:9.5px;font-weight:800">${esc(scopeLbl)}</span>
+          ${idx === 0 ? `<button type="button" class="ibtn" style="width:24px;height:24px;padding:0;font-size:11px" onclick="window._dismissTopEmgBanner('${sig.replace(/'/g, "")}')" title="${tr("بستن موقت", "داخستنی کاتی", "Dismiss")}">✕</button>` : ""}
+        </div>
+      </div>
+    `;
+  }).join('<div style="border-top:1px dashed var(--brd);margin:4px 0"></div>');
+}
+window._dismissTopEmgBanner = function(sig) {
+  _dismissedAppEmgSig = sig;
+  const b = document.getElementById("topEmergencyBanner");
+  if (b) b.style.display = "none";
+};
 function renderEmergencyHolidayBox(jy, jm, jd) {
   const box = document.getElementById("emergencyHolBox");
   if (!box) return;
@@ -852,14 +1005,15 @@ function getEv(y,m,d){
         if (!isDupEvTitle(r, item[0])) r.push(item);
       });
     }
-    if (typeof getEmergencyHolidaysForDay === "function") {
-      const emgList = getEmergencyHolidaysForDay(y, m, d);
-      emgList.forEach(it => {
-        const isH = (it.isHoliday !== false && it.scope !== "schools") ? 1 : 0;
-        const lbl = it.reason ? `🚨 ${it.title} (${it.reason})` : `🚨 ${it.title}`;
-        if (!r.some(ex => ex[0] === lbl)) r.push([lbl, isH]);
-      });
-    }
+  }
+
+  if (showCountry && (activeCountry === "IR" || cfg?.lang === "fa" || (typeof isUserCityIranian === "function" && isUserCityIranian())) && typeof getEmergencyHolidaysForDay === "function") {
+    const emgList = getEmergencyHolidaysForDay(y, m, d);
+    emgList.forEach(it => {
+      const isH = (it.isHoliday !== false && it.scope !== "schools") ? 1 : 0;
+      const lbl = it.reason ? `🚨 ${it.title} (${it.reason})` : `🚨 ${it.title}`;
+      if (!r.some(ex => ex[0] === lbl)) r.push([lbl, isH]);
+    });
   }
 
   if (showCountry && (activeCountry === "IR" || activeCountry === "IQ") && (cfg?.calType==="kurdish" || cfg?.lang==="ku") && KURDISH_EV[k]) {
@@ -2261,20 +2415,29 @@ function applyLanguageUI() {
   }
   setTxt("#convModal .pbtn", "تبدیل تاریخ و نمایش در صفحه", "گۆڕینی ڕێکەوت و پیشاندان", "Convert Date & Jump to Date");
 
-  // Settings Modal Labels
-  setTxt("#setModalTit", "⚙️ تنظیمات، شخصی‌سازی و پشتیبان‌گیری", "⚙️ ڕێکخستن، تایبەتمەندکردن و پاڵپشتی", "⚙️ Settings, Customization & Backup");
-  const themeOpts = document.getElementById("setTheme")?.options;
+  // Design Studio & Settings Modal Labels (Zero Duplicate Controls)
+  setTxt("#styleModalTit", "🎨 طراحی، زبان، فونت و پوسته", "🎨 دیزاین، زمان، فۆنت و ڕووکار", "🎨 Design, Language, Font & Theme");
+  setTxt("#setModalTit", "⚙️ تنظیمات تقویم، شهر و پشتیبان‌گیری", "⚙️ ڕێکخستنی ڕۆژژمێر، شار و پاڵپشتی", "⚙️ Calendar, City & Backup Settings");
+  const themeOpts = document.getElementById("styleThemeSel")?.options;
   if (themeOpts && themeOpts.length >= 3) {
-    themeOpts[0].textContent = tr("خودکار (گوشی)", "خۆکار (مۆبایل)", "Auto (System)");
-    themeOpts[1].textContent = tr("حالت روز (روشن)", "دۆخی ڕۆژ (ڕووناک)", "Light Mode");
-    themeOpts[2].textContent = tr("حالت شب (تیره)", "دۆخی شەو (تاریک)", "Dark Mode");
+    themeOpts[0].textContent = tr("خودکار (سیستم)", "خۆکار (سیستەم)", "Auto (System)");
+    themeOpts[1].textContent = tr("روز (روشن)", "ڕۆژ (ڕووناک)", "Light Mode");
+    themeOpts[2].textContent = tr("شب (تیره)", "شەو (تاریک)", "Dark Mode");
   }
-  const calTypeOpts = document.getElementById("setCalType")?.options;
-  if (calTypeOpts && calTypeOpts.length >= 4) {
-    calTypeOpts[0].textContent = tr("☀️ هجری شمسی (فروردین، اردیبهشت... - ۱۴۰۵)", "☀️ کۆچی هەتاوی (فروردین... - ١٤٠٥)", "☀️ Solar Hijri / Jalali (1405)");
-    calTypeOpts[1].textContent = tr("🏔️ تقویم کوردی (خاکەلێوە، گوڵان... - ٢٧٢٦ کوردی)", "🏔️ ڕۆژژمێری کوردی (خاکەلێوە، گوڵان... - ٢٧٢٦)", "🏔️ Kurdish Solar Calendar (2726)");
-    calTypeOpts[2].textContent = tr("🌍 میلادی (Gregorian - 2026)", "🌍 زایینی (Gregorian - 2026)", "🌍 Gregorian Calendar (2026)");
+  const calTypeOpts = document.getElementById("styleCalTypeSel")?.options;
+  if (calTypeOpts && calTypeOpts.length >= 3) {
+    calTypeOpts[0].textContent = tr("☀️ هجری شمسی", "☀️ کۆچی هەتاوی", "☀️ Solar Hijri / Jalali");
+    calTypeOpts[1].textContent = tr("🏔️ کوردی", "🏔️ کوردی", "🏔️ Kurdish Solar");
+    calTypeOpts[2].textContent = tr("🌍 میلادی", "🌍 زایینی", "🌍 Gregorian");
   }
+  const stThemeLbl = document.querySelector("#styleThemeSel")?.previousElementSibling;
+  if (stThemeLbl) stThemeLbl.textContent = tr("🌗 حالت پوسته", "🌗 دۆخی ڕووناک/تاریک", "🌗 Theme Mode");
+  const stLangLbl = document.querySelector("#styleLangSel")?.previousElementSibling;
+  if (stLangLbl) stLangLbl.textContent = tr("🌐 زبان برنامه", "🌐 زمانی بەرنامە", "🌐 App Language");
+  const stCalLbl = document.querySelector("#styleCalTypeSel")?.previousElementSibling;
+  if (stCalLbl) stCalLbl.textContent = tr("📅 تقویم اصلی", "📅 ڕۆژژمێری سەرەکی", "📅 Primary Calendar");
+  setTxt("#styleShowGLbl", "تاریخ فرعی تقویم", "ڕێکەوتی لاوەکی", "Secondary dates");
+  setTxt("#styleShowWLbl", "کارت آب‌وهوا", "کارتی کەشوهەوا", "Weather card");
   const fDayOpts = document.getElementById("setFirstDay")?.options;
   if (fDayOpts && fDayOpts.length >= 3) {
     fDayOpts[0].textContent = tr("شنبه (استاندارد ایران و کوردستان)", "شەممە (ستانداردی کوردستان و ئێران)", "Saturday (Iran & Kurdistan Standard)");
@@ -2284,8 +2447,6 @@ function applyLanguageUI() {
   const setItems = document.querySelectorAll("#setModal .set-item span");
   if (setItems[0]) setItems[0].textContent = tr("همگام‌سازی خودکار تقویم با زبان", "هاوکاتکردنی خۆکاری ڕۆژژمێر لەگەڵ زمان", "Auto-sync calendar system with language");
   if (setItems[1]) setItems[1].textContent = tr("تشخیص خودکار موقعیت مکانی هنگام ورود", "دیاریکردنی خۆکاری شوێن لە کاتی چوونەژوورەوە", "Auto-detect location on startup");
-  if (setItems[2]) setItems[2].textContent = tr("نمایش باکس آب‌وهوا", "پیشاندانی بەشی کەشوهەوا", "Show Weather & AQI Card");
-  if (setItems[3]) setItems[3].textContent = tr("نمایش تاریخ فرعی در خانه‌های تقویم", "پیشاندانی ڕێکەوتی لاوەکی لە خانەکاندا", "Show secondary dates in calendar cells");
   setTxt("#resetDefaultsBtn", "♻️ بازنشانی تنظیمات پیش‌فرض", "♻️ گەڕاندنەوەی ڕێکخستنی بنەڕەتی", "♻️ Reset to Default Settings");
   setTxt("#copyJalaliDateBtn", "📋 شمسی", "📋 هەتاوی", "📋 Jalali");
   setTxt("#copyGregDateBtn", "📋 میلادی", "📋 زایینی", "📋 Gregorian");
@@ -2308,24 +2469,21 @@ function applyLanguageUI() {
   const notesListHint = document.querySelector("#view-notes > .card > div:nth-last-of-type(2) span");
   if (notesListHint) notesListHint.textContent = tr("لمس تاریخ = پرش به روز در تقویم", "دەستدان لە ڕێکەوت = چوون بۆ ڕۆژەکە", "Tap date = jump to day");
 
-  // Settings modal full localization (Font options, Week/Weekend, Notifications, Backup)
-  const fontOpts = document.getElementById("setFont")?.options;
+  // Design Studio font localization (Unified single Font menu inside #styleModal)
+  const fontOpts = document.getElementById("styleFontSel")?.options;
   if (fontOpts && fontOpts.length >= 7) {
-    fontOpts[0].textContent = tr("۱. وزیرمتن + اینتر (Vazirmatn & Inter - مدرن و استاندارد)", "١. ڤەزیرمەتن + ئینتەر - مۆدێرن و ستاندارد", "1. Vazirmatn & Inter (Modern & Standard)");
-    fontOpts[1].textContent = tr("۲. ایران‌سنس + اینتر (IRANSans & Inter - شیک، یکدست و چندزبانه)", "٢. ئێران‌سەنس + ئینتەر - ڕێک و فرەزمان", "2. IRANSans & Inter (Sleek & Multilingual)");
-    fontOpts[2].textContent = tr("۳. استعداد + جاکارتا (Estedad & Jakarta - هندسی و لوکس)", "٣. ئیستعداد + جاکارتا - ئەندازەیی و ڕێک", "3. Estedad & Jakarta (Geometric & Clean)");
-    fontOpts[3].textContent = tr("۴. ساحل + روبیک (Sahel & Rubik - نرم و خوانا)", "٤. ساحل + ڕووبیک - نەرم و خوێندراوە", "4. Sahel & Rubik (Soft & Readable)");
-    fontOpts[4].textContent = tr("۵. نوتو سنس کوردی/فارسی (Noto Sans Arabic - فوق‌العاده تمیز)", "٥. نۆتۆ سانس کوردی/فارسی - زۆر ڕوون", "5. Noto Sans Arabic (Crisp & Clear)");
+    fontOpts[0].textContent = tr("۱. وزیرمتن + اینتر (Vazirmatn - مدرن و استاندارد)", "١. ڤەزیرمەتن + ئینتەر - مۆدێرن و ستاندارد", "1. Vazirmatn & Inter (Modern & Standard)");
+    fontOpts[1].textContent = tr("۲. شبنم / ایران‌سنس (Shabnam & IRANSans - شیک و یکدست)", "٢. شەبنەم / ئێران‌سەنس - ڕێک و فرەزمان", "2. Shabnam / IRANSans (Sleek & Balanced)");
+    fontOpts[2].textContent = tr("۳. استعداد (Estedad - هندسی و لوکس)", "٣. ئیستعداد - ئەندازەیی و ڕێک", "3. Estedad (Geometric & Clean)");
+    fontOpts[3].textContent = tr("۴. ساحل (Sahel - نرم و خوانا)", "٤. ساحل - نەرم و خوێندراوە", "4. Sahel (Soft & Readable)");
+    fontOpts[4].textContent = tr("۵. نوتو سنس کوردی/فارسی (Noto Sans Arabic)", "٥. نۆتۆ سانس کوردی/فارسی - زۆر ڕوون", "5. Noto Sans Arabic (Crisp & Clear)");
     fontOpts[5].textContent = tr("۶. نوتو نسخ اصیل (Noto Naskh - کلاسیک و ادبی)", "٦. نۆتۆ نەسخی ڕەسەن - کلاسیک", "6. Noto Naskh (Classic Editorial)");
-    fontOpts[6].textContent = tr("۷. دستخط (Dastkhat - مدرن و خوش‌خوان)", "٧. دەستخەت - مۆدێرن و خۆشخوێن", "7. Dastkhat (Expressive & Clear)");
+    fontOpts[6].textContent = tr("۷. دستخط / مرهَی (Dastkhat & Marhey - دست‌نویس و متمایز)", "٧. دەستخەت / مەرهەی - خۆشخوێن و جیاواز", "7. Dastkhat / Marhey (Expressive & Distinct)");
   }
+  const styleFontLbl = document.querySelector("#styleFontSel")?.previousElementSibling;
+  if (styleFontLbl) styleFontLbl.textContent = tr("🔤 فونت یکپارچه برنامه (۷ فونت فارسی و چندزبانه)", "🔤 فۆنتی یەکگرتووی بەرنامە (٧ فۆنت)", "🔤 Unified App Font (7 Fonts)");
   const setSubBs = document.querySelectorAll("#setModal > .sheet > div > b, #setModal > .sheet > div > div > b");
   if (setSubBs.length) {
-    // Update key headings in settings modal cleanly
-    const fontLbl = document.querySelector("#setFont")?.previousElementSibling;
-    if (fontLbl) fontLbl.textContent = tr("🔤 فونت یکپارچه اپلیکیشن (هماهنگ با فارسی، کوردی و انگلیسی)", "🔤 فۆنتی یەکگرتووی بەرنامە (گونجاو لەگەڵ کوردی، فارسی و ئینگلیزی)", "🔤 Unified App Font (FA, KU & EN)");
-    const mainCalLbl = document.querySelector("#setCalType")?.previousElementSibling;
-    if (mainCalLbl) mainCalLbl.textContent = tr("تقویم اصلی (اولویت نمایش)", "ڕۆژژمێری سەرەکی (پێشەنگی پیشاندان)", "Primary Calendar System");
     const firstDayLbl = document.querySelector("#setFirstDay")?.previousElementSibling;
     if (firstDayLbl) firstDayLbl.textContent = tr("🗓️ روز اول هفته در جدول تقویم", "🗓️ یەکەم ڕۆژی هەفتە لە خشتەی ڕۆژژمێردا", "🗓️ First Day of Week");
     const wkLbl = document.getElementById("weekendChipsBox")?.previousElementSibling;
@@ -2568,12 +2726,10 @@ function applyCfg(){
 
   if(window.AndroidBridge && window.AndroidBridge.syncWidgetTheme){ try{ window.AndroidBridge.syncWidgetTheme(effectiveUi, useSysSync ? "auto" : (cfg.theme||"auto"), effectivePri, cfg.calType||"jalali", cfg.lang||"fa"); }catch(e){} }
   if (typeof syncWidgetCalendarToNative === "function") setTimeout(syncWidgetCalendarToNative, 120);
-  document.getElementById("weatherCard").style.display=cfg.showW?"block":"none";
-  document.getElementById("setTheme").value=cfg.theme;
+  const wCardEl = document.getElementById("weatherCard");
+  if (wCardEl) wCardEl.style.display = (cfg.showW !== false) ? "block" : "none";
   if(document.getElementById("styleThemeSel")) document.getElementById("styleThemeSel").value=cfg.theme||"auto";
-  if(document.getElementById("setLang")) document.getElementById("setLang").value=cfg.lang||"fa";
   if(document.getElementById("styleLangSel")) document.getElementById("styleLangSel").value=cfg.lang||"fa";
-  if(document.getElementById("setFont")) document.getElementById("setFont").value=cfg.font||"vazirmatn";
   if(document.getElementById("styleFontSel")) document.getElementById("styleFontSel").value=cfg.font||"vazirmatn";
   if(document.getElementById("styleCalTypeSel")) document.getElementById("styleCalTypeSel").value=cfg.calType||"jalali";
   if(document.getElementById("styleShowG")) document.getElementById("styleShowG").checked=cfg.showG!==false;
@@ -2583,9 +2739,6 @@ function applyCfg(){
   if(document.getElementById("setAutoSyncCalLang")) document.getElementById("setAutoSyncCalLang").checked=cfg.autoSyncCalLang!==false;
   if(document.getElementById("setAutoLoc")) document.getElementById("setAutoLoc").checked=cfg.autoLoc!==false;
   syncCitySelect();
-  document.getElementById("setShowW").checked=cfg.showW;
-  document.getElementById("setShowG").checked=cfg.showG;
-  if(document.getElementById("setCalType")) document.getElementById("setCalType").value=cfg.calType||"jalali";
   const swHtml=COLORS.map((x,i)=>`<div class="sw ${cfg.color===i?'act':''}" style="background:${x.l}" onclick="cfg.color=${i};saveSettings()"></div>`).join("");
   if(document.getElementById("styleSwatches")) document.getElementById("styleSwatches").innerHTML=swHtml;
   if(document.getElementById('setAutoAtm')) document.getElementById('setAutoAtm').checked=!!cfg.autoAtm;
@@ -2629,47 +2782,53 @@ function saveWaqiTokenSetting() {
     localStorage.removeItem("aqi_cache_" + cityName);
   } catch (e) {}
   if (typeof fetchWeather === "function") fetchWeather(true);
-  if (typeof showToast === "function") {
-    showToast(tok
-      ? tr("✅ توکن WAQI ذخیره شد و کیفیت هوا بروزرسانی می‌شود", "✅ تۆکنی WAQI پاشەکەوت کرا", "✅ WAQI token saved; refreshing AQI")
-      : tr("🔄 حالت پیش‌فرض هوشمند (NowCast) فعال شد", "🔄 دۆخی بنەڕەتی چالاک کرا", "🔄 Default Live NowCast mode active"));
-  }
+  const msg = tok
+    ? tr("✅ توکن WAQI ذخیره شد و کیفیت هوا بروزرسانی می‌شود", "✅ تۆکنی WAQI پاشەکەوت کرا", "✅ WAQI token saved; refreshing AQI")
+    : tr("🔄 حالت پیش‌فرض هوشمند (NowCast) فعال شد", "🔄 دۆخی بنەڕەتی چالاک کرا", "🔄 Default Live NowCast mode active");
+  if (typeof showAppNotice === "function") showAppNotice(msg, 3500);
 }
 
 function applyStyleModalControl(field, value) {
+  let langChangedNow = false;
   if (field === "theme") {
     cfg.systemSync = false;
     cfg.theme = value || "auto";
     if (cfg.theme === "light" && (cfg.ui === "amoled" || cfg.ui === "cyber" || cfg.ui === "yalda")) {
       cfg.ui = "ios26";
     }
-    const s = document.getElementById("setTheme"); if (s) s.value = cfg.theme;
   } else if (field === "font") {
     cfg.font = value || "vazirmatn";
-    const s = document.getElementById("setFont"); if (s) s.value = cfg.font;
   } else if (field === "lang") {
-    cfg.lang = value || "fa";
-    const s = document.getElementById("setLang"); if (s) s.value = cfg.lang;
+    const nextLang = value || "fa";
+    langChangedNow = nextLang !== (cfg.lang || "fa");
+    cfg.lang = nextLang;
+    cfg._prevLang = nextLang;
     if (cfg.autoSyncCalLang !== false) {
       cfg.calType = cfg.lang === "ku" ? "kurdish" : (cfg.lang === "en" ? "gregorian" : "jalali");
-      const ct = document.getElementById("setCalType"); if (ct) ct.value = cfg.calType;
       syncViewToCalType(cfg.calType);
     }
   } else if (field === "calType") {
     cfg.calType = value || "jalali";
-    const s = document.getElementById("setCalType"); if (s) s.value = cfg.calType;
     syncViewToCalType(cfg.calType);
   } else if (field === "showG") {
     cfg.showG = !!value;
-    const s = document.getElementById("setShowG"); if (s) s.checked = cfg.showG;
   } else if (field === "showW") {
     cfg.showW = !!value;
-    const s = document.getElementById("setShowW"); if (s) s.checked = cfg.showW;
   }
   localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  if (window.AndroidBridge && window.AndroidBridge.syncCalendarAndLangToIcon) {
+    try { window.AndroidBridge.syncCalendarAndLangToIcon(cfg.calType || "jalali", cfg.lang || "fa"); } catch (e) {}
+  }
   applyCfg();
   render();
   if (typeof syncQuickDayNightUI === "function") syncQuickDayNightUI();
+  if (langChangedNow && typeof showCleanLangNotice === "function") {
+    showCleanLangNotice(tr(
+      "زبان برنامه تغییر کرد.",
+      "زمانی بەرنامە گۆڕدرا.",
+      "App language updated."
+    ));
+  }
 }
 
 function syncViewToCalType(targetType) {
@@ -2687,53 +2846,22 @@ function syncViewToCalType(targetType) {
 }
 
 function saveSettings(reload=false){
-  const prevCalType = cfg.calType || "jalali";
-  cfg.theme=document.getElementById("setTheme").value;
-  const langSelEl = document.getElementById("setLang");
-  const langChangedNow = !!(langSelEl && langSelEl.value !== (cfg.lang || "fa"));
-  if(langSelEl) cfg.lang=langSelEl.value;
-  if(document.getElementById("setFont")) cfg.font=document.getElementById("setFont").value;
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
   if (typeof FONT_STACKS !== "undefined") document.documentElement.style.setProperty("--app-font", FONT_STACKS[cfg.font] || FONT_STACKS.vazirmatn);
-  if(document.getElementById("setFirstDay")) cfg.firstDay=Number(document.getElementById("setFirstDay").value);
-  if(document.getElementById("setAutoSyncCalLang")) cfg.autoSyncCalLang=document.getElementById("setAutoSyncCalLang").checked;
-  if(document.getElementById("setAutoLoc")) cfg.autoLoc=document.getElementById("setAutoLoc").checked;
-  cfg.city=document.getElementById("setCity").value;
-  cfg.showW=document.getElementById("setShowW").checked;
-  cfg.showG=document.getElementById("setShowG").checked;
-  const prevLang = cfg._prevLang || cfg.lang;
-  if(document.getElementById("setCalType")) cfg.calType=document.getElementById("setCalType").value;
-  if(cfg.autoSyncCalLang !== false && cfg.lang !== prevLang) {
-    if(cfg.lang === "fa") cfg.calType = "jalali";
-    else if(cfg.lang === "ku") cfg.calType = "kurdish";
-    else if(cfg.lang === "en") cfg.calType = "gregorian";
-    if(document.getElementById("setCalType")) document.getElementById("setCalType").value = cfg.calType;
-  }
-  cfg._prevLang = cfg.lang;
-  if((cfg.calType || "jalali") !== prevCalType) {
-    syncViewToCalType(cfg.calType || "jalali");
-  }
-  localStorage.setItem("cal_cfg_v4",JSON.stringify(cfg));
-  if (window.NativePlatformBridge && typeof window.NativePlatformBridge.syncPrefs === "function") {
-    try { window.NativePlatformBridge.syncPrefs({ calType: cfg.calType || "jalali", lang: cfg.lang || "fa", theme: cfg.theme || "auto", color: cfg.color || 0 }); } catch (e) {}
-  }
+  const fDayEl = document.getElementById("setFirstDay");
+  if (fDayEl) cfg.firstDay = Number(fDayEl.value);
+  const autoSyncEl = document.getElementById("setAutoSyncCalLang");
+  if (autoSyncEl) cfg.autoSyncCalLang = autoSyncEl.checked;
+  const autoLocEl = document.getElementById("setAutoLoc");
+  if (autoLocEl) cfg.autoLoc = autoLocEl.checked;
+  const cityEl = document.getElementById("setCity");
+  if (cityEl && cityEl.value) cfg.city = cityEl.value;
+  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
   if (window.AndroidBridge && window.AndroidBridge.syncCalendarAndLangToIcon) {
     try { window.AndroidBridge.syncCalendarAndLangToIcon(cfg.calType || "jalali", cfg.lang || "fa"); } catch (e) {}
   }
-  applyCfg();render();
-  if(reload) fetchWeather(true);
-  if (langChangedNow) {
-    const msg = tr(
-      "زبان برنامه تغییر کرد. برای اعمال کامل تغییرات، لطفاً برنامه را یک‌بار ببندید و مجدداً باز کنید.",
-      "زمانی بەرنامە گۆڕدرا. بۆ جێبەجێکردنی تەواوی گۆڕانکارییەکان، تکایە بەرنامەکە جارێک دابخە و دووبارە بیکەرەوە.",
-      "App language changed. Please close and reopen the app once to apply all changes completely."
-    );
-    if (typeof showCleanLangNotice === "function") {
-      showCleanLangNotice(msg);
-    } else if (typeof showToast === "function") {
-      showToast(msg);
-    }
-  }
+  applyCfg();
+  render();
+  if (reload) fetchWeather(true);
 }
 
 // Weather with Dynamic Day/Night Icons & Instant Auto-Refresh on App Visit
@@ -3226,6 +3354,7 @@ async function fetchWeather(force=false){
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     fetchWeather(true);
+    try { syncRemoteIrHolidays(false); } catch (e) {}
   }
 });
 window.addEventListener("focus", () => {
@@ -5849,7 +5978,7 @@ function render(){
 
   renderSunBox(sg.gy, sg.gm, sg.gd);
   renderYearTahvilCard(sel.jy);
-  try { if (typeof renderEmergencyHolidayBox === "function") renderEmergencyHolidayBox(sel.jy, sel.jm, sel.jd); } catch (e) {}
+  try { if (typeof renderEmergencyHolidayBox === "function") renderEmergencyHolidayBox(sel.jy, sel.jm, sel.jd); if (typeof renderTopEmergencyBannerApp === "function") renderTopEmergencyBannerApp(); } catch (e) {}
   try { if (typeof renderHappyReminderAndCelebration === "function") renderHappyReminderAndCelebration(sel.jy, sel.jm, sel.jd); } catch (e) {}
   updateOpenNotesBadge();
   let evHtml = sevs.map(e => `<div class="ev ${e[1] ? 'hol' : ''}">• ${esc(e[0])}</div>`).join("");
@@ -7406,21 +7535,21 @@ setTimeout(() => {
 
   const FONT_PREVIEW_MAP = {
     vazirmatn: "'Vazirmatn','Inter',sans-serif",
-    iransans: "'IRANSans','Inter','Vazirmatn','Noto Sans Arabic',sans-serif",
-    estedad: "'Estedad','Plus Jakarta Sans',sans-serif",
-    sahel: "'Sahel','Rubik',sans-serif",
-    noto: "'Noto Sans Arabic','Inter',sans-serif",
-    naskh: "'Noto Naskh Arabic','Inter',serif",
-    dastkhat: "'Dastkhat','Vazirmatn',sans-serif"
+    iransans: "'IRANSans','Inter',Tahoma,sans-serif",
+    estedad: "'Estedad','Inter',sans-serif",
+    sahel: "'Sahel','Inter',sans-serif",
+    notosans: "'Noto Sans Arabic','Inter',sans-serif",
+    notonaskh: "'Noto Naskh Arabic','Inter',Georgia,serif",
+    dastkhat: "'Dastkhat','Inter',cursive,sans-serif"
   };
 
   function getPickerTitle(selEl) {
     const id = selEl.id || "";
     const map = {
-      setLang: tr("🌍 زبان برنامه", "🌍 زمانی بەرنامە", "🌍 App Language"),
-      setTheme: tr("🌙 حالت پوسته", "🌙 دۆخی ڕووناک/تاریک", "🌙 Theme Mode"),
-      setFont: tr("🔤 فونت برنامه", "🔤 فۆنتی بەرنامە", "🔤 App Font"),
-      setCalType: tr("📅 نوع تقویم اصلی", "📅 جۆری ڕۆژژمێری سەرەکی", "📅 Primary Calendar"),
+      styleLangSel: tr("🌍 زبان برنامه", "🌍 زمانی بەرنامە", "🌍 App Language"),
+      styleThemeSel: tr("🌙 حالت پوسته", "🌙 دۆخی ڕووناک/تاریک", "🌙 Theme Mode"),
+      styleFontSel: tr("🔤 فونت برنامه", "🔤 فۆنتی بەرنامە", "🔤 App Font"),
+      styleCalTypeSel: tr("📅 نوع تقویم اصلی", "📅 جۆری ڕۆژژمێری سەرەکی", "📅 Primary Calendar"),
       setFirstDay: tr("📆 روز شروع هفته", "📆 ڕۆژی دەستپێکی هەفتە", "📆 First Day of Week"),
       setCity: tr("📍 انتخاب شهر", "📍 هەڵبژاردنی شار", "📍 Select City"),
       countryEvSelect: tr("🏳️ مناسبت‌های کشور", "🏳️ بۆنەکانی وڵات", "🏳️ Country Holidays"),
@@ -7454,7 +7583,7 @@ setTimeout(() => {
   function renderOptions(filterTxt = "") {
     if (!activeSelect) return;
     const q = filterTxt.trim().toLowerCase();
-    const isFontSel = activeSelect.id === "setFont";
+    const isFontSel = activeSelect.id === "styleFontSel";
     const curVal = activeSelect.value;
     listEl.innerHTML = "";
 
@@ -7501,7 +7630,7 @@ setTimeout(() => {
   }
 
   window.openSmartSelectPicker = function(selEl) {
-    if (selEl && selEl.id === "setFont" && typeof applyLanguage === "function") {
+    if (selEl && selEl.id === "styleFontSel" && typeof applyLanguage === "function") {
       try { applyLanguage(); } catch (e) {}
     }
     if (!selEl || selEl.disabled) return;
@@ -8105,21 +8234,8 @@ function syncWidgetCalendarToNative() {
 // JUMP TO DATE, QUICK DAY/NIGHT TOGGLE & IN-CALENDAR TYPE SWITCHER
 // =========================================================================
 function syncQuickDayNightUI() {
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-  const chk = document.getElementById("setQuickDark");
-  if (chk) chk.checked = isDark;
-  const tEl = document.getElementById("dayNightTitle");
-  if (tEl) {
-    tEl.textContent = tr("🌓 حالت شب و روز", "🌓 دۆخی شەو و ڕۆژ", "🌓 Day & Night Mode");
-  }
-  const sEl = document.getElementById("dayNightSub");
-  if (sEl) {
-    sEl.textContent = tr(
-      "جابه‌جایی بین پوسته روشن و تیره",
-      "گۆڕین لە نێوان ڕووناک و تاریک",
-      "Switch between light and dark theme"
-    );
-  }
+  const selEl = document.getElementById("styleThemeSel");
+  if (selEl) selEl.value = cfg.theme || "auto";
 }
 
 function toggleQuickDayNight(wantDark) {

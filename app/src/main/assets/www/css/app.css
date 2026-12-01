@@ -3081,3 +3081,34 @@ html:not(.app-ready) .view.active {
   background: var(--sub);
   border-color: var(--brd);
 }
+
+/* Prominent Top Emergency Closure Banner (Today / Tomorrow) */
+.top-emg-banner {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1.5px solid rgba(239, 68, 68, 0.42);
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+}
+.top-emg-banner.scope-schools {
+  background: rgba(245, 158, 11, 0.13);
+  border-color: rgba(245, 158, 11, 0.44);
+}
+.top-emg-banner.scope-schools .emg-title { color: #D97706; }
+[data-theme="dark"] .top-emg-banner.scope-schools .emg-title { color: #FBBF24; }
+.top-emg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.top-emg-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}

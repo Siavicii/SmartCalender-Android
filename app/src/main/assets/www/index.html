@@ -167,6 +167,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
     </div>
 
     <!-- Calendar Grid (Monthly / Yearly + Fullscreen + Go To Today inside Calendar) -->
+    <div id="topEmergencyBanner" class="top-emg-banner" role="alert"></div>
     <div class="card cal-card" id="calCard" data-reorder-group="cal" data-reorder-item="calCard">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap">
         <div class="seg">
@@ -508,19 +509,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
 <!-- Modern UI Style Picker Modal -->
 <div class="modal" id="styleModal">
   <div class="sheet">
-    <div class="s-head"><b>🎨 طراحی، سبک‌ها و همگام‌سازی جوی</b><button class="ibtn" onclick="closeModals()">✕</button></div>
-    <div class="sn-card" id="dayNightCard">
-      <div class="sn-top">
-        <div class="sn-meta">
-          <b class="sn-title" id="dayNightTitle">🌓 حالت شب و روز</b>
-          <span class="sn-sub" id="dayNightSub">جابه‌جایی بین پوسته روشن و تیره</span>
-        </div>
-        <label class="sc-switch" aria-label="جابه‌جایی بین پوسته روشن و تیره">
-          <input type="checkbox" id="setQuickDark" onchange="toggleQuickDayNight(this.checked)">
-          <span class="sc-switch-track"></span>
-        </label>
-      </div>
-    </div>
+    <div class="s-head"><b id="styleModalTit">🎨 طراحی، زبان، فونت و پوسته</b><button class="ibtn" onclick="closeModals()">✕</button></div>
     <div class="sn-card" id="systemSyncCard">
       <div class="sn-top">
         <div class="sn-meta">
@@ -621,11 +610,11 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         </div>
         <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding-top:10px">
           <label style="display:flex;align-items:center;justify-content:space-between;font-size:11px;cursor:pointer">
-            <span>تاریخ فرعی تقویم</span>
+            <span id="styleShowGLbl">تاریخ فرعی تقویم</span>
             <input type="checkbox" id="styleShowG" onchange="applyStyleModalControl('showG', this.checked)">
           </label>
           <label style="display:flex;align-items:center;justify-content:space-between;font-size:11px;cursor:pointer">
-            <span>کارت آب‌وهوا</span>
+            <span id="styleShowWLbl">کارت آب‌وهوا</span>
             <input type="checkbox" id="styleShowW" onchange="applyStyleModalControl('showW', this.checked)">
           </label>
         </div>
@@ -776,63 +765,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
 <!-- Settings + Typography + Week/Holidays + Kurdish Language + Backup/Restore Modal -->
 <div class="modal" id="setModal">
   <div class="sheet">
-    <div class="s-head"><b id="setModalTit">⚙️ تنظیمات، زبان و طراحی</b><button class="ibtn" onclick="closeModals()">✕</button></div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <div>
-        <b style="font-size:11.5px;color:var(--sec)">زبان برنامه (Language)</b>
-        <select id="setLang" style="margin-top:4px" onchange="saveSettings()">
-          <option value="fa">🇮🇷 فارسی (Persian)</option>
-          <option value="ku">☀️ کوردی (Kurdish)</option>
-          <option value="en">🇬🇧 English (انگلیسی)</option>
-        </select>
-      </div>
-      <div>
-        <b style="font-size:11.5px;color:var(--sec)">حالت پوسته</b>
-        <select id="setTheme" style="margin-top:4px" onchange="saveSettings()">
-          <option value="auto">خودکار (گوشی)</option>
-          <option value="light">حالت روز (روشن)</option>
-          <option value="dark">حالت شب (تیره)</option>
-        </select>
-      </div>
-    </div>
-
-    <div>
-      <b style="font-size:12px;color:var(--sec)">🔤 فونت یکپارچه اپلیکیشن (هماهنگ با فارسی، کوردی و انگلیسی)</b>
-      <select id="setFont" style="margin-top:5px" onchange="saveSettings()">
-        <option value="vazirmatn">۱. وزیرمتن + اینتر (Vazirmatn & Inter - مدرن و استاندارد)</option>
-        <option value="iransans">۲. شبنم / ایران‌سنس + اینتر (Shabnam &amp; IRANSans - شیک و یکدست)</option>
-        <option value="estedad">۳. استعداد + جاکارتا (Estedad & Jakarta - هندسی و لوکس)</option>
-        <option value="sahel">۴. ساحل + روبیک (Sahel & Rubik - نرم و خوانا)</option>
-        <option value="notosans">۵. نوتو سنس کوردی/فارسی (Noto Sans Arabic - فوق‌العاده تمیز)</option>
-        <option value="notonaskh">۶. نوتو نسخ اصیل (Noto Naskh - کلاسیک و ادبی)</option>
-        <option value="dastkhat">۷. دستخط / مرهَی (Dastkhat &amp; Marhey - دست‌نویس و متمایز)</option>
-      </select>
-    </div>
-
-    <!-- Safe Global Font Size Control -->
-    <div id="fontScaleBox" style="background:var(--sub);padding:11px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:7px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-        <b id="fontScaleTitle" style="font-size:12px;color:var(--pri)">🔎 اندازه نوشته‌ها و خوانایی برنامه</b>
-        <span id="fontScaleVal" class="tag" style="font-size:11px;font-weight:800;color:var(--pri)">۱۰۰٪</span>
-      </div>
-      <input type="range" id="setFontScale" min="90" max="118" step="2" value="100" oninput="onFontScaleInput(this.value)">
-      <div class="font-scale-presets">
-        <button type="button" class="fs-chip" data-fs="92" onclick="setFontScalePreset(92)">کوچک</button>
-        <button type="button" class="fs-chip act" data-fs="100" onclick="setFontScalePreset(100)">استاندارد</button>
-        <button type="button" class="fs-chip" data-fs="108" onclick="setFontScalePreset(108)">بزرگ</button>
-        <button type="button" class="fs-chip" data-fs="116" onclick="setFontScalePreset(116)">خیلی بزرگ</button>
-      </div>
-    </div>
-
-    <div>
-      <b style="font-size:12px;color:var(--sec)">تقویم اصلی (اولویت نمایش)</b>
-      <select id="setCalType" style="margin-top:5px" onchange="saveSettings(true)">
-        <option value="jalali">☀️ هجری شمسی (فروردین، اردیبهشت... - ۱۴۰۵)</option>
-        <option value="kurdish">🏔️ تقویم کوردی (خاکەلێوە، گوڵان... - ٢٧٢٦ کوردی)</option>
-        <option value="gregorian">🌍 میلادی (Gregorian - 2026)</option>
-              </select>
-    </div>
+    <div class="s-head"><b id="setModalTit">⚙️ تنظیمات تقویم، شهر و پشتیبان‌گیری</b><button class="ibtn" onclick="closeModals()">✕</button></div>
 
     <div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:8px">
       <div>
@@ -872,8 +805,6 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
 
     <div class="set-item"><span>همگام‌سازی خودکار تقویم با زبان</span><input type="checkbox" id="setAutoSyncCalLang" style="width:20px;height:20px" onchange="saveSettings()"></div>
     <div class="set-item"><span>تشخیص خودکار موقعیت مکانی هنگام ورود</span><input type="checkbox" id="setAutoLoc" style="width:20px;height:20px" onchange="saveSettings()"></div>
-    <div class="set-item"><span>نمایش باکس آب‌وهوا</span><input type="checkbox" id="setShowW" style="width:20px;height:20px" onchange="saveSettings()"></div>
-    <div class="set-item"><span>نمایش تاریخ فرعی در خانه‌های تقویم</span><input type="checkbox" id="setShowG" style="width:20px;height:20px" onchange="saveSettings()"></div>
     <div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:6px">
       <b style="font-size:11.5px;color:var(--pri)">🌿 توکن اختیاری ایستگاه زمینی کیفیت هوا (WAQI)</b>
       <div style="font-size:10px;color:var(--sec);line-height:1.55">خالی بماند از موتور لحظه‌ای EPA NowCast استفاده می‌شود؛ برای قرائت مستقیم نامحدود ایستگاه‌های زمینی تهران و ایران، توکن رایگان خود را از <span dir="ltr">aqicn.org/data-platform/token</span> وارد کنید:</div>
