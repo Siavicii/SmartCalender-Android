@@ -2,8 +2,10 @@ name: AI Emergency Holidays Updater
 
 on:
   schedule:
-    # Run every 3 hours on non-round minute (:23) to avoid GitHub Actions :00 queue drops
-    - cron: "23 */3 * * *"
+    # Hourly during Iran peak closure announcement hours (15:53-23:53 Tehran = 12-20 UTC)
+    - cron: "23 12-20 * * *"
+    # Every 3 hours outside peak hours
+    - cron: "23 0,3,6,9,21 * * *"
   workflow_dispatch:
 
 permissions:
