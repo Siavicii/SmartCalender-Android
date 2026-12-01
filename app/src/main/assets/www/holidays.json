@@ -842,6 +842,16 @@
         ],
         "isHoliday": true,
         "source": "ایرنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس استان بوشهر",
+        "reason": "پیشگیری از گسترش آنفولانزا",
+        "scope": "schools",
+        "cities": [
+          "بوشهر"
+        ],
+        "isHoliday": false,
+        "source": "خبرآنلاین"
       }
     ],
     "1405-9-8": [
@@ -900,6 +910,26 @@
         ],
         "isHoliday": false,
         "source": "خبرگزاری مهر"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس استان بوشهر",
+        "reason": "پیشگیری از گسترش آنفولانزا",
+        "scope": "schools",
+        "cities": [
+          "بوشهر"
+        ],
+        "isHoliday": false,
+        "source": "خبرآنلاین"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس خوزستان",
+        "reason": "شیوع آنفلوآنزای فصلی",
+        "scope": "schools",
+        "cities": [
+          "خوزستان"
+        ],
+        "isHoliday": false,
+        "source": "خبرآنلاین"
       }
     ]
   },
