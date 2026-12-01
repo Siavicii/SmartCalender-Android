@@ -18,16 +18,36 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 RSS_FEEDS = [
+    # Targeted Persian Google News feeds (capture breaking Tehran & nationwide closures within minutes)
+    ("گوگل‌نیوز تهران", "https://news.google.com/rss/search?q=" + urllib.parse.quote("تعطیلی تهران فردا OR غیرحضوری تهران") + "&hl=fa&gl=IR&ceid=IR:fa"),
+    ("گوگل‌نیوز تعطیلات", "https://news.google.com/rss/search?q=" + urllib.parse.quote("تعطیلی مدارس ادارات فردا") + "&hl=fa&gl=IR&ceid=IR:fa"),
+    # Dedicated Social / Domestic feeds (where closure notices are published without sports/politics clutter)
+    ("ایسنا اجتماعی", "https://www.isna.ir/rss/tp/9"),
+    ("مهر اجتماعی", "https://www.mehrnews.com/rss/tp/6"),
+    ("ایرنا اجتماعی", "https://www.irna.ir/rss/tp/32"),
+    ("تسنیم اجتماعی", "https://www.tasnimnews.com/fa/rss/feed/0/7/2/%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%DB%8C"),
+    # General major agency feeds
     ("ایرنا", "https://www.irna.ir/rss"),
     ("ایسنا", "https://www.isna.ir/rss"),
     ("خبرگزاری مهر", "https://www.mehrnews.com/rss"),
     ("خبرآنلاین", "https://www.khabaronline.ir/rss"),
+    ("تابناک", "https://www.tabnak.ir/fa/rss/allnews"),
+    ("باشگاه خبرنگاران", "https://www.yjc.ir/fa/rss/allnews"),
 ]
 
-KEYWORDS = [
-    "تعطیل", "تعطیلی", "غیرحضوری", "دورکاری", "آلودگی هوا",
-    "برودت هوا", "مدیریت مصرف", "ادارات", "مدارس", "کمیته اضطرار"
+STRONG_CLOSURE_KW = [
+    "تعطیل شد", "تعطیل شدند", "تعطیل است", "تعطیل اعلام شد", "تعطیل گردید",
+    "تعطیلی مدارس", "تعطیلی ادارات", "تعطیلی دانشگاه", "تعطیلی استان", "تعطیلی تهران",
+    "غیرحضوری شد", "غیرحضوری شدند", "غیرحضوری است", "آموزش غیرحضوری",
+    "دورکاری", "کمیته اضطرار", "کارگروه اضطرار", "مدارس و ادارات", "ادارات و مدارس",
 ]
+
+WEAK_CONTEXT_KW = [
+    "تعطیل", "تعطیلی", "غیرحضوری", "آلودگی هوا",
+    "برودت هوا", "مدیریت مصرف", "بارش برف", "آنفلوآنزا",
+]
+
+PRIORITY_REGION_KW = ["تهران", "پایتخت", "سراسری", "کل کشور", "البرز", "کرج"]
 
 TIME_IR_HOME = "https://www.time.ir/"
 TIME_IR_YEAR_URL = "https://www.time.ir/fa/eventyear-%D8%AA%D9%82%D9%88%DB%8C%D9%85-%D8%B3%D8%A7%D9%84%DB%8C%D8%A7%D9%86%D9%87"
@@ -330,24 +350,65 @@ def sync_time_ir_calendar(api_key, models, data, current_jy, today_j):
 
     return changed
 
-def fetch_relevant_news():
-    items = []
-    headers = {"User-Agent": "Mozilla/5.0 (SmartCal-AI-Bot/70.0)"}
+def norm_fa_text(s):
+    return re.sub(r"\s+", " ", str(s or "").replace("ي", "ی").replace("ك", "ک")).strip()
+
+def fetch_relevant_news(extra_day_words=None):
+    scored = []
+    seen_titles = set()
+    day_words = list(extra_day_words or []) + ["فردا", "امروز", "پس‌فردا"]
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        "Accept": "application/rss+xml, application/xml, text/xml, */*",
+    }
     for source_name, url in RSS_FEEDS:
+        per_feed = 0
         try:
             req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=12) as resp:
                 xml_bytes = resp.read()
             root = ET.fromstring(xml_bytes)
-            for item in root.findall(".//item")[:40]:
-                title = (item.findtext("title") or "").strip()
-                desc = re.sub(r"<[^>]+>", " ", (item.findtext("description") or "")).strip()
-                text = f"{title} — {desc[:220]}"
-                if any(kw in text for kw in KEYWORDS):
-                    items.append(f"[{source_name}] {text}")
+            for item in root.findall(".//item")[:75]:
+                raw_title = norm_fa_text(item.findtext("title") or "")
+                raw_desc = norm_fa_text(re.sub(r"<[^>]+>", " ", (item.findtext("description") or "")))
+                if not raw_title or len(raw_title) < 8:
+                    continue
+                sig = raw_title[:48]
+                if sig in seen_titles:
+                    continue
+
+                score = 0
+                if any(kw in raw_title for kw in STRONG_CLOSURE_KW):
+                    score += 7
+                if any(kw in raw_desc for kw in STRONG_CLOSURE_KW):
+                    score += 3
+                if any(kw in raw_title for kw in WEAK_CONTEXT_KW):
+                    score += 2
+                elif any(kw in raw_desc for kw in WEAK_CONTEXT_KW):
+                    score += 1
+
+                if score < 2:
+                    continue
+                # Must actually relate to closure/remote/holiday, not generic budget/traffic news
+                full_text = f"{raw_title} — {raw_desc[:220]}"
+                if not any(kw in full_text for kw in ("تعطیل", "غیرحضوری", "دورکاری", "کمیته اضطرار", "کارگروه اضطرار")):
+                    continue
+
+                if any(rk in full_text for rk in PRIORITY_REGION_KW):
+                    score += 3
+                if any(dw in raw_title for dw in day_words):
+                    score += 1
+
+                seen_titles.add(sig)
+                scored.append((score, f"[{source_name}] {full_text}"))
+                per_feed += 1
+                if per_feed >= 14:
+                    break
         except Exception as e:
             print(f"Warning: failed to fetch {source_name}: {e}")
-    return items[:25]
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [line for _, line in scored[:55]]
 
 def main():
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -360,9 +421,25 @@ def main():
     today_j = f"{jy}-{jm}-{jd}"
     today_g = tehran_now.strftime("%Y-%m-%d")
 
+    fa_weekdays = ["دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه", "شنبه", "یک‌شنبه"]
+    fa_months = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"]
+    rel_labels = ["امروز", "فردا", "پس‌فردا", "۳ روز دیگر"]
+    upcoming_lines = []
+    upcoming_wds = []
+    for off in range(4):
+        dt_i = tehran_now + datetime.timedelta(days=off)
+        iy, im, iday = g2j(dt_i.year, dt_i.month, dt_i.day)
+        wd_fa = fa_weekdays[dt_i.weekday()]
+        upcoming_wds.append(wd_fa)
+        upcoming_lines.append(f"- {rel_labels[off]} ({wd_fa} {iday} {fa_months[im - 1]} {iy}): تاریخ JSON = \"{iy}-{im}-{iday}\" (میلادی: {dt_i.strftime('%Y-%m-%d')})")
+    upcoming_table = "\n".join(upcoming_lines)
+
     hol_path = "holidays.json"
-    with open(hol_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    if os.path.exists(hol_path):
+        with open(hol_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    else:
+        data = {"emergency": {}, "_meta": {}}
 
     try:
         models = discover_gemini_models(api_key)
@@ -380,25 +457,27 @@ def main():
         changed = True
 
     # Step 2: Scan Iranian news RSS feeds for confirmed emergency closures
-    news = fetch_relevant_news()
+    news = fetch_relevant_news(upcoming_wds[:3])
     print(f"Fetched {len(news)} relevant headlines on {today_j}")
     if news:
         prompt = f"""
-امروز {today_j} شمسی (برابر با {today_g} میلادی) است.
-تیتر و خلاصه خبرهای زیر از خبرگزاری‌های رسمی ایران استخراج شده است:
+جدول دقیق تاریخ‌های امروز و روزهای آینده (برای تبدیل دقیق «امروز»، «فردا»، «چهارشنبه» و... به تاریخ JSON):
+{upcoming_table}
+
+تیتر و خلاصه خبرهای زیر از خبرگزاری‌های رسمی ایران و گوگل‌نیوز فارسی استخراج شده است:
 
 {chr(10).join(news)}
 
 وظیفه تو:
-فقط و فقط اطلاعیه‌های **قطعی و رسمی تعطیلی اضطراری** (ادارات، بانک‌ها، مدارس یا کل کشور) را که برای امروز یا روزهای آینده صادر شده‌اند استخراج کن.
+تمام اطلاعیه‌های **قطعی و رسمی تعطیلی یا غیرحضوری شدن اضطراری** (ادارات، بانک‌ها، مدارس، دانشگاه‌ها یا کل کشور) را که برای امروز یا روزهای آینده صادر شده‌اند با دقت کامل استخراج کن؛ به‌خصوص اطلاعیه‌های **استان و شهر تهران** و سایر استان‌ها را از قلم نینداز.
 - شایعات، پیشنهادها، «احتمال تعطیلی» یا اخبار تکذیب‌شده را کاملاً نادیده بگیر.
 - اگر هیچ تعطیلی قطعی و رسمی در خبرها نیست، آرایه خالی `[]` برگردان.
 
 خروجی را دقیقاً به صورت یک آرایه JSON معتبر (بدون هیچ متن اضافی یا Markdown) با این ساختار برگردان:
 [
   {{
-    "date": "1405-9-2",
-    "title": "تعطیلی اضطراری ادارات و مدارس",
+    "date": "{today_j}",
+    "title": "تعطیلی اضطراری ادارات و مدارس تهران",
     "reason": "افزایش شدید آلودگی هوا",
     "scope": "all",
     "cities": ["تهران"],
@@ -406,11 +485,13 @@ def main():
     "source": "ایرنا"
   }}
 ]
-نکات:
-- `date` تاریخ شمسی بدون صفر اضافی باشد (مثلاً 1405-9-2).
-- `scope` یکی از مقادیر `"all"` (ادارات و مدارس)، `"offices"` (ادارات) یا `"schools"` (فقط مدارس/غیرحضوری) باشد.
+نکات بسیار مهم:
+- `date` را دقیقاً مطابق جدول تاریخ بالا و بدون صفر اضافی بنویس (مثلاً برای فردا دقیقاً تاریخ مقابل «فردا» در جدول بالا).
+- اگر خبر به «استان تهران»، «پایتخت»، «شهرستان‌های استان تهران» یا «تهران به جز فیروزکوه/دماوند» اشاره دارد، حتماً `"تهران"` را در آرایه `cities` قرار بده.
+- اگر چند استان/شهر با شرایط متفاوت (مثلاً تهران فقط مدارس و البرز ادارات و مدارس) تعطیل شده‌اند، برای هر کدام یک آیتم جداگانه بساز.
+- `scope` یکی از مقادیر `"all"` (ادارات و مدارس)، `"offices"` (ادارات/دورکاری) یا `"schools"` (فقط مدارس/دانشگاه‌ها غیرحضوری) باشد.
 - `isHoliday` برای `"all"` و `"offices"` برابر `true` و برای `"schools"` برابر `false` باشد.
-- اگر تعطیلی سراسری است، `cities` برابر `["سراسری"]` باشد؛ در غیر این صورت نام شهرها یا استان‌های مشمول را بنویس.
+- اگر تعطیلی سراسری است، `cities` برابر `["سراسری"]` باشد؛ در غیر این صورت نام دقیق شهرها یا استان‌های مشمول را بنویس.
 """
         try:
             detected = call_gemini_json(api_key, models, prompt)
@@ -421,17 +502,36 @@ def main():
             detected = []
 
         print(f"AI detected {len(detected)} confirmed closures.")
-        emg = data.setdefault("emergency", {})
+        def norm_j_key(raw_d):
+            tr_tbl = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩/", "01234567890123456789-")
+            s = str(raw_d or "").translate(tr_tbl).strip()
+            m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})$", s)
+            return f"{int(m.group(1))}-{int(m.group(2))}-{int(m.group(3))}" if m else ""
+
+        raw_emg = data.get("emergency") if isinstance(data.get("emergency"), dict) else {}
+        emg = {}
+        for rk, rlist in raw_emg.items():
+            nk = norm_j_key(rk)
+            if not nk or not isinstance(rlist, list):
+                continue
+            if nk != rk:
+                changed = True
+            emg.setdefault(nk, []).extend(rlist)
+        data["emergency"] = emg
 
         for item in detected:
-            dkey = str(item.get("date", "")).strip()
-            if not re.match(r"^\d{4}-\d{1,2}-\d{1,2}$", dkey):
+            dkey = norm_j_key(item.get("date", ""))
+            if not dkey:
                 continue
             entry = {
                 "title": str(item.get("title", "تعطیلی اضطراری")).strip(),
                 "reason": str(item.get("reason", "")).strip(),
                 "scope": item.get("scope", "all") if item.get("scope") in ("all", "offices", "schools") else "all",
-                "cities": item.get("cities") if isinstance(item.get("cities"), list) and item.get("cities") else ["سراسری"],
+                "cities": [
+                    ("تهران" if norm_fa_text(c) in ("پایتخت", "استان تهران", "شهر تهران") else re.sub(r"^استان\s+", "", norm_fa_text(c)))
+                    for c in (item.get("cities") if isinstance(item.get("cities"), list) and item.get("cities") else ["سراسری"])
+                    if norm_fa_text(c)
+                ] or ["سراسری"],
                 "isHoliday": bool(item.get("isHoliday", True)),
                 "source": str(item.get("source", "خبرگزاری رسمی")).strip(),
             }
