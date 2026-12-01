@@ -1,7 +1,842 @@
 {
-  "updated_at": "2026-11-23 06:00 IRST",
-  "date": "2026-11-23",
+  "updated_at": "2026-12-01 22:54 IRST",
+  "date": "2026-12-01",
   "provider": "Gemini AI",
-  "model": "pending-first-action-run",
-  "langs": {}
+  "model": "gemini-3.5-flash-lite",
+  "langs": {
+    "fa": {
+      "0": [
+        {
+          "general": "آسمان امروز پر از شور و اشتیاق است تا گام‌های استوارتان را به سوی آرزوهای دیرینه هدایت کند.",
+          "work": "امروز بهترین زمان برای شروع پروژه‌های معوقه و مدیریت هوشمندانه منابع مالی است.",
+          "emotion": "با کلامی گرم و پرمهر، کدورت‌های کوچک میان خود و عزیزانتان را به دست فراموشی بسپارید.",
+          "lucky_num": 3,
+          "lucky_color": "قرمز آتشین"
+        },
+        {
+          "general": "امروز جریان انرژی درونی‌تان به اوج می‌رسد و می‌توانید موانع سر راه را با تدبیر بردارید.",
+          "work": "در جلسات کاری بر روی ایده‌های نوآورانه خود پافشاری کنید؛ نتیجه شگفت‌زده‌تان خواهد کرد.",
+          "emotion": "فضای خانه را با لبخندی صمیمی عطرآگین کنید و به شنیدن درد دل‌های همسر یا شریک زندگی‌تان بنشینید.",
+          "lucky_num": 9,
+          "lucky_color": "طلایی"
+        },
+        {
+          "general": "طبیعت امروز لبخند رضایت به رویتان می‌پاشد تا روزی آرام و سرشار از خلاقیت را تجربه کنید.",
+          "work": "از امضای قراردادهای شتاب‌زده پرهیز کنید و پیش از هر تصمیم مالی، جوانب امر را بسنجید.",
+          "emotion": "مهربانی بی‌دریغ شما امروز التیام‌بخش زخم‌های روحی یکی از دوستان نزدیکتان خواهد شد.",
+          "lucky_num": 5,
+          "lucky_color": "صورتی ملایم"
+        }
+      ],
+      "1": [
+        {
+          "general": "ثبات قدم شما امروز چون کوهی استوار، آرامش را به پیرامونتان هدیه می‌کند.",
+          "work": "برنامه‌ریزی دقیق مالی کلید موفقیت امروز شماست؛ از ولخرجی‌های احساسی دوری کنید.",
+          "emotion": "شامگاه امروز را در کنار خانواده به گفتگوهای صمیمانه و دلنشین بگذرانید.",
+          "lucky_num": 2,
+          "lucky_color": "سبز زمردی"
+        },
+        {
+          "general": "حس زیبایی‌شناسی شما امروز تقویت شده و می‌توانید زیبایی‌های پنهان روزمره را کشف کنید.",
+          "work": "پیشنهاد یک همکار باتجربه می‌تواند مسیر درآمدزایی شما را به کلی دگرگون سازد.",
+          "emotion": "با صبر و شکیبایی بهانه‌های بهتری برای استحکام پیوندهای عاطفی خود بیابید.",
+          "lucky_num": 6,
+          "lucky_color": "آبی آسمانی"
+        },
+        {
+          "general": "امروز روزی است برای کاشتن بذر امید و اعتماد به نفس در مزرعه دل.",
+          "work": "کارهای سخت و طاقت‌فرسا را به ساعات اولیه روز موکول کنید تا بازدهی بیشتری داشته باشید.",
+          "emotion": "ابراز علاقه صادقانه، جان تازه‌ای به روابط عاطفی‌تان می‌بخشد.",
+          "lucky_num": 4,
+          "lucky_color": "قهوه‌ای گرم"
+        }
+      ],
+      "2": [
+        {
+          "general": "ذهن پویای شما امروز کلید حل معماهایی است که دیگران را سردرگم کرده است.",
+          "work": "مهارت‌های ارتباطی‌تان امروز گره‌گشای مذاکرات دشوار کاری خواهد بود.",
+          "emotion": "پیام یا تماسی غیرمنتظره از سوی یک دوست قدیمی، دلتنگی‌ها را به شوق بدل می‌کند.",
+          "lucky_num": 5,
+          "lucky_color": "زرد کهربایی"
+        },
+        {
+          "general": "هوا هوای تازگی است؛ ایده‌های ناب ذهنتان را روی کاغذ بیاورید و عملی کنید.",
+          "work": "در امور اداری و مالی تمرکز خود را حفظ کنید تا از خطاهای جزئی جلوگیری شود.",
+          "emotion": "فضای گفتگوی خانوادگی را بازیگوشانه و پر از نشاط نگه دارید.",
+          "lucky_num": 3,
+          "lucky_color": "نقره‌ای"
+        },
+        {
+          "general": "امروز کلمات جادو می‌کنند؛ از قدرت بیان خود برای ایجاد صلح و سازش بهره ببرید.",
+          "work": "آموزش یک مهارت تازه امروز سرمایه‌گذاری بی‌نظیری برای آینده شغلی شماست.",
+          "emotion": "شنونده خوبی باشید تا همسرتان احساس امنیت و آرامش بیشتری در کنار شما داشته باشد.",
+          "lucky_num": 8,
+          "lucky_color": "بنفش روشن"
+        }
+      ],
+      "3": [
+        {
+          "general": "امواج آرامش درون قلبتان، امروز هرگونه توفان فکری را فر می‌نشاند.",
+          "work": "با اعتماد به شهود درونی خود، تصمیمات درستی در زمینه سرمایه‌گذاری بگیرید.",
+          "emotion": "کانون خانواده بهترین پناهگاه برای بازیابی انرژی‌های تحلیل‌رفته شماست.",
+          "lucky_num": 2,
+          "lucky_color": "سفید مرواریدی"
+        },
+        {
+          "general": "دنیای احساسات امروز عمیق‌تر از همیشه است؛ به ندای قلب خود گوش فرا دهید.",
+          "work": "از پذیرش مسئولیت‌های بیش از حد در محیط کار خودداری کنید.",
+          "emotion": "پختن یک غذای خانگی یا آماده کردن فضایی دنج، کانون محبت را گرم‌تر می‌کند.",
+          "lucky_num": 7,
+          "lucky_color": "خاکستری روشن"
+        },
+        {
+          "general": "حافظه تاریخی‌تان امروز درس‌های بزرگی برای حل مسائل جاری به شما می‌آموزد.",
+          "work": "پروژه‌های نیمه‌تمام را با دقت و وسواس به سرانجام برسانید.",
+          "emotion": "دلجویی از یک عزیز رنجیده خاطر، بار سنگینی را از دوش هر دوی شما برمی‌دارد.",
+          "lucky_num": 6,
+          "lucky_color": "نیلی"
+        }
+      ],
+      "4": [
+        {
+          "general": "نور درخشان وجودتان امروز همه را مجذوب منش و رفتار شاهانه‌تان می‌کند.",
+          "work": "رهبری یک تیم کاری را با قدرت به دست بگیرید و همکارانتان را تشویق کنید.",
+          "emotion": "با بخشندگی و گذشت، لحظات خاطره‌انگیزی در کنار خانواده رقم بزنید.",
+          "lucky_num": 1,
+          "lucky_color": "طلایی درخشان"
+        },
+        {
+          "general": "امروز شجاعت روبرو شدن با چالش‌های بزرگ در وجودتان موج می‌زند.",
+          "work": "پیشنهادات مالی خود را با قاطعیت مطرح کنید، شانس با شما یار است.",
+          "emotion": "به غرور بی‌جا اجازه ندهید مانع ابراز عشق و محبت به نزدیکانتان شود.",
+          "lucky_num": 9,
+          "lucky_color": "نارنجی پررنگ"
+        },
+        {
+          "general": "صحنه زندگی امروز متعلق به شماست؛ با اراده‌ای پولادین به سوی هدف بتازید.",
+          "work": "در هزینه‌ها هوشمندانه عمل کنید و آینده‌نگری را سرلوحه کار خود قرار دهید.",
+          "emotion": "ستایش و قدردانی صمیمانه از زحمات شریک زندگی‌تان، پیوندتان را استوارتر می‌کند.",
+          "lucky_num": 4,
+          "lucky_color": "سرخابی"
+        }
+      ],
+      "5": [
+        {
+          "general": "دیدگاه موشکافانه شما امروز رازهایی را آشکار می‌کند که مسیر پیشرفت را هموار می‌سازد.",
+          "work": "ساماندهی محیط کار و مرتب کردن فایل‌های مالی، ذهن شما را از آشفتگی نجات می‌دهد.",
+          "emotion": "با کارهای کوچک و محبت‌آمیز، قدردانی خود را به اعضای خانواده نشان دهید.",
+          "lucky_num": 5,
+          "lucky_color": "سبز زیتونی"
+        },
+        {
+          "general": "نظم و انضباط امروز برگ برنده شما در تمامی ابعاد زندگی است.",
+          "work": "به جزئیات قراردادها و نامه‌نگاری‌ها دقت ویژه داشته باشید تا از خطاهای احتمالی پیشگیری شود.",
+          "emotion": "گفتگویی صریح اما ملایم، سوءتفاهم‌های اخیر را به کلی پاک می‌کند.",
+          "lucky_num": 3,
+          "lucky_color": "خاکستری سنگی"
+        },
+        {
+          "general": "ذهن تحلیگر شما امروز بهترین مشاور برای تصمیم‌گیری‌های سرنوشت‌ساز است.",
+          "work": "روی بهبود کیفیت کارهای خود تمرکز کنید تا مدیران ارشد متوجه تعهد شما شوند.",
+          "emotion": "برای رفع خستگی ذهنی، ساعاتی را در سکوت یا در آغوش طبیعت سپری کنید.",
+          "lucky_num": 8,
+          "lucky_color": "قهوه‌ای روشن"
+        }
+      ],
+      "6": [
+        {
+          "general": "تعادل و هارمونی در تمامی ارکان زندگی‌تان امروز به زیبایی تجلی می‌یابد.",
+          "work": "مهارت‌های دیپلماتیک شما گره‌گشای مناقشات کاری خواهد بود.",
+          "emotion": "شامی دونفره در محیطی آرام، لحظاتی رمانتیک و به‌یادماندنی خلق می‌کند.",
+          "lucky_num": 6,
+          "lucky_color": "صورتی چرک"
+        },
+        {
+          "general": "امروز حس عدالت‌خواهی درونیتان به کمک شما و اطرافیانتان می‌شتابد.",
+          "work": "در شراکت‌های مالی، شفافیت و صداقت را در اولویت قرار دهید.",
+          "emotion": "به نظرات و خواسته‌های شریک زندگی‌تان احترام بگذارید و به دنبال توافق باشید.",
+          "lucky_num": 2,
+          "lucky_color": "فیروزه‌ای"
+        },
+        {
+          "general": "زیبایی‌شناسی شما امروز الهام‌بخش خلق آثار هنری یا چیدمان فضای خانه است.",
+          "work": "تصمیم‌گیری بین دو گزینه کاری سخت است؛ با مشورت با یک کارشناس پیش بروید.",
+          "emotion": "با لبخند و آغوشی گرم، خستگی را از تن اعضای خانواده بزدایید.",
+          "lucky_num": 7,
+          "lucky_color": "آبی اقیانوس"
+        }
+      ],
+      "7": [
+        {
+          "general": "شور و اشتیاق درونی‌تان امروز همانند آتش زیر خاکستر شعله‌ور می‌شود.",
+          "work": "روی اهداف بلندمدت مالی متمرکز شوید و از سودهای زودگذر فریب نخورید.",
+          "emotion": "عشق عمیق و وفاداری شما، دلگرمی بزرگی برای عزیزانتان است.",
+          "lucky_num": 9,
+          "lucky_color": "مشکی زغالی"
+        },
+        {
+          "general": "قدرت تمرکز شما امروز به طرز چشمگیری افزایش یافته است.",
+          "work": "اسرار حرفه‌ای خود را نزد خود نگه دارید و با احتیاط گام بردارید.",
+          "emotion": "بیان احساسات پنهان، صمیمیت عمیقی در روابط عاطفی‌تان ایجاد می‌کند.",
+          "lucky_num": 1,
+          "lucky_color": "شرابی"
+        },
+        {
+          "general": "تحول عظیمی در تفکر شما در حال شکل‌گیری است که آینده‌تان را می‌سازد.",
+          "work": "تسویه بدهی‌ها یا سرمایه‌گذاری هوشمند، بار مالی دوش شما را سبک می‌کند.",
+          "emotion": "به همسر خود فضای کافی بدهید و به حریم شخصی یکدیگر احترام بگذارید.",
+          "lucky_num": 4,
+          "lucky_color": "خرمایی"
+        }
+      ],
+      "8": [
+        {
+          "general": "چشم‌انداز وسیع شما به آینده، انگیزه‌ای قدرتمند برای امروزتان فراهم می‌کند.",
+          "work": "فرصت‌های آموزشی و سفرهای کاری را به هیچ وجه از دست ندهید.",
+          "emotion": "خوش‌بینی و روحیه‌ی شاداب شما، فضای خانه را غرق در نور و امید می‌کند.",
+          "lucky_num": 3,
+          "lucky_color": "بنفش سلطنتی"
+        },
+        {
+          "general": "بخت و اقبال امروز با ماجراجویان و نوآوران همراه است.",
+          "work": "ایده‌های تجاری خود را با شهامت به مدیران یا سرمایه‌گذاران ارائه دهید.",
+          "emotion": "یک شوخی ساده یا سورپرایز کوچک، خنده را بر لبان خانواده می‌نشاند.",
+          "lucky_num": 8,
+          "lucky_color": "آبی کبود"
+        },
+        {
+          "general": "امروز روز کشف حقایق تازه و گسترش مرزهای دانش شخصی است.",
+          "work": "در هزینه‌های مربوط به تفریح و آموزش تعادل را رعایت کنید.",
+          "emotion": "گفتگو درباره آرزوهای مشترک، پیوند عاطفی شما را عمیق‌تر می‌سازد.",
+          "lucky_num": 5,
+          "lucky_color": "سبز یشمی"
+        }
+      ],
+      "9": [
+        {
+          "general": "پشتکار پولادین شما امروز سخت‌ترین سدها را در هم می‌شکند.",
+          "work": "سرمایه‌گذاری‌های بلندمدت با برنامه‌ریزی دقیق، سود سرشاری به همراه خواهد داشت.",
+          "emotion": "مسئولیت‌پذیری شما در قبال خانواده، مایه دلگرمی و آرامش دیگران است.",
+          "lucky_num": 4,
+          "lucky_color": "خاکستری تیره"
+        },
+        {
+          "general": "ساختاردهی به امور روزمره، نظم دلپذیری به زندگی‌تان می‌بخشد.",
+          "work": "تجربه پیشکسوتان صنعت خود را سرلوحه تصمیمات کاری قرار دهید.",
+          "emotion": "وقتی را به صحبت با والدین یا بزرگان فامیل اختصاص دهید؛ راهنمایی‌هایشان ارزشمند است.",
+          "lucky_num": 8,
+          "lucky_color": "قهوه‌ای سوخته"
+        },
+        {
+          "general": "امروز با صبوری و گام‌های حساب‌شده به قله‌های موفقیت نزدیک‌تر می‌شوید.",
+          "work": "قراردادهای کاری را با دقت بند به بند مطالعه کنید.",
+          "emotion": "نشان دادن عشق عملی از طریق کمک به کارهای خانه، اثرگذارتر از هزار کلام است.",
+          "lucky_num": 1,
+          "lucky_color": "سرمه‌ای"
+        }
+      ],
+      "10": [
+        {
+          "general": "اندیشه‌های نوآورانه شما امروز تحولی مثبت در محیط پیرامون ایجاد می‌کند.",
+          "work": "به کارگیری تکنولوژی‌های جدید، سرعت پیشبرد پروژه‌های شما را چند برابر می‌کند.",
+          "emotion": "دوستان صمیمی‌تان امروز سورپرایز دلپذیری برای شما تدارک دیده‌اند.",
+          "lucky_num": 7,
+          "lucky_color": "آبی الکتریک"
+        },
+        {
+          "general": "روحیه بشردوستانه و آزادی‌خواهانه‌تان امروز الهام‌بخش دیگران خواهد بود.",
+          "work": "کارهای گروهی و تیمی نتایج فوق‌العاده‌ای در پی خواهد داشت.",
+          "emotion": "پذیرش تفاوت‌های فردی با اعضای خانواده، کلید آرامش خانه است.",
+          "lucky_num": 4,
+          "lucky_color": "نیلی روشن"
+        },
+        {
+          "general": "امروز افکار خلاقانه از در و دیوار به سوی شما سرازیر می‌شوند.",
+          "work": "از تغییر ترسی نداشته باشید؛ شیوه‌های مدرن را جایگزین روش‌های کهنه کنید.",
+          "emotion": "با شرکت در یک دورهمی دوستانه، روحیه خود را به شدت بالا ببرید.",
+          "lucky_num": 2,
+          "lucky_color": "خاکستری نقره‌ای"
+        }
+      ],
+      "11": [
+        {
+          "general": "شهود قدرتمند شما امروز گنجینه‌ای از راهنمایی‌های درونی را به رویتان می‌گشاید.",
+          "work": "به حس ششم خود در مسائل مالی و کاری اعتماد کنید، راه درست را نشانتان می‌دهد.",
+          "emotion": "همدلی و درک متقابل شما، شریک زندگی‌تان را شیفته‌تر از همیشه می‌کند.",
+          "lucky_num": 9,
+          "lucky_color": "سبز دریایی"
+        },
+        {
+          "general": "فضای رویایی و شاعرانه امروز، مرهمی بر خستگی‌های جسمی و روحی شماست.",
+          "work": "کارهای هنری، نویسندگی یا حوزه‌های خلاقانه امروز بیشترین بازدهی را دارند.",
+          "emotion": "گوش سپردن به موسیقی آرام‌بخش در کنار خانواده، شب دل‌انگیزی را رقم می‌زند.",
+          "lucky_num": 6,
+          "lucky_color": "یاسی"
+        },
+        {
+          "general": "بخشش و مهربانی بی‌حد و حصر شما امروز معجزه کوچکی در زندگی‌تان خلق می‌کند.",
+          "work": "مسائل کاری را بیش از حد به دل نگیرید و آرامش درون را حفظ کنید.",
+          "emotion": "ابراز احساسات خالصانه، هرگونه سوءتفاهم را در روابط عاطفی ذوب می‌کند.",
+          "lucky_num": 3,
+          "lucky_color": "آبی ملایم"
+        }
+      ]
+    },
+    "ku": {
+      "0": [
+        {
+          "general": "ئەمڕۆ وزەیەکی زۆر بەهێز لە ئاسماندایە کە پاڵنەرێکی باش بۆ دەستپێشخەریی نوێ دەبەخشێت بە بورجی کاوڕ.",
+          "work": "لە شوێنی کارەکەتدا هەلی نوێ دەردەکەوێت بۆ ئەوەی تواناکانی خۆت نیشان بدەیت.",
+          "emotion": "پەیوەندیی سۆزداریت لەگەڵ هاوبەشەکەت ئەمڕۆ پڕ دەبێت لە گفتوگۆی ئارام و تێگەیشتن.",
+          "lucky_num": 3,
+          "lucky_color": "سووری تۆخ"
+        },
+        {
+          "general": "ڕۆژێکی پڕ لە جووڵە و چالاکییە، دەتوانیت ئامانجە دواخراوەکانی پێشووت بخەیتەوە سەر ڕێڕەوی خۆیان.",
+          "work": "لە رووی داراییەوە کاتێکی گونجاوە بۆ ئەنجامدانی مامەڵەیەکی بچووک بەڵام زیرەکانە.",
+          "emotion": "ئەو کەسەی خۆشت دەوێت پێویستی بە پشتگیریی مەنەوی تۆ هەیە لەم کاتەدا.",
+          "lucky_num": 7,
+          "lucky_color": "زەردی کاڵ"
+        },
+        {
+          "general": "ئەمڕۆ هەست بە بوێرییەکی مەزن دەکەیت بۆ ڕووبەڕووبوونەوەی ئەو کۆسپانەی پێشتر بترسێنەر بوون.",
+          "work": "بڕیارێکی گرنگ لەلایەن بەڕێوەبەرەکەتەوە دەدرێت کە لە بەرژەوەندیی کارەکەی تۆدایە.",
+          "emotion": "ساتێکی ڕۆمانسی و چاوەڕواننەکراو ئێوارەی ئەمڕۆ چاوەڕێی دەکات.",
+          "lucky_num": 9,
+          "lucky_color": "پرتوقاڵی"
+        }
+      ],
+      "1": [
+        {
+          "general": "ئارامی و سەقامگیری باڵ بەسەر ژینگەی دەوروبەری گادا دەکێشێت و مێشکیشت ئارام دەکاتەوە.",
+          "work": "سەبر و پشوو درێژییەکەت لە کارەکەتدا دەبێتە هۆی سەرکەوتنێکی دیار.",
+          "emotion": "هەستکردن بە نزیکی و متمانە لە نێوان تۆ و کەسە نزیکەکانتدا بەهێزتر دەبێت.",
+          "lucky_num": 2,
+          "lucky_color": "سەوزی کاڵ"
+        },
+        {
+          "general": "ڕۆژێکی خۆشە بۆ ئەوەی کات بۆ چێژوەرگرتن لە سروشت و پشوو بگەڕێیت.",
+          "work": "لە بواری داراییەوە هەواڵێکی خۆشت پێ دەگات کە باری ئابووری دەبوژێنێتەوە.",
+          "emotion": "گفتوگۆیەکی کراوە کێشەیەکی کۆنی نێوانتان بۆ هەمیشە چارەسەر دەکات.",
+          "lucky_num": 6,
+          "lucky_color": "سپی"
+        },
+        {
+          "general": "مێشکت ئەمڕۆ زۆر تیژە بۆ پلانی درێژخایەن و بنیاتنانی داهاتوویەکی جێگیر.",
+          "work": "کارکردن لەناو تیمدا ئەنجامی زۆر باشتر دەدات بە وەرگرتنی هاوکاریی هاوکارەکانت.",
+          "emotion": "نیشاندانی سۆز و خۆشەویستی بە کردار کاریگەریی زۆر ئەرێنی دەبێت لەسەر لایەنی دەروونیی هاوبەشەکەت.",
+          "lucky_num": 4,
+          "lucky_color": "قاوەیی"
+        }
+      ],
+      "2": [
+        {
+          "general": "مێشکی تیژی دووانە پڕە لە بیرۆکەی داهێنەرانە و وزەی ئاڵوگۆڕکردنی زانیاری.",
+          "work": "لە کاتی گفتوگۆ پیشەیییەکاندا دەتوانیت بە لێهاتوویی سەرنجی هەمووان ڕابکێشیت.",
+          "emotion": "پەیوەندییە کۆمەڵایەتییەکانت گەشە دەکەن و هاوڕێی نوێ و بەسود دەناسیت.",
+          "lucky_num": 5,
+          "lucky_color": "شینی ئاسمانی"
+        },
+        {
+          "general": "ئەمڕۆ توانای سەرنجڕاکێشت لە قسەکردن دا سەرچاوەی سەرکەوتنە کۆمەڵایەتییەکانت دەبێت.",
+          "work": "پێویستە لە بڕیارە داراییەکانتدا پەلە نەکەیت و وردتر بیر بکەیتەوە.",
+          "emotion": "ئێوارەیەک پڕ لە پێکەنین و گفتوگۆی خۆش لەگەڵ کەسە نزیکەکانت بەڕێوە دەبەیت.",
+          "lucky_num": 1,
+          "lucky_color": "مۆر"
+        },
+        {
+          "general": "گۆڕانکاریی خێرا لە بەرنامەی ڕۆژانەتدا ڕو دەدات کە وزەیەکی سەرنجڕاکێشت پێشکەش دەکات.",
+          "work": "پڕۆژەیەکی نوێ دەست پێ دەکات کە پێویستی بە خێرایی و وردبینیی تۆ هەیە.",
+          "emotion": "نامەیەکی چاوەڕواننەکراو دڵخۆشت دەکات و هەستی هیوا لە دڵتدا نوێ دەکاتەوە.",
+          "lucky_num": 8,
+          "lucky_color": "سەوزی زەیتونی"
+        }
+      ],
+      "3": [
+        {
+          "general": "هەستی ناسک و قووڵی قرژاڵ ئەمڕۆ دەبێتە چرا ڕێنیشاندەری بۆ تێگەیشتن لە دەوروبەری.",
+          "work": "کارکردن لە شوێنێکی هێمن یارمەتیت دەدات کارەکانت بە باشترین شێوە تەواو بکەیت.",
+          "emotion": "کاتێکی تایبەت بۆ خێزان و ماڵەوە تەرخان بکە، چونکە ئارامیی دەروونیت پێ دەبەخشێت.",
+          "lucky_num": 2,
+          "lucky_color": "زیوی"
+        },
+        {
+          "general": "ئەمڕۆ هەست بە گەرموگوڕییەکی خێزانیی زۆر بەهێز دەکەیت کە وزەت دەداتێ.",
+          "work": "خەرجییەکانت کۆنتڕۆڵ بکە و سەرنجت بخەرە سەر پاشەکەوتکردن بۆ داهاتوو.",
+          "emotion": "هاوبەشی ژیان ڕێز لە هەستەکانت دەگرێت و پێزانینی خۆی بۆ ماندووبوونت دەردەبڕێت.",
+          "lucky_num": 7,
+          "lucky_color": "شینی تۆخ"
+        },
+        {
+          "general": "خۆپاراستن لە قەلەقیی دەروونی یارمەتیت دەدات تەندروستیی جەستەیشت لە باشترین دۆخدا بمێنێت.",
+          "work": "پڕۆژەیەکی کۆن سەرلەنوێ زیندوو دەبێتەوە و سەرکەوتنی گەورەت بۆ دەهێنێت.",
+          "emotion": "ئێوارەیەکی ئارام لە ماڵەوە لەگەڵ ئازیزانت هەموو ماندووبوونی ڕۆژەکەت دەسڕێتەوە.",
+          "lucky_num": 9,
+          "lucky_color": "خەڵووزی"
+        }
+      ],
+      "4": [
+        {
+          "general": "شێر بە سەرکردایەتی و وزەی پڕ لە درەوشانەوەیەوە ئەمڕۆ دەتوانێت هەمووان لە دەوری خۆی کۆبکاتەوە.",
+          "work": "پێشنیارێکی کارا دەکەیت کە ستایشی هەموو هاوڕێ و هاوکارەکانت بە دەست دەهێنێت.",
+          "emotion": "لەپەیوەندیی خۆشەویستیدا، ڕەفتاری جوان و بەخشندەت لایەنی بەرامبەر سەرسام دەکات.",
+          "lucky_num": 1,
+          "lucky_color": "زێڕین"
+        },
+        {
+          "general": "ڕۆژێکی پڕ لە ڕووناکی و چالاکییە، دەرفەتت هەیە بۆ دەرخستنی بەهرە شاراوەکانت.",
+          "work": "داهاتێکی چاوەڕواننەکراو باری دارایی بەرزتر دەکاتەوە و دڵخۆشت دەکات.",
+          "emotion": "سەرنجی کەسێک بەلای خۆتدا ڕادەکێشیت بەهۆی کەسایەتییە سەرنجڕاکێشەکەتەوە.",
+          "lucky_num": 5,
+          "lucky_color": "سووری بریقەدار"
+        },
+        {
+          "general": "متمانە بەخۆبوونی بەرزت دەبێتە کلیلی سەرەکی بۆ کردنەوەی دەرگا داخراوەکان.",
+          "work": "بڕیارێکی ئازایانە لە بواری کاردا دەدەیت کە داهاتوویەکی گەشترت بۆ دەستەبەر دەکات.",
+          "emotion": "ئاهەنگێک یان بۆنەیەکی خۆش بۆ کۆبوونەوە لەگەڵ کەسە نزیکەکانت ڕێک دەخرێت.",
+          "lucky_num": 3,
+          "lucky_color": "نۆرنجی"
+        }
+      ],
+      "5": [
+        {
+          "general": "وردبینی و تێڕامانی بەسەلیقەی فریشتە ئەمڕۆ یارمەتیدەرە بۆ ڕێکخستنی سەرجەم کارەکان.",
+          "work": "ڕێکخستنەوەی وردی دۆکیۆمێنت و کارەکانت هەڵەی بچووک ڕێگری لێ دەکات.",
+          "emotion": "هاوکاریی کردنی کەسێکی نزیک، دڵخۆشییەکی قووڵ دەخاتە ناو دڵی تۆوە.",
+          "lucky_num": 6,
+          "lucky_color": "سەوزی کاڵ"
+        },
+        {
+          "general": "ڕۆژێکی زۆر گونجاوە بۆ پاککردنەوەی ژینگە و ماڵەکەت و ڕێکوپێککردنی مێشکت.",
+          "work": "بیرۆکەی زانستییانە پێشکەش دەکەیت کە کێشەیەکی دێرینی شوێنی کارەکەت چارەسەر دەکات.",
+          "emotion": "گفتوگۆیەکی هێمن لەگەڵ ئەندامێکی خێزانەکە کێشەیەکی بچووک کۆتایی پێ دێنێت.",
+          "lucky_num": 4,
+          "lucky_color": "بۆر"
+        },
+        {
+          "general": "تەندروستیی جەستەیی و دەروونیت لە باشترین ئاستدایە بەهۆی گرنگیدانت بە ژیانێکی تەندروست.",
+          "work": "ئەرکێکی نوێت پێ دەسپێردرێت کە توانای بەڕێوەبردنی سەرکەوتووانەت دەردەخات.",
+          "emotion": "کەسێکی خاوەن پێگەی سۆزداریی بەهێز ڕێز لە هەوڵەکانت دەگرێت و پێزانینی دەردەبڕێت.",
+          "lucky_num": 8,
+          "lucky_color": "شینی دەریایی"
+        }
+      ],
+      "6": [
+        {
+          "general": "هاوسەنگی و دادپەروەری بنەمای کارکردنی ئەمڕۆی تەرازووە و دۆخێکی ئارام دەخولقێنێت.",
+          "work": "چارەسەرکردنی ناکۆکییەکی پیشەیی بە لێهاتوویی تۆ دەبێتە جێی سەرنج.",
+          "emotion": "ڕۆمانسییەت و جوانی لە پەیوەندیتدا لە باڵاترین ئاستی خۆیدا دەبێت.",
+          "lucky_num": 7,
+          "lucky_color": "پەمەیی"
+        },
+        {
+          "general": "هەستکردن بە جوانی و هونەر ڕۆحت پڕ دەکات لە ئارامی و هێمای ئەرێنی.",
+          "work": "لە بواری بازرگانی یان ڕێککەوتندا، بڕیارێکی هاوسەنگ و قازانج بەخش دەدەیت.",
+          "emotion": "ئێوارەیەکی دڵگیر لەگەڵ هاوبەشی ژیان لە شوێنێکی هێمن بەڕێوە دەبەیت.",
+          "lucky_num": 2,
+          "lucky_color": "شینی کاڵ"
+        },
+        {
+          "general": "توانایەکی نایابت هەیە بۆ ڕازیکردنی دەوروبەر و بڕیاردان لە کاتی پێویستدا.",
+          "work": "پڕۆژەیەکی هاوبەش سەرکەوتنی گەورە تۆمار دەکات بەهۆی هاوئاهەنگیی دروست.",
+          "emotion": "دیارییەک یان دەربڕینێکی جوانی سۆزداری لە کەسێکی تایبەتەوە پێ دەگات.",
+          "lucky_num": 9,
+          "lucky_color": "سپیی مرواریی"
+        }
+      ],
+      "7": [
+        {
+          "general": "وزەی قووڵ و نهێنیئامێزی دووپشک ئەمڕۆ تیشک دەخاتە سەر پێشخستنی ناوەوەی خۆت.",
+          "work": "تەرکیزکردنی تەواوت لەسەر ئامانجەکانت دەبێتە هۆی ئەنجامێکی نایاب لە کارەکەتدا.",
+          "emotion": "پەیوەندیی سۆزداریت قووڵتر دەبێت و گفتوگۆی نهێنی و تایبەت ئەنجام دەدەیت.",
+          "lucky_num": 8,
+          "lucky_color": "ڕەشی بریقەدار"
+        },
+        {
+          "general": "ڕۆژێکی پڕ لە هەستی بەهێزە، دەتوانیت بەسەر ئاستەنگە دەروونییەکانتدا سەرکەویت.",
+          "work": "نهێنییەکی کارەکەت دەپارێزیت و بە سەرکەوتوویی ئەرکێکی سەخت تێپەڕ دەبەیت.",
+          "emotion": "متمانە و لێبوردەیی لە نێوان تو هاوبەشەکەتدا گەورەترین بنەمای ڕۆژەکەت دەبێت.",
+          "lucky_num": 3,
+          "lucky_color": "خوێنی"
+        },
+        {
+          "general": "تێڕامانی قووڵ لە داهاتوو یارمەتیت دەدات نەخشەی نوێ بۆ کارەکانت دابنێیت.",
+          "work": "سەرچاوەیەکی نوێی داهات دەدۆزیتەوە کە باری دارایی لە ڕووی مەترییەوە بەهێزتر دەکات.",
+          "emotion": "خۆشەویستییەکی ڕاستەقینە و بێگەرد دەردەکەوێت کە دڵت سەرقاڵ دەکات.",
+          "lucky_num": 1,
+          "lucky_color": "قاوەیی تۆخ"
+        }
+      ],
+      "8": [
+        {
+          "general": "ئەمڕۆ کەوان پڕە لە وزەی گەشتیاری، ئازادی و هیوایەکی مەزن بۆ داهاتوو.",
+          "work": "هەلی نوێ بۆ فراوانکردنی کارەکانت یان بەشداریکردن لە خولێکی نوێ دەڕەخسێت.",
+          "emotion": "گەشبینی و ڕەفتاری کراوەت کاریگەریی زۆر ئەرێنی لەسەر هاوڕێکانت دەبێت.",
+          "lucky_num": 9,
+          "lucky_color": "مۆری کاڵ"
+        },
+        {
+          "general": "ئاواتێکی دێرین نزیک دەبێتەوە لە هاتنەدی و دڵخۆشییەکی مەزن بەخش دەبێت.",
+          "work": "سەفەرێکی کورتی پیشەیی دەبێتە هۆی ناسینی کەسایەتییە گرنگ و کاریگەرەکان.",
+          "emotion": "کەسێکی نوێ دێتە ناو ژیانتەوە کە بیرکردنەوەی هاوبەشتان پێکەوە جوانە.",
+          "lucky_num": 5,
+          "lucky_color": "نۆرنجی تۆخ"
+        },
+        {
+          "general": "خەندە و گەشبینیی بەردەوامت وزەی ئەرێنی دەدات بە هەموو دەوروبەرت.",
+          "work": "چارەسەرکردنی کێشەیەکی یاسایی یان کارگێڕی بە سوودی تۆ کۆتایی پێ دێت.",
+          "emotion": "ئێوارەیەکی پڕ لە پێكەنین و قسەی خۆش لەگەڵ کەسە خۆشەویستەکانت دەبەیتە سەر.",
+          "lucky_num": 2,
+          "lucky_color": "زەرد"
+        }
+      ],
+      "9": [
+        {
+          "general": "ئارامگرتن و لێهاتوویی گیسک ئەمڕۆ پلانی سەرکەوتووانەت بۆ دەڕەخسێنێت بۆ سەرخستنی کارەکان.",
+          "work": "ڕێزگرتن و پێزانینی بەڕێوەبەرەکەت بەدەست دەهێنیت لەبەر ماندووبوونی بەردەوامت.",
+          "emotion": "پەیوەندییە خێزانییەکان لەسەر بنەمای ڕێز و خۆشەویستیی قووڵ بەڕێوە دەچن.",
+          "lucky_num": 4,
+          "lucky_color": "خەڵووزی"
+        },
+        {
+          "general": "ڕۆژێکی زۆر باشە بۆ ڕێکخستنی کاروباری دارایی و دانانی بودجەی داهاتوو.",
+          "work": "کارەکانت بە شێوازێکی زۆر سەرکەوتوو و لە کاتی خۆیدا بە ئەنجام دەگەیەنیت.",
+          "emotion": "هاوبەشی ژیان پشتیوانییەکی مەزنت دەکات لە هەموو بڕیارە گرنگەکانتدا.",
+          "lucky_num": 6,
+          "lucky_color": "سەوزی تۆخ"
+        },
+        {
+          "general": "ئیرادەی بەهێزت یارمەتیت دەدات بەسەر هەر بەربەستێکی چاوەڕواننەکراودا زاڵ ببیت.",
+          "work": "پێگەیشتنی پیشەیی تۆ سەرنجی کەسانی خاوەن دەسەڵات ڕادەکێشێت بەرەو لای خۆت.",
+          "emotion": "کاتێکی تایبەت بۆ پشوو و تێڕامان لەگەڵ کەسی یەکەمی ژیانت بەڕێوە دەبەیت.",
+          "lucky_num": 1,
+          "lucky_color": "قاوەیی کاڵ"
+        }
+      ],
+      "10": [
+        {
+          "general": "بیری داهێنەرانە و پێشکەوتووی سەتڵ ئەمڕۆ کۆمەڵێک بیرۆکەی بێوێنە دەخاتە روو.",
+          "work": "بەرنامەیەکی تەکنەلۆژی یان کارێکی نوێ سەرکەوتنی گەورە تۆمار دەکات.",
+          "emotion": "کۆبوونەوەیەکی هاوڕێیانە وزەیەکی کۆمەڵایەتیی زۆر بەهێزت پێ دەبەخشێت.",
+          "lucky_num": 3,
+          "lucky_color": "شینی تێر"
+        },
+        {
+          "general": "ڕۆژێکە بۆ بیرکردنەوە لە داهاتووی کۆمەڵگە و پێشکەشکردنی هاوکاری بە کەسانی پێویست.",
+          "work": "پێشنیارێکی نایاب لەلایەن هاوکارەکانتەوە سەبارەت بە کارەکەت پەسەند دەکرێت.",
+          "emotion": "هاوڕێیەتییەک دەگۆڕێت بۆ پەیوەندییەکی زۆر قووڵتر و پڕ لە سۆز.",
+          "lucky_num": 7,
+          "lucky_color": "پیرۆزەیی"
+        },
+        {
+          "general": "ئازادی و میانڕەوی لە هەڵسووکەوتدا سەرنجی دەوروبەرت بۆ لای خۆت ڕادەکێشێت.",
+          "work": "سەرچاوەیەکی نوێی زانیاری دەدۆزیتەوە کە ئاستی شارەزاییت لە کاردا بەرز دەکاتەوە.",
+          "emotion": "گفتوگۆیەکی سەرنجڕاکێش و جیاواز لەگەڵ هاوبەشی ژیان کاتێکی خۆش دروست دەکات.",
+          "lucky_num": 8,
+          "lucky_color": "ڕەش"
+        }
+      ],
+      "11": [
+        {
+          "general": "هەستی ناسک و خەیاڵاوی نەهەنگ ئەمڕۆ دەرگای نوێی ڕۆحی و دەروونی بۆ دەکاتەوە.",
+          "work": "هونەر، نووسین یان کارە داهێنەرانەکان لە باشترین ئاستی خۆیاندا دەبن.",
+          "emotion": "سۆز و خۆشەویستی لە نێوان تۆ و ئازیزانتدا بە شێوازێکی بێوێنە دەردەکەوێت.",
+          "lucky_num": 5,
+          "lucky_color": "بنەوشەیی"
+        },
+        {
+          "general": "ئارامیی دەروونی باڵ بەسەر ژیانتدا دەکێشێت و دوور دەبیت لە قەلەقیی ڕۆژانە.",
+          "work": "لە بواری کاردا پشتی بە لێهاتوویی ناوخۆیی و حەزی خۆت دەبەستیت و سەکەوتوو دەبیت.",
+          "emotion": "ساتێکی ڕۆمانسی پڕ لە سۆز و بەزەیی لەگەڵ کەسی نزیکت ئەزموون دەکەیت.",
+          "lucky_num": 2,
+          "lucky_color": "شینی ئاسمانی کاڵ"
+        },
+        {
+          "general": "خەونەکانت پێشڕەویت دەکەن بەرەو دۆزینەوەی لایەنی شاراوەی کەسایەتیی خۆت.",
+          "work": "پلانێکی دارایی ژیرانە دادەنێیت کە داهاتوویەکی ئارامترت بۆ دەستەبەر دەکات.",
+          "emotion": "بەبێ وشە، بە تەنها نیگایەک دەتوانیت هەستی قووڵی خۆت بۆ هاوبەشەکەت دەربڕیت.",
+          "lucky_num": 9,
+          "lucky_color": "سەوزی ئاسمانی"
+        }
+      ]
+    },
+    "en": {
+      "0": [
+        {
+          "general": "A fresh wave of motivation sparks your morning, making it an ideal time to tackle ambitious personal goals with bold enthusiasm.",
+          "work": "Direct your high energy toward wrapping up lingering tasks to clear your desk for exciting upcoming projects.",
+          "emotion": "Share your spontaneous enthusiasm with a close friend to ignite a fun, memorable conversation today.",
+          "lucky_num": 3,
+          "lucky_color": "Crimson Red"
+        },
+        {
+          "general": "Patience becomes your greatest superpower as minor delays test your rhythm, ultimately guiding you toward a smarter strategy.",
+          "work": "Double-check numerical data and communications before hitting send to prevent any costly afternoon misunderstandings.",
+          "emotion": "Listen more than you speak this evening to better understand the subtle emotional needs of your partner.",
+          "lucky_num": 9,
+          "lucky_color": "Burnt Orange"
+        },
+        {
+          "general": "Creative inspiration strikes from unexpected places, urging you to think outside the box and embrace a fresh perspective.",
+          "work": "Propose an unconventional idea during your team meeting; your boldness will catch the eye of leadership.",
+          "emotion": "A playful gesture will bring warmth and laughter into your home environment tonight.",
+          "lucky_num": 5,
+          "lucky_color": "Golden Yellow"
+        }
+      ],
+      "1": [
+        {
+          "general": "Grounding energy surrounds you today, helping you find deep comfort in your daily routines and personal sanctuary.",
+          "work": "Focus on long-term financial planning and asset management to secure a stable and prosperous future.",
+          "emotion": "Cook a comforting meal at home to share with someone special and strengthen your bond.",
+          "lucky_num": 4,
+          "lucky_color": "Forest Green"
+        },
+        {
+          "general": "A sudden shift in your schedule invites you to practice adaptability rather than resisting the natural flow of events.",
+          "work": "Collaborating with a reliable colleague will make heavy workloads feel surprisingly manageable and light.",
+          "emotion": "Express your appreciation openly; vulnerability deepens trust in your closest relationships right now.",
+          "lucky_num": 2,
+          "lucky_color": "Soft Beige"
+        },
+        {
+          "general": "Sensory pleasures take center stage, encouraging you to slow down and truly savor the simple beauties around you.",
+          "work": "Streamline your administrative tasks to maximize efficiency and reduce unnecessary workplace stress.",
+          "emotion": "Allow yourself to receive affection without overthinking the underlying motives behind it.",
+          "lucky_num": 6,
+          "lucky_color": "Rose Pink"
+        }
+      ],
+      "2": [
+        {
+          "general": "Your quick wit and natural curiosity open doors to fascinating discussions and unexpected, delightful intellectual connections.",
+          "work": "Multitasking comes easily today, allowing you to breeze through correspondence and networking opportunities.",
+          "emotion": "Send a thoughtful text to an old friend to rekindle a wonderful connection that drifted away.",
+          "lucky_num": 5,
+          "lucky_color": "Sky Blue"
+        },
+        {
+          "general": "Mental clutter threatens to overwhelm your focus, making quiet reflection a necessary tool for reclaiming inner peace.",
+          "work": "Prioritize your inbox ruthlessly to ensure you only tackle the most impactful assignments first.",
+          "emotion": "Clear the air with an honest conversation instead of letting minor annoyances build up inside.",
+          "lucky_num": 3,
+          "lucky_color": "Lemon Yellow"
+        },
+        {
+          "general": "A burst of versatile creativity makes this a fantastic day to learn a new skill or explore a hobby.",
+          "work": "Your innovative suggestions help solve a stubborn logistical puzzle that has slowed your department down.",
+          "emotion": "Engage in a stimulating debate with someone you love, keeping the tone light and curious.",
+          "lucky_num": 7,
+          "lucky_color": "Silver"
+        }
+      ],
+      "3": [
+        {
+          "general": "Heightened intuition guides your choices today, helping you navigate complex social dynamics with grace and profound empathy.",
+          "work": "Trust your gut feelings when evaluating new business partnerships or professional alliances.",
+          "emotion": "Create a cozy, safe space at home where you and your loved ones can truly unwind.",
+          "lucky_num": 2,
+          "lucky_color": "Pearl White"
+        },
+        {
+          "general": "Nostalgia might tug at your heartstrings, offering valuable lessons from your past to help shape your current path.",
+          "work": "Focus on budget reviews and cutting unnecessary expenses to fortify your financial security.",
+          "emotion": "Offer a compassionate ear to a family member who is currently navigating a sensitive emotional transition.",
+          "lucky_num": 7,
+          "lucky_color": "Seafoam Green"
+        },
+        {
+          "general": "Your natural protective instincts are strong, making you a pillar of support for everyone in your immediate circle.",
+          "work": "Work independently behind the scenes today to produce your most focused and high-quality output.",
+          "emotion": "Share your hidden vulnerabilities with someone trustworthy to experience a profound sense of relief.",
+          "lucky_num": 6,
+          "lucky_color": "Lavender"
+        }
+      ],
+      "4": [
+        {
+          "general": "Charisma radiates from you effortlessly, drawing positive attention and admiration in both your social and professional circles.",
+          "work": "Take the lead on a collaborative presentation; your dynamic presence will inspire the entire team.",
+          "emotion": "Plan a romantic or fun-filled evening out to celebrate your unique spark with someone you adore.",
+          "lucky_num": 1,
+          "lucky_color": "Royal Gold"
+        },
+        {
+          "general": "A need for appreciation prompts you to seek out validation, but remember your true worth comes from within.",
+          "work": "Ensure you balance grand visions with practical execution to guarantee your projects succeed flawlessly.",
+          "emotion": "Shower a loved one with generous compliments to brighten their day and strengthen your connection.",
+          "lucky_num": 8,
+          "lucky_color": "Sunburst Orange"
+        },
+        {
+          "general": "Creative projects receive a major boost of vitality, allowing you to showcase your talents with absolute confidence.",
+          "work": "Invest in your professional development by signing up for an advanced workshop or skill-building course.",
+          "emotion": "Let go of the need for perfection in social situations and simply enjoy being yourself.",
+          "lucky_num": 3,
+          "lucky_color": "Amber"
+        }
+      ],
+      "5": [
+        {
+          "general": "An eye for detail helps you spot discrepancies that others miss, making you an invaluable asset today.",
+          "work": "Organize your workspace and update your project timelines to drastically improve your daily productivity.",
+          "emotion": "Perform a small, practical act of service for a loved one to show how much you care.",
+          "lucky_num": 5,
+          "lucky_color": "Olive Green"
+        },
+        {
+          "general": "Overthinking may tempt you to second-guess your choices; remember that progress matters far more than perfection.",
+          "work": "Delegate minor tasks to coworkers so you can focus your analytical mind on complex strategic goals.",
+          "emotion": "Take a break from analyzing relationship dynamics and simply allow yourself to feel in the moment.",
+          "lucky_num": 2,
+          "lucky_color": "Taupe"
+        },
+        {
+          "general": "Health and wellness take priority as you feel inspired to nourish your body and center your mind.",
+          "work": "Review contracts and written agreements thoroughly before signing to protect your professional interests.",
+          "emotion": "Offer gentle, constructive advice only when asked, keeping interactions supportive and kind.",
+          "lucky_num": 4,
+          "lucky_color": "Mint Green"
+        }
+      ],
+      "6": [
+        {
+          "general": "Harmony and balance flow naturally into your environment, helping you resolve lingering tensions with graceful diplomacy.",
+          "work": "Use your innate negotiation skills to bridge gaps between conflicting opinions during a team meeting.",
+          "emotion": "Plan a peaceful, aesthetically pleasing evening with your partner to foster deep romantic connection.",
+          "lucky_num": 6,
+          "lucky_color": "Dusty Rose"
+        },
+        {
+          "general": "Indecision might slow your progress today, but weighing all options carefully will prevent future regrets.",
+          "work": "Focus on creating fair compromises regarding project budgets and resource distribution among peers.",
+          "emotion": "Avoid people-pleasing tendencies by clearly communicating your own emotional boundaries today.",
+          "lucky_num": 2,
+          "lucky_color": "Pastel Blue"
+        },
+        {
+          "general": "Aesthetic pursuits bring immense joy, inspiring you to beautify your living space or wardrobe.",
+          "work": "Collaborative brainstorming sessions yield brilliant results when you actively listen to diverse viewpoints.",
+          "emotion": "Express your feelings artistically or write a heartfelt note to someone special in your life.",
+          "lucky_num": 9,
+          "lucky_color": "Ivory White"
+        }
+      ],
+      "7": [
+        {
+          "general": "Intense focus empowers you to uncover hidden truths and dive deep into projects that require serious mental stamina.",
+          "work": "Trust your strategic instincts when evaluating financial investments or confidential work matters.",
+          "emotion": "Allow yourself to be truly vulnerable with your partner, forging an unbreakable emotional bond.",
+          "lucky_num": 8,
+          "lucky_color": "Deep Maroon"
+        },
+        {
+          "general": "Transformative energy encourages you to release old habits and clear space for positive new beginnings.",
+          "work": "Cut ties with unproductive professional routines and redirect your efforts toward high-impact goals.",
+          "emotion": "Forgive past grievances to free your heart from resentment and invite genuine peace inside.",
+          "lucky_num": 1,
+          "lucky_color": "Charcoal Black"
+        },
+        {
+          "general": "Your magnetic presence captivates those around you, making it easy to influence outcomes and inspire others.",
+          "work": "Keep your cards close to your chest while strategizing your next big career advancement.",
+          "emotion": "Deep conversations under quiet evening skies will reveal profound shared truths with a loved one.",
+          "lucky_num": 7,
+          "lucky_color": "Indigo"
+        }
+      ],
+      "8": [
+        {
+          "general": "Optimism and adventurous spirit fuel your day, encouraging you to expand your horizons and embrace new philosophies.",
+          "work": "Pitch your big-picture ideas to management; your enthusiasm will be contagious and well-received.",
+          "emotion": "Plan an impromptu outdoor adventure or spontaneous outing with someone who shares your zest for life.",
+          "lucky_num": 9,
+          "lucky_color": "Electric Blue"
+        },
+        {
+          "general": "Restlessness might tempt you to scatter your energy across too many tasks, so practice mindful discipline.",
+          "work": "Double-check travel arrangements or long-distance communications to avoid accidental scheduling conflicts.",
+          "emotion": "Keep your sense of humor intact if miscommunications arise with friends or family members.",
+          "lucky_num": 3,
+          "lucky_color": "Turquoise"
+        },
+        {
+          "general": "Wisdom and philosophical curiosity guide your choices, helping you see the broader meaning behind daily events.",
+          "work": "Explore educational opportunities or certifications that can elevate your long-term career trajectory.",
+          "emotion": "Have an honest, philosophical discussion about the future with your significant other.",
+          "lucky_num": 5,
+          "lucky_color": "Purple"
+        }
+      ],
+      "9": [
+        {
+          "general": "Disciplined focus helps you achieve major milestones, proving that steady, methodical effort wins the race.",
+          "work": "Your dedication to quality work catches the attention of higher-ups, paving the way for recognition.",
+          "emotion": "Show your affection through reliable actions and steady support rather than grand romantic gestures.",
+          "lucky_num": 8,
+          "lucky_color": "Slate Gray"
+        },
+        {
+          "general": "Heavy responsibilities might feel overwhelming, so remember to break large tasks down into manageable steps.",
+          "work": "Streamline your financial portfolio and prioritize paying down debts to secure future stability.",
+          "emotion": "Let down your professional guard at home and let your loved ones care for you.",
+          "lucky_num": 4,
+          "lucky_color": "Pine Green"
+        },
+        {
+          "general": "Ambition runs high today, giving you the stamina needed to conquer complex long-term projects.",
+          "work": "Take charge of a disorganized team initiative and implement a structure that guarantees success.",
+          "emotion": "Dedicate quality time to mend a strained family relationship through quiet, sincere understanding.",
+          "lucky_num": 6,
+          "lucky_color": "Chocolate Brown"
+        }
+      ],
+      "10": [
+        {
+          "general": "Innovative ideas flow effortlessly, inspiring you to champion progressive concepts within your community.",
+          "work": "Propose a tech-forward solution to improve workflow efficiency in your office environment.",
+          "emotion": "Connect with friends who share your unique worldview and stimulate your intellectual curiosity.",
+          "lucky_num": 1,
+          "lucky_color": "Electric Cyan"
+        },
+        {
+          "general": "Detachment may help you navigate emotional drama with cool objectivity, but remember to stay compassionate.",
+          "work": "Focus on group projects and collective brainstorming where your humanitarian vision can truly shine.",
+          "emotion": "Give your partner personal space today while maintaining a warm underlying connection.",
+          "lucky_num": 7,
+          "lucky_color": "Silver Gray"
+        },
+        {
+          "general": "A sudden flash of insight helps you solve a persistent puzzle, reminding you of your unique brilliance.",
+          "work": "Refuse to follow outdated rules when a modern, more efficient approach is clearly available.",
+          "emotion": "Surprise a friend with an unconventional gesture that highlights your appreciation for them.",
+          "lucky_num": 4,
+          "lucky_color": "Teal"
+        }
+      ],
+      "11": [
+        {
+          "general": "Dreamy and imaginative energies heighten your artistic expression and deep spiritual connection to the world.",
+          "work": "Channel your intuition into creative problem-solving to find elegant solutions to tricky issues.",
+          "emotion": "Offer unconditional empathy to someone in need, letting your gentle presence bring them peace.",
+          "lucky_num": 7,
+          "lucky_color": "Aquamarine"
+        },
+        {
+          "general": "Sensitivities run high today, making it crucial to protect your personal energy from external chaos.",
+          "work": "Avoid high-stress environments if possible, and focus on quiet, independent tasks instead.",
+          "emotion": "Express your deep emotions through music, art, or a heartfelt conversation with a soulmate.",
+          "lucky_num": 2,
+          "lucky_color": "Sea Blue"
+        },
+        {
+          "general": "A wave of profound inspiration guides your actions, helping you manifest your ideals into tangible reality.",
+          "work": "Trust your inner voice when making financial decisions rather than following noisy market trends.",
+          "emotion": "Share your dreams and fantasies with a trusted confidant to foster a deeply intimate bond.",
+          "lucky_num": 9,
+          "lucky_color": "Violet"
+        }
+      ]
+    }
+  }
 }
