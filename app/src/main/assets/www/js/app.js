@@ -3269,8 +3269,13 @@ function renderAqi(aqiInput){
   const lblEl=document.getElementById("aqiLabel"),sEl=document.getElementById("aqiStatus"),boxEl=document.getElementById("aqiBar");
   const baseTitle = tr("شاخص کیفیت هوا","پێوەری کوالێتی هەوا","Air Quality Index");
   const titleHtml = `<span style="unicode-bidi:isolate">${baseTitle} <span dir="ltr" style="unicode-bidi:isolate">(AQI)</span>:</span>`;
+  if(lblEl){
+    lblEl.style.display = "flex";
+    lblEl.style.flexDirection = "column";
+    lblEl.style.gap = "2px";
+  }
   if((!aqi&&aqi!==0) || !isFinite(Number(aqi))){
-    if(lblEl)lblEl.innerHTML=`🌿 ${titleHtml} <b id="aqiVal" style="unicode-bidi:isolate">--</b>`;
+    if(lblEl)lblEl.innerHTML=`<span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap">🌿 ${titleHtml} <b id="aqiVal" style="unicode-bidi:isolate">--</b></span>`;
     if(sEl){sEl.textContent=tr("نامشخص","نادیار","N/A");sEl.style.color="";sEl.style.background="";}
     if(boxEl){boxEl.style.borderColor="";boxEl.title="";}
     return;
@@ -3284,12 +3289,19 @@ function renderAqi(aqiInput){
   const srcTag = isObj
     ? (aqiInput.source === "station"
       ? tr("ایستگاه زمینی", "وێستگەی زەمینی", "Ground Sensor")
-      : tr("لحظه‌ای", "ڕاستەوخۆ", "Live NowCast"))
+      : tr("سنجش لحظه‌ای (NowCast)", "پێوانەی ڕاستەوخۆ", "Live NowCast"))
     : "";
-  const pmNote = (isObj && aqiInput.pm25 !== null && aqiInput.pm25 !== undefined)
-    ? ` <span style="font-size:9.5px;opacity:.72;unicode-bidi:isolate">• PM2.5: ${fa(Math.round(aqiInput.pm25))}</span>`
+  const subParts = [];
+  if (isObj && aqiInput.pm25 !== null && aqiInput.pm25 !== undefined && isFinite(Number(aqiInput.pm25))) {
+    subParts.push(`<span dir="ltr" style="unicode-bidi:isolate">PM2.5: ${fa(Math.round(Number(aqiInput.pm25)))}</span>`);
+  }
+  if (srcTag) {
+    subParts.push(esc(srcTag));
+  }
+  const subLineHtml = subParts.length
+    ? `<span style="font-size:9.5px;color:var(--sec);font-weight:500;line-height:1.45;unicode-bidi:isolate">${subParts.join(" • ")}</span>`
     : "";
-  if(lblEl)lblEl.innerHTML=`${ico} ${titleHtml} <b id="aqiVal" style="color:${col};unicode-bidi:isolate">${fa(val)}</b>${pmNote}`;
+  if(lblEl)lblEl.innerHTML=`<span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap">${ico} ${titleHtml} <b id="aqiVal" style="color:${col};unicode-bidi:isolate">${fa(val)}</b></span>${subLineHtml}`;
   if(sEl){sEl.textContent=lbl;sEl.style.color=col;sEl.style.background=bg;}
   if(boxEl){
     boxEl.style.borderColor=col+"55";

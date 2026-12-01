@@ -150,8 +150,10 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         </div>
       </div>
       <!-- Air Quality Index (AQI) Bar -->
-      <div id="aqiBar" style="margin-top:9px;padding:7px 10px;border-radius:12px;background:var(--card);border:1px solid var(--brd);display:flex;justify-content:space-between;align-items:center;font-size:11px">
-        <span id="aqiLabel">🌿 <span style="unicode-bidi:isolate">شاخص کیفیت هوا <span dir="ltr" style="unicode-bidi:isolate">(AQI)</span>:</span> <b id="aqiVal" style="unicode-bidi:isolate">--</b></span>
+      <div id="aqiBar" style="margin-top:9px;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid var(--brd);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px">
+        <div id="aqiLabel" style="display:flex;flex-direction:column;gap:2px;min-width:0">
+          <span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap">🌿 <span style="unicode-bidi:isolate">شاخص کیفیت هوا <span dir="ltr" style="unicode-bidi:isolate">(AQI)</span>:</span> <b id="aqiVal" style="unicode-bidi:isolate">--</b></span>
+        </div>
         <span id="aqiStatus" class="tag" style="font-weight:700">در حال بررسی...</span>
       </div>
       <div class="w-days" id="wForecast"></div>
