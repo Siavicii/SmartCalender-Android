@@ -1,7 +1,7 @@
-/* Local Offline Bundled Fonts (v71.1) — Instant 0ms load, zero FOUT */
+/* Smart Cal Unified 7 Distinct Multilingual Fonts (v76.0 — 100% Reliable jsDelivr Webfonts) */
 @font-face {
   font-family: 'Vazirmatn';
-  src: url('../fonts/Vazirmatn-Regular.woff2') format('woff2'),
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5/files/vazirmatn-arabic-400-normal.woff2') format('woff2'),
        url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Regular.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
@@ -9,7 +9,7 @@
 }
 @font-face {
   font-family: 'Vazirmatn';
-  src: url('../fonts/Vazirmatn-Bold.woff2') format('woff2'),
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5/files/vazirmatn-arabic-700-normal.woff2') format('woff2'),
        url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Bold.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
@@ -17,90 +17,110 @@
 }
 @font-face {
   font-family: 'IRANSans';
-  src: url('../fonts/IRANSans-Regular.ttf') format('truetype'),
-       url('https://raw.githubusercontent.com/mhmmdq/IRANSans-Font/master/IRANSansWeb(FaNum).ttf') format('truetype');
+  src: local('IRANSansX'), local('IRANSans'),
+       url('https://cdn.jsdelivr.net/gh/rastikerdar/shabnam-font@v5.0.1/dist/Shabnam.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/files/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'IRANSans';
-  src: url('../fonts/IRANSans-Bold.ttf') format('truetype'),
-       url('../fonts/IRANSans-Regular.ttf') format('truetype');
+  src: local('IRANSansX Bold'), local('IRANSans Bold'),
+       url('https://cdn.jsdelivr.net/gh/rastikerdar/shabnam-font@v5.0.1/dist/Shabnam-Bold.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/files/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Estedad';
-  src: url('../fonts/Estedad-Regular.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/aminabedi68/Estedad@master/fonts/webfonts/statics/Estedad-Regular.woff2') format('woff2');
+  src: url('https://cdn.jsdelivr.net/gh/aminabedi68/Estedad@master/fonts/webfonts/statics/Estedad-Regular.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/readex-pro@5/files/readex-pro-arabic-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Estedad';
-  src: url('../fonts/Estedad-Bold.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/aminabedi68/Estedad@master/fonts/webfonts/statics/Estedad-Bold.woff2') format('woff2');
+  src: url('https://cdn.jsdelivr.net/gh/aminabedi68/Estedad@master/fonts/webfonts/statics/Estedad-Bold.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/readex-pro@5/files/readex-pro-arabic-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Sahel';
-  src: url('../fonts/Sahel-Regular.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/Sahel.woff2') format('woff2');
+  src: url('https://cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/Sahel.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/files/rubik-arabic-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Sahel';
-  src: url('../fonts/Sahel-Bold.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/Sahel-Bold.woff2') format('woff2');
+  src: url('https://cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/Sahel-Bold.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/files/rubik-arabic-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Inter';
-  src: url('../fonts/Inter-Regular.woff2') format('woff2');
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Inter';
-  src: url('../fonts/Inter-Bold.woff2') format('woff2');
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Noto Sans Arabic';
-  src: url('../fonts/NotoSansArabic-Regular.ttf') format('truetype');
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-arabic@5/files/noto-sans-arabic-arabic-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Noto Sans Arabic';
-  src: url('../fonts/NotoSansArabic-Bold.ttf') format('truetype');
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-arabic@5/files/noto-sans-arabic-arabic-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Noto Naskh Arabic';
-  src: url('../fonts/NotoNaskhArabic-Regular.ttf') format('truetype');
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/noto-naskh-arabic@5/files/noto-naskh-arabic-arabic-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Noto Naskh Arabic';
-  src: url('../fonts/NotoNaskhArabic-Bold.ttf') format('truetype');
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/noto-naskh-arabic@5/files/noto-naskh-arabic-arabic-700-normal.woff2') format('woff2');
+  font-weight: 600 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Dastkhat';
+  src: local('Dastkhat'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/marhey@5/files/marhey-arabic-400-normal.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5/files/baloo-bhaijaan-2-arabic-400-normal.woff2') format('woff2');
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Dastkhat';
+  src: local('Dastkhat Bold'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/marhey@5/files/marhey-arabic-700-normal.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5/files/baloo-bhaijaan-2-arabic-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
@@ -747,26 +767,8 @@ body.atm-clear { background-image: radial-gradient(circle at 88% 8%, rgba(250,20
 .nav-badge{position:absolute;top:2px;left:18%;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--hol);color:#fff;font-size:10px;font-weight:800;display:none;align-items:center;justify-content:center;line-height:1}
 .nbtn{position:relative}
 
-@font-face {
-  font-family: 'Dastkhat';
-  src: url('../fonts/Dastkhat-Regular.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/dastyar-io/dastkhat-font@main/dist/Dastkhat-Regular.woff2') format('woff2'),
-       url('https://raw.githubusercontent.com/dastyar-io/dastkhat-font/main/dist/Dastkhat-Regular.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/dastyar-io/dastkhat-font@main/fonts/woff2/Dastkhat-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Dastkhat';
-  src: url('../fonts/Dastkhat-Bold.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/dastyar-io/dastkhat-font@main/dist/Dastkhat-Bold.woff2') format('woff2'),
-       url('https://raw.githubusercontent.com/dastyar-io/dastkhat-font@main/dist/Dastkhat-Bold.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/dastyar-io/dastkhat-font@main/fonts/woff2/Dastkhat-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
+
+
 
 /* Sleek Minimalist Splash Screen (Seamless Edge-to-Edge, No Boxy Square) */
 #smartSplash {

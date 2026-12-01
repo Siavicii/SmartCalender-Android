@@ -14,8 +14,8 @@
 <link rel="icon" id="dynFavicon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="512x512" id="dynAppleIcon" href="./icon-512.png">
-<link rel="manifest" id="dynManifest" href="./manifest.json">
 <title>Smart Cal - تقویم هوشمند جامع</title>
+<link rel="manifest" id="dynManifest" href="./manifest.json">
 <link rel="stylesheet" href="./css/app.css">
 
 </head>
@@ -58,7 +58,7 @@ window.__dismissSmartSplash = function() {
   if (window.__splashDone) return;
   window.__splashDone = true;
   var elapsed = Date.now() - (window.__splashStartMs || 0);
-  var waitMs = Math.max(0, 850 - elapsed);
+  var waitMs = (window.__SMARTCAL_PLATFORM__ === "chrome") ? 0 : Math.max(0, 850 - elapsed);
   setTimeout(function() {
     requestAnimationFrame(function() {
       requestAnimationFrame(function() {
@@ -566,6 +566,71 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         <button type="button" class="ibtn" id="startLayoutEditBtn" onclick="toggleLayoutEditMode(true)" style="background:var(--pri);color:var(--onpri);border:none;height:30px;padding:0 11px;border-radius:10px;font-size:11px">ویرایش</button>
       </div>
     </div>
+    <div class="sn-card" id="styleFontAndThemeCard" style="display:flex;flex-direction:column;gap:9px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div>
+          <b style="font-size:11px;color:var(--sec)">🌗 حالت پوسته</b>
+          <select id="styleThemeSel" style="margin-top:4px" onchange="applyStyleModalControl('theme', this.value)">
+            <option value="auto">خودکار (سیستم)</option>
+            <option value="light">روز (روشن)</option>
+            <option value="dark">شب (تیره)</option>
+          </select>
+        </div>
+        <div>
+          <b style="font-size:11px;color:var(--sec)">🌐 زبان برنامه</b>
+          <select id="styleLangSel" style="margin-top:4px" onchange="applyStyleModalControl('lang', this.value)">
+            <option value="fa">🇮🇷 فارسی</option>
+            <option value="ku">☀️ کوردی</option>
+            <option value="en">🇬🇧 English</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <b style="font-size:11px;color:var(--sec)">🔤 فونت یکپارچه برنامه (۷ فونت فارسی و چندزبانه)</b>
+        <select id="styleFontSel" style="margin-top:4px" onchange="applyStyleModalControl('font', this.value)">
+          <option value="vazirmatn">۱. وزیرمتن + اینتر (Vazirmatn)</option>
+          <option value="iransans">۲. شبنم / ایران‌سنس (Shabnam &amp; IRANSans)</option>
+          <option value="estedad">۳. استعداد (Estedad)</option>
+          <option value="sahel">۴. ساحل (Sahel)</option>
+          <option value="notosans">۵. نوتو سنس (Noto Sans Arabic)</option>
+          <option value="notonaskh">۶. نوتو نسخ اصیل (Noto Naskh)</option>
+          <option value="dastkhat">۷. دستخط / مرهَی (Dastkhat &amp; Marhey)</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px dashed var(--brd)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <b id="styleFontScaleTitle" style="font-size:11.5px;color:var(--pri)">🔎 اندازه نوشته‌ها و خوانایی برنامه</b>
+          <span id="styleFontScaleVal" class="tag" style="font-size:10.5px;font-weight:800;color:var(--pri)">۱۰۰٪</span>
+        </div>
+        <input type="range" id="styleFontScale" min="90" max="118" step="2" value="100" oninput="onFontScaleInput(this.value)">
+        <div class="font-scale-presets">
+          <button type="button" class="fs-chip" data-fs="92" onclick="setFontScalePreset(92)">کوچک</button>
+          <button type="button" class="fs-chip act" data-fs="100" onclick="setFontScalePreset(100)">استاندارد</button>
+          <button type="button" class="fs-chip" data-fs="108" onclick="setFontScalePreset(108)">بزرگ</button>
+          <button type="button" class="fs-chip" data-fs="116" onclick="setFontScalePreset(116)">خیلی بزرگ</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px;border-top:1px dashed var(--brd)">
+        <div>
+          <b style="font-size:11px;color:var(--sec)">📅 تقویم اصلی</b>
+          <select id="styleCalTypeSel" style="margin-top:4px" onchange="applyStyleModalControl('calType', this.value)">
+            <option value="jalali">☀️ هجری شمسی</option>
+            <option value="kurdish">🏔️ کوردی</option>
+            <option value="gregorian">🌍 میلادی</option>
+          </select>
+        </div>
+        <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding-top:10px">
+          <label style="display:flex;align-items:center;justify-content:space-between;font-size:11px;cursor:pointer">
+            <span>تاریخ فرعی تقویم</span>
+            <input type="checkbox" id="styleShowG" onchange="applyStyleModalControl('showG', this.checked)">
+          </label>
+          <label style="display:flex;align-items:center;justify-content:space-between;font-size:11px;cursor:pointer">
+            <span>کارت آب‌وهوا</span>
+            <input type="checkbox" id="styleShowW" onchange="applyStyleModalControl('showW', this.checked)">
+          </label>
+        </div>
+      </div>
+    </div>
     <div class="style-grid" id="styleCards"></div>
     <div style="border-top:1px solid var(--brd);padding-top:10px">
       <b style="font-size:12px;color:var(--sec)">رنگ تاکیدی (Accent Color)</b>
@@ -736,12 +801,12 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <b style="font-size:12px;color:var(--sec)">🔤 فونت یکپارچه اپلیکیشن (هماهنگ با فارسی، کوردی و انگلیسی)</b>
       <select id="setFont" style="margin-top:5px" onchange="saveSettings()">
         <option value="vazirmatn">۱. وزیرمتن + اینتر (Vazirmatn & Inter - مدرن و استاندارد)</option>
-        <option value="iransans">۲. ایران‌سنس + اینتر (IRANSans & Inter - شیک، یکدست و چندزبانه)</option>
+        <option value="iransans">۲. شبنم / ایران‌سنس + اینتر (Shabnam &amp; IRANSans - شیک و یکدست)</option>
         <option value="estedad">۳. استعداد + جاکارتا (Estedad & Jakarta - هندسی و لوکس)</option>
         <option value="sahel">۴. ساحل + روبیک (Sahel & Rubik - نرم و خوانا)</option>
         <option value="notosans">۵. نوتو سنس کوردی/فارسی (Noto Sans Arabic - فوق‌العاده تمیز)</option>
         <option value="notonaskh">۶. نوتو نسخ اصیل (Noto Naskh - کلاسیک و ادبی)</option>
-        <option value="dastkhat">۷. دستخط (Dastkhat - مدرن و خوش‌خوان)</option>
+        <option value="dastkhat">۷. دستخط / مرهَی (Dastkhat &amp; Marhey - دست‌نویس و متمایز)</option>
       </select>
     </div>
 
@@ -809,6 +874,14 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
     <div class="set-item"><span>تشخیص خودکار موقعیت مکانی هنگام ورود</span><input type="checkbox" id="setAutoLoc" style="width:20px;height:20px" onchange="saveSettings()"></div>
     <div class="set-item"><span>نمایش باکس آب‌وهوا</span><input type="checkbox" id="setShowW" style="width:20px;height:20px" onchange="saveSettings()"></div>
     <div class="set-item"><span>نمایش تاریخ فرعی در خانه‌های تقویم</span><input type="checkbox" id="setShowG" style="width:20px;height:20px" onchange="saveSettings()"></div>
+    <div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:6px">
+      <b style="font-size:11.5px;color:var(--pri)">🌿 توکن اختیاری ایستگاه زمینی کیفیت هوا (WAQI)</b>
+      <div style="font-size:10px;color:var(--sec);line-height:1.55">خالی بماند از موتور لحظه‌ای EPA NowCast استفاده می‌شود؛ برای قرائت مستقیم نامحدود ایستگاه‌های زمینی تهران و ایران، توکن رایگان خود را از <span dir="ltr">aqicn.org/data-platform/token</span> وارد کنید:</div>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="setWaqiToken" dir="ltr" placeholder="اختیاری — WAQI API Token" style="flex:1;height:34px;font-size:11.5px;padding:0 10px;border-radius:10px;border:1px solid var(--brd);background:var(--card);color:var(--txt)">
+        <button type="button" class="ibtn" onclick="saveWaqiTokenSetting()" style="height:34px;padding:0 12px;border-radius:10px;background:var(--pri);color:var(--onpri);border:none;font-size:11px;font-weight:700">ذخیره</button>
+      </div>
+    </div>
     <div class="sn-card" id="statusNotifCard">
       <div class="sn-top">
         <div class="sn-meta">
@@ -908,7 +981,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
 <script src="./js/prosuite.js"></script>
 
 <!-- Universal Themed Select / Dropdown Picker Sheet -->
-<div id="smartSelectPicker" role="dialog" aria-modal="true" aria-hidden="true">
+<div id="smartSelectPicker" role="dialog" aria-modal="true" inert>
   <div class="sp-sheet" onclick="event.stopPropagation()">
     <div class="sp-handle"></div>
     <div class="sp-head">

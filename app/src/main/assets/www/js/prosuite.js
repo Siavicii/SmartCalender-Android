@@ -707,7 +707,7 @@
       if (!restoredAny) throw new Error("empty");
       triggerHaptic("medium");
       if (typeof showToast === "function") showToast(tr("بازیابی کامل انجام شد! در حال بارگذاری مجدد...", "گەڕاندنەوە سەرکەوتوو بوو!", "Restore complete! Reloading..."));
-      setTimeout(() => location.reload(), 700);
+      setTimeout(() => { if (window.NativePlatformBridge && typeof window.NativePlatformBridge.reloadHostFrame === "function") window.NativePlatformBridge.reloadHostFrame(); else location.reload(); }, 700);
     } catch(e) {
       triggerHaptic("heavy");
       if (typeof showToast === "function") showToast(tr("فایل بکاپ معتبر نیست ❌", "فایلەکە دروست نییە ❌", "Invalid backup file ❌"));
@@ -751,6 +751,12 @@
     const jsonStr = JSON.stringify(payload, null, 2);
     const filename = "SmartCal-Backup-" + new Date().toISOString().slice(0, 10) + ".json";
     triggerHaptic("medium");
+    if (window.NativePlatformBridge && typeof window.NativePlatformBridge.saveTextFile === "function") {
+      try {
+        if (window.__suppressAutoRelock) window.__suppressAutoRelock(60000);
+        if (window.NativePlatformBridge.saveTextFile(filename, "application/json", jsonStr)) return;
+      } catch(e) {}
+    }
     if (window.AndroidBridge && typeof window.AndroidBridge.saveTextFileNative === "function") {
       try {
         if (window.__suppressAutoRelock) window.__suppressAutoRelock(60000);
@@ -771,6 +777,13 @@
 
   window.triggerFullJsonRestore = function() {
     triggerHaptic("light");
+    if (window.NativePlatformBridge && typeof window.NativePlatformBridge.pickTextFile === "function") {
+      try {
+        if (window.__suppressAutoRelock) window.__suppressAutoRelock(60000);
+        window.NativePlatformBridge.pickTextFile("application/json");
+        return;
+      } catch(e) {}
+    }
     if (window.AndroidBridge && typeof window.AndroidBridge.pickTextFileNative === "function") {
       try {
         if (window.__suppressAutoRelock) window.__suppressAutoRelock(60000);
@@ -931,7 +944,9 @@
 
   // --- 11. MARKET & TODAY TASKS WIDGET SYNC (Android) ---
   function syncMarketAndTasksWidget() {
-    if (!window.AndroidBridge || typeof window.AndroidBridge.updateMarketWidgetData !== "function") return;
+    const hasAnd = !!(window.AndroidBridge && typeof window.AndroidBridge.updateMarketWidgetData === "function");
+    const hasDesk = !!(window.NativePlatformBridge && typeof window.NativePlatformBridge.syncWidgetData === "function");
+    if (!hasAnd && !hasDesk) return;
     try {
       const assets = getAllLiveAssets();
       const map = Object.fromEntries(assets.map(a => [a.ico, a]));
@@ -946,7 +961,9 @@
       const taskCount = openTodayNotes.length + recDue.length;
       const firstNoteTxt = openTodayNotes[0] ? String(openTodayNotes[0].t || openTodayNotes[0].text || openTodayNotes[0].title || "").trim() : "";
       const firstTask = firstNoteTxt || String(recDue[0]?.title || "").trim();
-      window.AndroidBridge.updateMarketWidgetData(JSON.stringify({ rates, taskCount, firstTask }));
+      const payloadObj = { rates, taskCount, firstTask, calType: (typeof cfg !== "undefined" && cfg && cfg.calType) || "jalali", lang: (typeof cfg !== "undefined" && cfg && cfg.lang) || "fa", theme: (typeof cfg !== "undefined" && cfg && cfg.theme) || "auto", color: (typeof cfg !== "undefined" && cfg && cfg.color) || 0 };
+      if (hasAnd) window.AndroidBridge.updateMarketWidgetData(JSON.stringify(payloadObj));
+      if (hasDesk) window.NativePlatformBridge.syncWidgetData(payloadObj);
     } catch(e) {}
   }
 

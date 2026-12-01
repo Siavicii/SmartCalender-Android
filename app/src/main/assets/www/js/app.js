@@ -1,18 +1,26 @@
-// Self-healing cache & Service Worker updater for v19
+// Self-healing cache & Service Worker updater
 (function(){
-  const VER = "v75.7";
-  if (localStorage.getItem("smartcal_sw_ver") !== VER) {
-    localStorage.setItem("smartcal_sw_ver", VER);
-    if ("caches" in window) {
-      caches.keys().then(keys => keys.forEach(k => { if (!k.includes(VER)) caches.delete(k); })).catch(()=>{});
+  const VER = "v80.0";
+  try {
+    if (localStorage.getItem("smartcal_sw_ver") !== VER) {
+      localStorage.setItem("smartcal_sw_ver", VER);
+      if (window.__SMARTCAL_PLATFORM__ !== "chrome" && window.__SMARTCAL_PLATFORM__ !== "windows") {
+        try {
+          if ("caches" in window && window.caches && typeof window.caches.keys === "function") {
+            window.caches.keys().then(keys => keys.forEach(k => { if (!k.includes(VER)) window.caches.delete(k); })).catch(()=>{});
+          }
+        } catch (e) {}
+        try {
+          if ("serviceWorker" in navigator && navigator.serviceWorker && typeof navigator.serviceWorker.getRegistrations === "function") {
+            navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update())).catch(()=>{});
+          }
+        } catch (e) {}
+      }
+      if (window.AndroidBridge && window.AndroidBridge.cancelStatusDateNotification) {
+        try { window.AndroidBridge.cancelStatusDateNotification(); } catch (e) {}
+      }
     }
-    if (window.AndroidBridge && window.AndroidBridge.cancelStatusDateNotification) {
-      try { window.AndroidBridge.cancelStatusDateNotification(); } catch (e) {}
-    }
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update())).catch(()=>{});
-    }
-  }
+  } catch (e) {}
 })();
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -217,12 +225,12 @@ const trEvTitle=t=>{
 
 const FONT_STACKS={
   vazirmatn:"'Vazirmatn','Inter',system-ui,-apple-system,sans-serif",
-  iransans:"'IRANSans','Inter','Vazirmatn','Noto Sans Arabic',system-ui,-apple-system,sans-serif",
-  estedad:"'Estedad','Plus Jakarta Sans','Vazirmatn',system-ui,sans-serif",
-  sahel:"'Sahel','Rubik','Vazirmatn',system-ui,sans-serif",
-  notosans:"'Noto Sans Arabic','Inter','Vazirmatn',system-ui,sans-serif",
-  notonaskh:"'Noto Naskh Arabic','Inter','Vazirmatn',serif",
-  dastkhat:"'Dastkhat','Vazirmatn','Inter',system-ui,-apple-system,sans-serif"
+  iransans:"'IRANSans','Inter','Segoe UI',Tahoma,sans-serif",
+  estedad:"'Estedad','Inter','Segoe UI',sans-serif",
+  sahel:"'Sahel','Inter','Segoe UI',sans-serif",
+  notosans:"'Noto Sans Arabic','Inter','Segoe UI',sans-serif",
+  notonaskh:"'Noto Naskh Arabic','Inter',Georgia,serif",
+  dastkhat:"'Dastkhat','Inter','Segoe UI',cursive,sans-serif"
 };
 
 const KURDISH_EV={
@@ -294,7 +302,11 @@ let remoteIrHol=JSON.parse(localStorage.getItem(REMOTE_IR_HOL_KEY)||"{}");
 async function syncRemoteIrHolidays(force=false){
   const lastTs=Number(localStorage.getItem(REMOTE_IR_HOL_KEY+"_ts")||0);
   if(!force && Date.now()-lastTs<7200000) return false;
-  const urls=["https://raw.githubusercontent.com/Siavicii/SmartCalender-Android/main/holidays.json","./holidays.json"];
+  const urls=[
+    "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-Android@main/holidays.json",
+    "https://raw.githubusercontent.com/Siavicii/SmartCalender-Android/main/holidays.json",
+    "./holidays.json"
+  ];
   for(const u of urls){
     try{
       const r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
@@ -304,6 +316,9 @@ async function syncRemoteIrHolidays(force=false){
         remoteIrHol=d;
         localStorage.setItem(REMOTE_IR_HOL_KEY,JSON.stringify(d));
         localStorage.setItem(REMOTE_IR_HOL_KEY+"_ts",String(Date.now()));
+        if (window.NativePlatformBridge && typeof window.NativePlatformBridge.syncHolidays === "function") {
+          try { window.NativePlatformBridge.syncHolidays(d); } catch (e) {}
+        }
         if(typeof render==="function") render();
         return true;
       }
@@ -623,7 +638,7 @@ async function detectAndSyncUserCountry(forceDetect = false) {
   if (forceDetect && stEl) stEl.textContent = "🌐 در حال تشخیص کشور محل حضور شما...";
   let detectedCode = "";
 
-  if ("geolocation" in navigator) {
+  if (window.__SMARTCAL_PLATFORM__ !== "chrome" && "geolocation" in navigator) {
     try {
       const pos = await new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 4500, maximumAge: 600000 });
@@ -1188,7 +1203,7 @@ async function detectUserLocation(manualPrompt = false) {
       }
       return;
     }
-  } else if (!manualPrompt && navigator.permissions && navigator.permissions.query) {
+  } else if (window.__SMARTCAL_PLATFORM__ !== "chrome" && !manualPrompt && navigator.permissions && navigator.permissions.query) {
     try {
       const pSt = await navigator.permissions.query({ name: "geolocation" });
       if (pSt.state !== "granted") return;
@@ -1220,8 +1235,8 @@ async function detectUserLocation(manualPrompt = false) {
     }
   };
 
-  // 1. Try Browser GPS Geolocation if available
-  if ("geolocation" in navigator) {
+  // 1. Try Browser GPS Geolocation if available (skip in Chrome sandbox; use IP fallback)
+  if (window.__SMARTCAL_PLATFORM__ !== "chrome" && "geolocation" in navigator) {
     try {
       const pos = await new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -1879,6 +1894,7 @@ async function activateOrRefreshStatusNotif() {
 }
 
 async function updatePersistentStatusDate(forcePost = false) {
+  if (window.__SMARTCAL_PLATFORM__ === "chrome") return;
   const cType = (typeof cfg !== "undefined" && cfg && cfg.calType) || "jalali";
   const g = toG(tod.jy, tod.jm, tod.jd);
   const sw = wDay(tod.jy, tod.jm, tod.jd);
@@ -2554,8 +2570,15 @@ function applyCfg(){
   if (typeof syncWidgetCalendarToNative === "function") setTimeout(syncWidgetCalendarToNative, 120);
   document.getElementById("weatherCard").style.display=cfg.showW?"block":"none";
   document.getElementById("setTheme").value=cfg.theme;
+  if(document.getElementById("styleThemeSel")) document.getElementById("styleThemeSel").value=cfg.theme||"auto";
   if(document.getElementById("setLang")) document.getElementById("setLang").value=cfg.lang||"fa";
+  if(document.getElementById("styleLangSel")) document.getElementById("styleLangSel").value=cfg.lang||"fa";
   if(document.getElementById("setFont")) document.getElementById("setFont").value=cfg.font||"vazirmatn";
+  if(document.getElementById("styleFontSel")) document.getElementById("styleFontSel").value=cfg.font||"vazirmatn";
+  if(document.getElementById("styleCalTypeSel")) document.getElementById("styleCalTypeSel").value=cfg.calType||"jalali";
+  if(document.getElementById("styleShowG")) document.getElementById("styleShowG").checked=cfg.showG!==false;
+  if(document.getElementById("styleShowW")) document.getElementById("styleShowW").checked=cfg.showW!==false;
+  if(document.getElementById("setWaqiToken")) document.getElementById("setWaqiToken").value=cfg.waqiToken||"";
   if(document.getElementById("setFirstDay")) document.getElementById("setFirstDay").value=String(cfg.firstDay||0);
   if(document.getElementById("setAutoSyncCalLang")) document.getElementById("setAutoSyncCalLang").checked=cfg.autoSyncCalLang!==false;
   if(document.getElementById("setAutoLoc")) document.getElementById("setAutoLoc").checked=cfg.autoLoc!==false;
@@ -2573,6 +2596,80 @@ function applyCfg(){
   applyAtmosphereSync();
   syncPwaStatusBar(isDark, effectiveUi);
   updatePersistentStatusDate(false);
+  if (window.NativePlatformBridge && typeof window.NativePlatformBridge.syncPrefs === "function") {
+    try {
+      window.NativePlatformBridge.syncPrefs({
+        calType: cfg.calType || "jalali",
+        lang: cfg.lang || "fa",
+        theme: cfg.theme || "auto",
+        systemSync: !!cfg.systemSync,
+        ui: effectiveUi,
+        font: cfg.font || "vazirmatn",
+        fontScale: Number(cfg.fontScale) || 100,
+        color: Number(cfg.color) || 0,
+        firstDay: Number(cfg.firstDay) || 0,
+        weekends: Array.isArray(cfg.weekends) ? cfg.weekends : [6],
+        showG: cfg.showG !== false,
+        city: cfg.city || "35.6892,51.3890,تهران",
+        province: cfg.province || ""
+      });
+    } catch (e) {}
+  }
+}
+
+
+function saveWaqiTokenSetting() {
+  const inp = document.getElementById("setWaqiToken");
+  if (!inp) return;
+  const tok = String(inp.value || "").trim();
+  cfg.waqiToken = tok;
+  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  try {
+    const cityName = (cfg.city || "").split(",")[2] || "تهران";
+    localStorage.removeItem("aqi_cache_" + cityName);
+  } catch (e) {}
+  if (typeof fetchWeather === "function") fetchWeather(true);
+  if (typeof showToast === "function") {
+    showToast(tok
+      ? tr("✅ توکن WAQI ذخیره شد و کیفیت هوا بروزرسانی می‌شود", "✅ تۆکنی WAQI پاشەکەوت کرا", "✅ WAQI token saved; refreshing AQI")
+      : tr("🔄 حالت پیش‌فرض هوشمند (NowCast) فعال شد", "🔄 دۆخی بنەڕەتی چالاک کرا", "🔄 Default Live NowCast mode active"));
+  }
+}
+
+function applyStyleModalControl(field, value) {
+  if (field === "theme") {
+    cfg.systemSync = false;
+    cfg.theme = value || "auto";
+    if (cfg.theme === "light" && (cfg.ui === "amoled" || cfg.ui === "cyber" || cfg.ui === "yalda")) {
+      cfg.ui = "ios26";
+    }
+    const s = document.getElementById("setTheme"); if (s) s.value = cfg.theme;
+  } else if (field === "font") {
+    cfg.font = value || "vazirmatn";
+    const s = document.getElementById("setFont"); if (s) s.value = cfg.font;
+  } else if (field === "lang") {
+    cfg.lang = value || "fa";
+    const s = document.getElementById("setLang"); if (s) s.value = cfg.lang;
+    if (cfg.autoSyncCalLang !== false) {
+      cfg.calType = cfg.lang === "ku" ? "kurdish" : (cfg.lang === "en" ? "gregorian" : "jalali");
+      const ct = document.getElementById("setCalType"); if (ct) ct.value = cfg.calType;
+      syncViewToCalType(cfg.calType);
+    }
+  } else if (field === "calType") {
+    cfg.calType = value || "jalali";
+    const s = document.getElementById("setCalType"); if (s) s.value = cfg.calType;
+    syncViewToCalType(cfg.calType);
+  } else if (field === "showG") {
+    cfg.showG = !!value;
+    const s = document.getElementById("setShowG"); if (s) s.checked = cfg.showG;
+  } else if (field === "showW") {
+    cfg.showW = !!value;
+    const s = document.getElementById("setShowW"); if (s) s.checked = cfg.showW;
+  }
+  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  applyCfg();
+  render();
+  if (typeof syncQuickDayNightUI === "function") syncQuickDayNightUI();
 }
 
 function syncViewToCalType(targetType) {
@@ -2617,6 +2714,9 @@ function saveSettings(reload=false){
     syncViewToCalType(cfg.calType || "jalali");
   }
   localStorage.setItem("cal_cfg_v4",JSON.stringify(cfg));
+  if (window.NativePlatformBridge && typeof window.NativePlatformBridge.syncPrefs === "function") {
+    try { window.NativePlatformBridge.syncPrefs({ calType: cfg.calType || "jalali", lang: cfg.lang || "fa", theme: cfg.theme || "auto", color: cfg.color || 0 }); } catch (e) {}
+  }
   if (window.AndroidBridge && window.AndroidBridge.syncCalendarAndLangToIcon) {
     try { window.AndroidBridge.syncCalendarAndLangToIcon(cfg.calType || "jalali", cfg.lang || "fa"); } catch (e) {}
   }
@@ -2783,6 +2883,9 @@ async function toggleWeatherNotif(){
 function sendWeatherAlert(title,body){
   if(!wNotifEnabled || !hasNotifPermissionGranted()) return;
   playAlarmTone();
+  if(window.NativePlatformBridge && typeof window.NativePlatformBridge.showNotification === "function"){
+    try{window.NativePlatformBridge.showNotification(title,body);}catch(e){}
+  }
   if(window.AndroidBridge && window.AndroidBridge.showAlertNotification){
     try{window.AndroidBridge.showAlertNotification(title,body);}catch(e){}
   }
@@ -2796,6 +2899,8 @@ function sendWeatherAlert(title,body){
   setTimeout(()=>{ if(banner.parentNode) banner.remove(); }, 7000);
 }
 let lastAqiValue = null;
+const AQI_CACHE_TTL_MS = 3 * 60 * 60 * 1000;
+
 function aqiMeta(aqi){
   if(aqi<=50)return[tr("پاک (سالم)","پاک (تەندروست)","Good (Clean)"),"#059669","rgba(5,150,105,0.14)"];
   if(aqi<=100)return[tr("قابل قبول","گونجاو","Moderate"),"#D97706","rgba(217,119,6,0.15)"];
@@ -2803,25 +2908,223 @@ function aqiMeta(aqi){
   if(aqi<=200)return[tr("ناسالم برای همه","ناتەندروست بۆ هەمووان","Unhealthy"),"#DC2626","rgba(220,38,38,0.16)"];
   return[tr("بسیار ناسالم / خطرناک","زۆر مەترسیدار","Hazardous"),"#7F1D1D","rgba(127,29,29,0.22)"];
 }
-function renderAqi(aqi){
-  if(aqi!==undefined) lastAqiValue = aqi;
+
+function calcLinearAqi(val, breakpoints) {
+  if (!isFinite(val) || val < 0) return null;
+  for (const [cLo, cHi, iLo, iHi] of breakpoints) {
+    if (val <= cHi) {
+      return Math.round(((iHi - iLo) / (cHi - cLo)) * (Math.max(val, cLo) - cLo) + iLo);
+    }
+  }
+  return 500;
+}
+
+// Official US EPA May 2024 PM2.5 & PM10 AQI Breakpoints
+function pm25ToUsAqi(pm25) {
+  const c = Math.floor(Number(pm25) * 10) / 10;
+  return calcLinearAqi(c, [
+    [0.0, 9.0, 0, 50],
+    [9.1, 35.4, 51, 100],
+    [35.5, 55.4, 101, 150],
+    [55.5, 125.4, 151, 200],
+    [125.5, 225.4, 201, 300],
+    [225.5, 325.4, 301, 400],
+    [325.5, 500.4, 401, 500]
+  ]);
+}
+
+function pm10ToUsAqi(pm10) {
+  const c = Math.floor(Number(pm10));
+  return calcLinearAqi(c, [
+    [0, 54, 0, 50],
+    [55, 154, 51, 100],
+    [155, 254, 101, 150],
+    [255, 354, 151, 200],
+    [355, 424, 201, 300],
+    [425, 504, 301, 400],
+    [505, 604, 401, 500]
+  ]);
+}
+
+// Reactive EPA NowCast over last 12 hours + immediate rain/wind washout responsiveness
+function calcEpaNowCast(hourlyArr, currentVal) {
+  const vals = [];
+  if (Array.isArray(hourlyArr)) {
+    for (const v of hourlyArr) {
+      const n = Number(v);
+      if (v !== null && v !== undefined && isFinite(n) && n >= 0) vals.push(n);
+    }
+  }
+  const cur = (currentVal !== null && currentVal !== undefined && isFinite(Number(currentVal)) && Number(currentVal) >= 0)
+    ? Number(currentVal) : null;
+  if (cur !== null) {
+    if (!vals.length || Math.abs(vals[vals.length - 1] - cur) > 0.2) vals.push(cur);
+    else vals[vals.length - 1] = cur;
+  }
+  if (!vals.length) return null;
+  const recent = vals.slice(-12);
+  if (recent.length === 1) return recent[0];
+  const cMax = Math.max(...recent);
+  const cMin = Math.min(...recent);
+  if (cMax <= 0) return 0;
+  const w = Math.max(0.5, cMin / cMax);
+  let num = 0, den = 0;
+  for (let i = 0; i < recent.length; i++) {
+    const pwr = recent.length - 1 - i;
+    const wt = Math.pow(w, pwr);
+    num += recent[i] * wt;
+    den += wt;
+  }
+  const nowCast = den > 0 ? (num / den) : recent[recent.length - 1];
+  // If current hour cleared sharply (e.g. rain/wind washout), react immediately instead of lagging on yesterday's smog
+  if (cur !== null && cur < nowCast * 0.85) {
+    return (0.72 * cur) + (0.28 * nowCast);
+  }
+  return nowCast;
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function readFreshAqiCache(cityName) {
+  try {
+    const raw = JSON.parse(localStorage.getItem("aqi_cache_" + cityName) || "null");
+    if (!raw || typeof raw !== "object") return null; // Discard legacy bare numbers without timestamps!
+    const aqi = Number(raw.aqi);
+    const ts = Number(raw.updatedAt || 0);
+    if (!isFinite(aqi) || aqi < 0 || aqi > 500) return null;
+    if (!ts || (Date.now() - ts) > AQI_CACHE_TTL_MS) return null;
+    return raw;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function fetchJsonWithNativeFallback(url, timeoutMs = 6000) {
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+    const res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+    clearTimeout(tid);
+    if (res && res.ok) return await res.json();
+  } catch (e) {}
+  try {
+    if (window.NativePlatformBridge && typeof window.NativePlatformBridge.fetchUrlAsync === "function") {
+      const txt = await window.NativePlatformBridge.fetchUrlAsync(url, timeoutMs);
+      if (txt) return JSON.parse(txt);
+    } else if (window.AndroidBridge && typeof window.AndroidBridge.fetchUrlNativeAsync === "function" && typeof fetchUrlNativePromise === "function") {
+      const txt = await fetchUrlNativePromise(url, timeoutMs);
+      if (txt) return JSON.parse(txt);
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function fetchRealtimeAqi(lat, lon) {
+  const latN = Number(lat), lonN = Number(lon);
+  const bust = Date.now();
+  const waqiTok = (typeof cfg === "object" && cfg && cfg.waqiToken) ? encodeURIComponent(cfg.waqiToken) : "demo";
+  const waqiUrl = `https://api.waqi.info/feed/geo:${latN};${lonN}/?token=${waqiTok}`;
+  const omUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latN}&longitude=${lonN}&current=pm2_5,pm10,us_aqi&hourly=pm2_5,pm10&past_hours=12&forecast_hours=1&timezone=auto&_=${bust}`;
+
+  const [waqiData, omData] = await Promise.all([
+    fetchJsonWithNativeFallback(waqiUrl, 4500),
+    fetchJsonWithNativeFallback(omUrl, 7500)
+  ]);
+
+  // 1. Prefer real ground station sensor (WAQI) ONLY if within 65 km and reading is fresh (< 6 hours)
+  try {
+    if (waqiData && waqiData.status === "ok" && waqiData.data) {
+      const d = waqiData.data;
+      const stAqi = Number(d.aqi);
+      const geo = Array.isArray(d.city?.geo) ? d.city.geo : null;
+      if (isFinite(stAqi) && stAqi >= 0 && stAqi <= 500 && geo && geo.length >= 2) {
+        const dist = haversineKm(latN, lonN, Number(geo[0]), Number(geo[1]));
+        const stTsMs = d.time?.iso ? Date.parse(d.time.iso) : (d.time?.v ? Number(d.time.v) * 1000 : Date.now());
+        const ageMs = isFinite(stTsMs) ? Math.abs(Date.now() - stTsMs) : 0;
+        if (dist <= 65 && ageMs <= 6 * 3600 * 1000) {
+          return {
+            aqi: Math.round(stAqi),
+            pm25: isFinite(Number(d.iaqi?.pm25?.v)) ? Number(d.iaqi.pm25.v) : null,
+            pm10: isFinite(Number(d.iaqi?.pm10?.v)) ? Number(d.iaqi.pm10.v) : null,
+            source: "station",
+            station: String(d.city?.name || "").slice(0, 60),
+            updatedAt: Date.now()
+          };
+        }
+      }
+    }
+  } catch (e) {}
+
+  // 2. Real-time EPA 2024 NowCast from live Open-Meteo PM2.5 & PM10 readings
+  try {
+    if (omData && omData.current) {
+      const curPm25 = omData.current.pm2_5;
+      const curPm10 = omData.current.pm10;
+      const ncPm25 = calcEpaNowCast(omData.hourly?.pm2_5, curPm25);
+      const ncPm10 = calcEpaNowCast(omData.hourly?.pm10, curPm10);
+      const aqi25 = ncPm25 !== null ? pm25ToUsAqi(ncPm25) : null;
+      const aqi10 = ncPm10 !== null ? pm10ToUsAqi(ncPm10) : null;
+      let finalAqi = null;
+      if (aqi25 !== null || aqi10 !== null) {
+        finalAqi = Math.max(aqi25 ?? 0, aqi10 ?? 0);
+      } else if (omData.current.us_aqi !== undefined && omData.current.us_aqi !== null && isFinite(Number(omData.current.us_aqi))) {
+        finalAqi = Math.round(Number(omData.current.us_aqi));
+      }
+      if (finalAqi !== null && isFinite(finalAqi)) {
+        return {
+          aqi: Math.max(0, Math.min(500, Math.round(finalAqi))),
+          pm25: curPm25 !== undefined && curPm25 !== null && isFinite(Number(curPm25)) ? Math.round(Number(curPm25) * 10) / 10 : null,
+          pm10: curPm10 !== undefined && curPm10 !== null && isFinite(Number(curPm10)) ? Math.round(Number(curPm10) * 10) / 10 : null,
+          source: "nowcast",
+          station: "",
+          updatedAt: Date.now()
+        };
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+function renderAqi(aqiInput){
+  const isObj = (aqiInput && typeof aqiInput === "object");
+  const aqi = isObj ? aqiInput.aqi : aqiInput;
+  if(aqiInput!==undefined) lastAqiValue = aqiInput;
   const lblEl=document.getElementById("aqiLabel"),sEl=document.getElementById("aqiStatus"),boxEl=document.getElementById("aqiBar");
   const baseTitle = tr("شاخص کیفیت هوا","پێوەری کوالێتی هەوا","Air Quality Index");
   const titleHtml = `<span style="unicode-bidi:isolate">${baseTitle} <span dir="ltr" style="unicode-bidi:isolate">(AQI)</span>:</span>`;
-  if(!aqi&&aqi!==0){
+  if((!aqi&&aqi!==0) || !isFinite(Number(aqi))){
     if(lblEl)lblEl.innerHTML=`🌿 ${titleHtml} <b id="aqiVal" style="unicode-bidi:isolate">--</b>`;
-    if(sEl)sEl.textContent=tr("نامشخص","نادیار","N/A");
+    if(sEl){sEl.textContent=tr("نامشخص","نادیار","N/A");sEl.style.color="";sEl.style.background="";}
+    if(boxEl){boxEl.style.borderColor="";boxEl.title="";}
     return;
   }
-  const val=Math.round(aqi);
+  const val=Math.round(Number(aqi));
   const [lbl,col,bg]=aqiMeta(val);
   let ico="🌿";
   if(val>50&&val<=100)ico="🌤️";
   else if(val>100&&val<=150)ico="😷";
   else if(val>150)ico="🚨";
-  if(lblEl)lblEl.innerHTML=`${ico} ${titleHtml} <b id="aqiVal" style="color:${col};unicode-bidi:isolate">${fa(val)}</b>`;
+  const srcTag = isObj
+    ? (aqiInput.source === "station"
+      ? tr("ایستگاه زمینی", "وێستگەی زەمینی", "Ground Sensor")
+      : tr("لحظه‌ای", "ڕاستەوخۆ", "Live NowCast"))
+    : "";
+  const pmNote = (isObj && aqiInput.pm25 !== null && aqiInput.pm25 !== undefined)
+    ? ` <span style="font-size:9.5px;opacity:.72;unicode-bidi:isolate">• PM2.5: ${fa(Math.round(aqiInput.pm25))}</span>`
+    : "";
+  if(lblEl)lblEl.innerHTML=`${ico} ${titleHtml} <b id="aqiVal" style="color:${col};unicode-bidi:isolate">${fa(val)}</b>${pmNote}`;
   if(sEl){sEl.textContent=lbl;sEl.style.color=col;sEl.style.background=bg;}
-  if(boxEl)boxEl.style.borderColor=col+"55";
+  if(boxEl){
+    boxEl.style.borderColor=col+"55";
+    const tipParts = [srcTag, isObj && aqiInput.station ? aqiInput.station : "", (isObj && aqiInput.pm25 != null) ? `PM2.5: ${aqiInput.pm25} µg/m³` : "", (isObj && aqiInput.pm10 != null) ? `PM10: ${aqiInput.pm10} µg/m³` : ""].filter(Boolean);
+    boxEl.title = tipParts.join(" • ");
+  }
 }
 let lastWeatherDataObj = null;
 let lastWeatherCityName = "";
@@ -2881,14 +3184,15 @@ async function fetchWeather(force=false){
   updateNotifBtnUI();
   const [lat,lon,name]=cfg.city.split(",");
   const cached=JSON.parse(localStorage.getItem("w_cache_"+name)||"null");
-  const cachedAqi=JSON.parse(localStorage.getItem("aqi_cache_"+name)||"null");
+  const cachedAqiObj=readFreshAqiCache(name);
+  const prevAqiNum=cachedAqiObj ? Number(cachedAqiObj.aqi) : null;
   if(cached) renderWeatherData(cached,name,true);
-  if(cachedAqi!==null) renderAqi(cachedAqi);
+  renderAqi(cachedAqiObj);
   const bust = Date.now();
   try{
-    const [res,aqiRes]=await Promise.all([
+    const [res, liveAqiObj]=await Promise.all([
       fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto&_=${bust}`, {cache:"no-store"}),
-      fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi&_=${bust}`, {cache:"no-store"}).catch(()=>null)
+      fetchRealtimeAqi(lat, lon).catch(()=>null)
     ]);
     const data=await res.json();
     const prevCode=cached?.current_weather?.weathercode;
@@ -2900,16 +3204,16 @@ async function fetchWeather(force=false){
     localStorage.setItem("w_cache_"+name,JSON.stringify(data));
     renderWeatherData(data,name,false);
 
-    if(aqiRes&&aqiRes.ok){
-      const aqiData=await aqiRes.json();
-      const aqi=aqiData?.current?.us_aqi;
-      if(aqi!==undefined){
-        if(aqi>100 && (cachedAqi===null || cachedAqi<=100 || Math.abs(aqi-cachedAqi)>=15)){
-          sendWeatherAlert(`هشدار آلودگی هوا در ${name}`,`شاخص آلودگی هوا به ${fa(Math.round(aqi))} (${aqiMeta(aqi)[0]}) رسید.`);
-        }
-        localStorage.setItem("aqi_cache_"+name,JSON.stringify(aqi));
-        renderAqi(aqi);
+    if(liveAqiObj && isFinite(Number(liveAqiObj.aqi))){
+      const aqi = Number(liveAqiObj.aqi);
+      if(aqi>100 && (prevAqiNum===null || prevAqiNum<=100 || Math.abs(aqi-prevAqiNum)>=15)){
+        sendWeatherAlert(`هشدار آلودگی هوا در ${name}`,`شاخص آلودگی هوا به ${fa(Math.round(aqi))} (${aqiMeta(aqi)[0]}) رسید.`);
       }
+      localStorage.setItem("aqi_cache_"+name,JSON.stringify(liveAqiObj));
+      renderAqi(liveAqiObj);
+    } else if (!cachedAqiObj) {
+      localStorage.removeItem("aqi_cache_"+name);
+      renderAqi(null);
     }
   }catch(e){
     if(!cached) document.getElementById("wDesc").textContent=tr("حالت آفلاین • در انتظار اتصال اینترنت","دۆخی ئۆفلاین • چاوەڕوانی ئینتەرنێت","Offline mode • Waiting for connection");
@@ -3080,6 +3384,9 @@ window.__onNativeFetchDone = function(reqId, text) {
   }
 };
 function fetchUrlNativePromise(targetUrl, timeoutMs = 5000) {
+  if (window.NativePlatformBridge && typeof window.NativePlatformBridge.fetchUrlAsync === "function") {
+    return window.NativePlatformBridge.fetchUrlAsync(targetUrl, timeoutMs).catch(() => null);
+  }
   if (!window.AndroidBridge || typeof window.AndroidBridge.fetchUrlNativeAsync !== "function") {
     return Promise.resolve(null);
   }
@@ -3152,10 +3459,31 @@ async function fetchTgjuLive(bust = "") {
     const c = JSON.parse(txt)?.current;
     if (!c) return null;
     const parseNode = (node, divBy10 = true) => {
-      const rawP = Number(String(node?.p || "0").replace(/,/g, ""));
+      const cleanNum = (v) => {
+        const s = String(v ?? "0")
+          .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+          .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+          .replace(/[,%\s٪]/g, "");
+        const n = Number(s);
+        return isFinite(n) ? n : 0;
+      };
+      const rawP = cleanNum(node?.p);
       const p = divBy10 ? Math.round(rawP / 10) : Math.round(rawP);
-      const dpNum = (node?.dt === "low" ? -1 : 1) * Math.abs(Number(node?.dp || 0));
-      return { p, dp: dpNum };
+      let rawDp = cleanNum(node?.dp);
+      const dtLow = String(node?.dt || "").toLowerCase() === "low";
+      const dtHigh = String(node?.dt || "").toLowerCase() === "high";
+      if (rawDp === 0 && rawP > 0) {
+        const rawD = Math.abs(cleanNum(node?.d));
+        if (rawD > 0) {
+          const prevP = dtLow ? (rawP + rawD) : (rawP - rawD);
+          if (prevP > 0) rawDp = (rawD / prevP) * 100;
+        }
+      }
+      let dpNum = 0;
+      if (rawDp !== 0) {
+        dpNum = dtLow ? -Math.abs(rawDp) : (dtHigh ? Math.abs(rawDp) : rawDp);
+      }
+      return { p, dp: Number(dpNum.toFixed(2)) };
     };
     const usd = parseNode(c.price_dollar_rl, true), g18 = parseNode(c.geram18, true);
     if (usd.p >= 50000 && g18.p >= 3000000) {
@@ -5224,13 +5552,28 @@ function updateGoTodayVisibility() {
   btn.style.display = showBtn ? "inline-flex" : "none";
 }
 
+let _resetConfirmArmedUntil = 0;
 function resetDefaultSettings() {
-  const msg = tr(
-    "آیا مطمئن هستید که می‌خواهید تنظیمات ظاهر، زبان و تقویم به حالت پیش‌فرض بازگردند؟ (یادداشت‌های شما حفظ می‌شوند)",
-    "دڵنیایت دەتەوێت ڕێکخستنەکان بگەڕێنیتەوە باری بنەڕەتی؟ (تێبینییەکانت پارێزراو دەبن)",
-    "Reset theme, language, and calendar settings to defaults? (Your saved notes will be kept)"
-  );
-  if (!confirm(msg)) return;
+  if (window.__SMARTCAL_PLATFORM__ === "chrome") {
+    const btn = document.getElementById("resetDefaultsBtn");
+    if (Date.now() > _resetConfirmArmedUntil) {
+      _resetConfirmArmedUntil = Date.now() + 5000;
+      if (btn) {
+        const oldT = btn.textContent;
+        btn.textContent = tr("⚠️ برای تایید بازنشانی، دوباره کلیک کنید", "⚠️ بۆ دڵنیابوون دووبارە دابگرە", "⚠️ Click again to confirm reset");
+        setTimeout(() => { if (btn && Date.now() >= _resetConfirmArmedUntil) btn.textContent = oldT; }, 5100);
+      }
+      return;
+    }
+    _resetConfirmArmedUntil = 0;
+  } else {
+    const msg = tr(
+      "آیا مطمئن هستید که می‌خواهید تنظیمات ظاهر، زبان و تقویم به حالت پیش‌فرض بازگردند؟ (یادداشت‌های شما حفظ می‌شوند)",
+      "دڵنیایت دەتەوێت ڕێکخستنەکان بگەڕێنیتەوە باری بنەڕەتی؟ (تێبینییەکانت پارێزراو دەبن)",
+      "Reset theme, language, and calendar settings to defaults? (Your saved notes will be kept)"
+    );
+    if (!confirm(msg)) return;
+  }
   cfg = {
     theme: "auto",
     color: 0,
@@ -5714,6 +6057,7 @@ function closeModals(fromPopState = false){
     try { history.back(); } catch (e) {}
   }
 }
+window.openStyleStudioModal = () => openStyleFn();
 const openStyleFn = () => {
   try { renderStyleCards(); } catch (e) {}
   try { if (typeof syncQuickDayNightUI === "function") syncQuickDayNightUI(); } catch (e) {}
@@ -5884,8 +6228,9 @@ async function loadFullHafezDivan() {
   }
   fullDivanLoading = true;
   const sources = [
-    "https://raw.githubusercontent.com/amnghd/hafez/master/hafez.json",
     "https://cdn.jsdelivr.net/gh/amnghd/hafez@master/hafez.json",
+    "https://raw.githubusercontent.com/amnghd/hafez/master/hafez.json",
+    "https://cdn.jsdelivr.net/gh/mhpo/Hafez@master/hafez.json",
     "https://raw.githubusercontent.com/mhpo/Hafez/master/hafez.json"
   ];
   for (const url of sources) {
@@ -6426,7 +6771,7 @@ initPwaInstallAndSw();
 
 // Automatic GitHub Pages / Web Update Checker (detects new commits/updates without manual cache clear)
 (function(){
-  if (!("serviceWorker" in navigator)) return;
+  if (window.__SMARTCAL_PLATFORM__ === "chrome" || window.__SMARTCAL_PLATFORM__ === "windows" || !("serviceWorker" in navigator) || !navigator.serviceWorker) return;
   let reloading = false;
   const triggerSeamlessReload = () => {
     if (reloading) return;
@@ -6484,7 +6829,7 @@ initPwaInstallAndSw();
     } catch(e){}
   };
 
-  if (sessionStorage.getItem("smartcal_just_updated") === "1") {
+  let _justUpd = null; try { _justUpd = sessionStorage.getItem("smartcal_just_updated"); } catch(e){} if (_justUpd === "1") {
     sessionStorage.removeItem("smartcal_just_updated");
     window.addEventListener("DOMContentLoaded", () => {
       const toast = document.createElement("div");
@@ -6566,15 +6911,37 @@ setInterval(() => {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
-    syncTodayReference(true);
+    syncTodayReference(window.__SMARTCAL_PLATFORM__ !== "chrome");
   }
 });
 window.addEventListener("focus", () => {
-  syncTodayReference(true);
+  syncTodayReference(window.__SMARTCAL_PLATFORM__ !== "chrome");
 });
+
+window.__onExternalStorageSync = function() {
+  try {
+    const freshCfg = JSON.parse(localStorage.getItem("cal_cfg_v4") || "null");
+    if (freshCfg && typeof freshCfg === "object") {
+      const prevCal = cfg.calType;
+      cfg = { ...cfg, ...freshCfg };
+      if (cfg.calType !== prevCal && typeof syncViewToCalType === "function") syncViewToCalType(cfg.calType || "jalali");
+    }
+    const freshNotes = JSON.parse(localStorage.getItem("cal_notes_v4") || "null");
+    if (freshNotes && typeof freshNotes === "object") notes = freshNotes;
+    applyCfg();
+    render();
+    if (typeof renderAllNotes === "function") renderAllNotes();
+  } catch (e) {}
+};
 window.addEventListener("pageshow", () => {
   syncTodayReference(true);
 });
+
+const GCAL_STORE_KEY = "smartcal_gcal_events_v1";
+const GCAL_CFG_KEY = "smartcal_gcal_cfg_v1";
+let gcalCfg = JSON.parse(localStorage.getItem(GCAL_CFG_KEY) || '{"enabled":false,"clientId":"","lastSync":0}');
+let gcalEvents = JSON.parse(localStorage.getItem(GCAL_STORE_KEY) || "[]");
+let gcalAccessToken = "";
 
 try { applyCfg(); } catch(e) { console.error("applyCfg err:", e); }
 try {
@@ -6612,11 +6979,7 @@ setInterval(() => {
 // =========================================================================
 // OPTIONAL GOOGLE & PERSONAL CALENDAR SYNC (Android Native + PWA OAuth + ICS)
 // =========================================================================
-const GCAL_STORE_KEY = "smartcal_gcal_events_v1";
-const GCAL_CFG_KEY = "smartcal_gcal_cfg_v1";
-let gcalCfg = JSON.parse(localStorage.getItem(GCAL_CFG_KEY) || '{"enabled":false,"clientId":"","lastSync":0}');
-let gcalEvents = JSON.parse(localStorage.getItem(GCAL_STORE_KEY) || "[]");
-let gcalAccessToken = "";
+// (gcalCfg & gcalEvents initialized above before startup applyCfg/render)
 
 function isNativeAndroidCalAvailable() {
   return !!(window.AndroidBridge && typeof window.AndroidBridge.getCalendarEvents === "function");
@@ -7161,7 +7524,7 @@ setTimeout(() => {
     }
 
     renderOptions("");
-    overlay.setAttribute("aria-hidden", "false");
+    overlay.inert = false;
     overlay.classList.add("open");
 
     requestAnimationFrame(() => {
@@ -7173,8 +7536,11 @@ setTimeout(() => {
   };
 
   window.closeSmartSelectPicker = function() {
+    if (document.activeElement && overlay.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
     overlay.classList.remove("open");
-    overlay.setAttribute("aria-hidden", "true");
+    overlay.inert = true;
     activeSelect = null;
   };
 
@@ -7477,11 +7843,13 @@ async function syncRemoteDailyFal(force = false) {
   const isAnd = (typeof isAndroidAppEnv === "function" && isAndroidAppEnv());
   const urls = isAnd
     ? [
+        "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-Android@main/daily_fal.json",
         "https://raw.githubusercontent.com/Siavicii/SmartCalender-Android/main/daily_fal.json",
         "./daily_fal.json"
       ]
     : [
         "./daily_fal.json",
+        "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-Android@main/daily_fal.json",
         "https://raw.githubusercontent.com/Siavicii/SmartCalender-Android/main/daily_fal.json"
       ];
   try {
@@ -7579,20 +7947,26 @@ function applyFontScaleUI(pct) {
   document.documentElement.style.setProperty("--font-scale", String(scale));
   document.documentElement.style.setProperty("--nav-scale", String(navScale));
 
-  const rng = document.getElementById("setFontScale");
-  if (rng && Number(rng.value) !== num) rng.value = String(num);
+  ["setFontScale", "styleFontScale"].forEach(id => {
+    const rng = document.getElementById(id);
+    if (rng && Number(rng.value) !== num) rng.value = String(num);
+  });
 
-  const valEl = document.getElementById("fontScaleVal");
-  if (valEl) valEl.textContent = (cfg.lang === "en" ? `${num}%` : `${fa(num)}٪`);
+  const valText = (cfg.lang === "en" ? `${num}%` : `${fa(num)}٪`);
+  ["fontScaleVal", "styleFontScaleVal"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = valText;
+  });
 
-  const titleEl = document.getElementById("fontScaleTitle");
-  if (titleEl) {
-    titleEl.textContent = tr(
-      "🔎 اندازه نوشته‌ها و خوانایی برنامه",
-      "🔎 قەبارەی نووسینەکان و خوێندنەوە",
-      "🔎 Text Size & Readability"
-    );
-  }
+  const titleTxt = tr(
+    "🔎 اندازه نوشته‌ها و خوانایی برنامه",
+    "🔎 قەبارەی نووسینەکان و خوێندنەوە",
+    "🔎 Text Size & Readability"
+  );
+  ["fontScaleTitle", "styleFontScaleTitle"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = titleTxt;
+  });
 
   const labels = [
     tr("کوچک", "بچووک", "Small"),
@@ -7601,7 +7975,7 @@ function applyFontScaleUI(pct) {
     tr("خیلی بزرگ", "زۆر گەورە", "XL")
   ];
   document.querySelectorAll(".fs-chip").forEach((btn, i) => {
-    if (labels[i]) btn.textContent = labels[i];
+    if (labels[i % 4]) btn.textContent = labels[i % 4];
     const target = Number(btn.getAttribute("data-fs"));
     btn.classList.toggle("act", Math.abs(target - num) <= 2);
   });
@@ -7751,6 +8125,9 @@ function syncQuickDayNightUI() {
 function toggleQuickDayNight(wantDark) {
   cfg.systemSync = false;
   cfg.theme = wantDark ? "dark" : "light";
+  if (!wantDark && (cfg.ui === "amoled" || cfg.ui === "cyber" || cfg.ui === "yalda")) {
+    cfg.ui = "ios26";
+  }
   localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
   applyCfg();
   if (typeof syncThemeAndStatusBar === "function") syncThemeAndStatusBar();
@@ -8045,7 +8422,7 @@ setTimeout(() => { try { applySavedCardOrders(); } catch (e) {} }, 60);
 
 
 // ====== IN-APP SMART UPDATE NOTIFIER (v70.3) ======
-const APP_CURRENT_VER = "75.7";
+const APP_CURRENT_VER = "80.0";
 let _pendingUpdateInfo = null;
 
 function cmpSemVer(a, b) {
@@ -8061,6 +8438,7 @@ function cmpSemVer(a, b) {
 }
 
 function isAndroidAppEnv() {
+  if (window.__SMARTCAL_PLATFORM__ === "chrome" || window.__SMARTCAL_PLATFORM__ === "windows") return false;
   return !!(window.AndroidBridge || location.protocol === "file:" || location.hostname === "appassets.androidplatform.net");
 }
 
@@ -8146,14 +8524,17 @@ async function applyAppUpdateNow() {
 }
 
 async function checkForAppUpdate(manual = false) {
+  if (!manual && (window.__SMARTCAL_PLATFORM__ === "chrome" || window.__SMARTCAL_PLATFORM__ === "windows")) return;
   const isAnd = isAndroidAppEnv();
   const urls = isAnd
     ? [
+        "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-Android@main/version.json",
         "https://raw.githubusercontent.com/Siavicii/SmartCalender-Android/main/version.json",
         "https://raw.githubusercontent.com/Siavicii/SmartCalender-Android/main/app/src/main/assets/www/version.json"
       ]
     : [
         "./version.json",
+        "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-Android@main/version.json",
         "https://raw.githubusercontent.com/Siavicii/SmartCalender-Android/main/version.json"
       ];
 
