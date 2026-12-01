@@ -226,11 +226,11 @@ const trEvTitle=t=>{
 const FONT_STACKS={
   vazirmatn:"'Vazirmatn','Inter',system-ui,-apple-system,sans-serif",
   iransans:"'IRANSans','Inter','Segoe UI',Tahoma,sans-serif",
-  estedad:"'Estedad','Inter','Segoe UI',sans-serif",
+  estedad:"'IBM Plex Sans Arabic','Inter','Segoe UI',sans-serif",
   sahel:"'Sahel','Inter','Segoe UI',sans-serif",
   notosans:"'Noto Sans Arabic','Inter','Segoe UI',sans-serif",
   notonaskh:"'Noto Naskh Arabic','Inter',Georgia,serif",
-  dastkhat:"'Dastkhat','Inter','Segoe UI',cursive,sans-serif"
+  dastkhat:"'Cairo','Inter','Segoe UI',sans-serif"
 };
 
 const KURDISH_EV={
@@ -315,22 +315,58 @@ const CITY_TO_PROVINCE_APP = {
   "شهرکرد": "چهارمحال و بختیاری", "یاسوج": "کهگیلویه و بویراحمد", "سمنان": "سمنان", "بجنورد": "خراسان شمالی", "بیرجند": "خراسان جنوبی"
 };
 
-function mergeHolidaysPayloads(docs) {
+function normJalaliDateKey(raw) {
+  const s = String(raw || "")
+    .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/\//g, "-")
+    .trim();
+  const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  return m ? `${parseInt(m[1], 10)}-${parseInt(m[2], 10)}-${parseInt(m[3], 10)}` : "";
+}
+function normMonthDayKey(raw) {
+  const s = String(raw || "")
+    .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/\//g, "-")
+    .trim();
+  const m = s.match(/^(\d{1,2})-(\d{1,2})$/);
+  return m ? `${parseInt(m[1], 10)}-${parseInt(m[2], 10)}` : "";
+}
+
+function mergeHolidaysPayloads(docs, existingCache = null) {
   if (!Array.isArray(docs) || !docs.length) return null;
   const merged = {};
   const mergedEmg = {};
   let bestMetaTs = -1;
   let bestMeta = null;
 
+  const pushEmgMap = (emgObj) => {
+    if (!emgObj || typeof emgObj !== "object") return;
+    for (const rawDk of Object.keys(emgObj)) {
+      const dk = normJalaliDateKey(rawDk);
+      if (!dk) continue;
+      const arr = emgObj[rawDk];
+      if (!Array.isArray(arr) || !arr.length) continue;
+      if (!mergedEmg[dk]) mergedEmg[dk] = [];
+      for (const it of arr) {
+        if (!it || !it.title) continue;
+        const sig = normFaCity(it.title) + "|" + (Array.isArray(it.cities) ? it.cities.map(normFaCity).sort().join(",") : "");
+        if (!mergedEmg[dk].some(ex => (normFaCity(ex.title) + "|" + (Array.isArray(ex.cities) ? ex.cities.map(normFaCity).sort().join(",") : "")) === sig)) {
+          mergedEmg[dk].push(it);
+        }
+      }
+    }
+  };
+
   for (const d of docs) {
     if (!d || typeof d !== "object" || Array.isArray(d)) continue;
     for (const k of Object.keys(d)) {
       if (/^\d{4}$/.test(k) && d[k] && typeof d[k] === "object") {
-        if (!merged[k]) merged[k] = { ...d[k] };
-        else {
-          for (const dk of Object.keys(d[k])) {
-            if (!merged[k][dk]) merged[k][dk] = d[k][dk];
-          }
+        if (!merged[k]) merged[k] = {};
+        for (const rawMd of Object.keys(d[k])) {
+          const md = normMonthDayKey(rawMd) || rawMd;
+          if (!merged[k][md]) merged[k][md] = d[k][rawMd];
         }
       }
     }
@@ -338,21 +374,14 @@ function mergeHolidaysPayloads(docs) {
       const mts = Number(d._meta.last_time_ir_check_ts || 0);
       if (mts >= bestMetaTs) { bestMetaTs = mts; bestMeta = d._meta; }
     }
-    if (d.emergency && typeof d.emergency === "object") {
-      for (const dk of Object.keys(d.emergency)) {
-        const arr = d.emergency[dk];
-        if (!Array.isArray(arr) || !arr.length) continue;
-        if (!mergedEmg[dk]) mergedEmg[dk] = [];
-        for (const it of arr) {
-          if (!it || !it.title) continue;
-          const sig = normFaCity(it.title) + "|" + (Array.isArray(it.cities) ? it.cities.map(normFaCity).sort().join(",") : "");
-          if (!mergedEmg[dk].some(ex => (normFaCity(ex.title) + "|" + (Array.isArray(ex.cities) ? ex.cities.map(normFaCity).sort().join(",") : "")) === sig)) {
-            mergedEmg[dk].push(it);
-          }
-        }
-      }
-    }
+    pushEmgMap(d.emergency);
   }
+
+  // Never let an empty local ./holidays.json or offline fallback wipe existing cached emergency holidays!
+  if (Object.keys(mergedEmg).length === 0 && existingCache && existingCache.emergency) {
+    pushEmgMap(existingCache.emergency);
+  }
+
   merged.emergency = mergedEmg;
   if (bestMeta) merged._meta = bestMeta;
   return merged;
@@ -387,24 +416,27 @@ async function fetchHolidayDoc(u, timeoutMs = 6500) {
 async function syncRemoteIrHolidays(force=false){
   const lastTs=Number(localStorage.getItem(REMOTE_IR_HOL_KEY+"_ts")||0);
   const hasAnyEmg = !!(remoteIrHol && remoteIrHol.emergency && Object.keys(remoteIrHol.emergency).length > 0);
-  // 15-min refresh TTL; immediately refresh if emergency cache is empty or forced
   if(!force && hasAnyEmg && (Date.now()-lastTs < 900000)) return false;
-  if(!force && !hasAnyEmg && (Date.now()-lastTs < 180000)) return false;
+  if(!force && !hasAnyEmg && (Date.now()-lastTs < 120000)) return false;
 
   const isLocalFile = (location.protocol === "file:");
-  const urls = [
-    ...(isLocalFile ? [] : ["./holidays.json"]),
+  const remoteUrls = [
     "https://raw.githubusercontent.com/Siavicii/SmartCalender-Android/main/holidays.json",
+    "https://raw.githubusercontent.com/Siavicii/SmartCal-Android/main/holidays.json",
     "https://raw.githubusercontent.com/Siavicii/SmartCalender-PWA/main/holidays.json",
+    "https://raw.githubusercontent.com/Siavicii/SmartCalender/main/holidays.json",
     "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-Android@main/holidays.json",
-    "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-PWA@main/holidays.json"
+    "https://cdn.jsdelivr.net/gh/Siavicii/SmartCal-Android@main/holidays.json",
+    "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-PWA@main/holidays.json",
+    "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender@main/holidays.json"
   ];
+  const urls = isLocalFile ? remoteUrls : ["./holidays.json", ...remoteUrls];
 
   const settled = await Promise.allSettled(urls.map(u => fetchHolidayDoc(u, 6500)));
   const docs = settled.map(s => (s.status === "fulfilled" ? s.value : null)).filter(Boolean);
   if (!docs.length) return false;
 
-  const merged = mergeHolidaysPayloads(docs);
+  const merged = mergeHolidaysPayloads(docs, remoteIrHol);
   if (merged) {
     remoteIrHol = merged;
     localStorage.setItem(REMOTE_IR_HOL_KEY, JSON.stringify(merged));
@@ -435,9 +467,20 @@ function isUserCityIranian() {
   return !!(userCity && CITY_TO_PROVINCE_APP[userCity]);
 }
 function getEmergencyHolidaysForDay(jy, jm, jd) {
-  const emgMap = (remoteIrHol && remoteIrHol.emergency) || {};
-  const list = emgMap[`${jy}-${jm}-${jd}`];
-  if (!Array.isArray(list) || !list.length) return [];
+  const emgMap = (remoteIrHol && remoteIrHol.emergency && typeof remoteIrHol.emergency === "object") ? remoteIrHol.emergency : {};
+  const targetKey = `${Number(jy)}-${Number(jm)}-${Number(jd)}`;
+  const padKey = `${Number(jy)}-${String(Number(jm)).padStart(2, "0")}-${String(Number(jd)).padStart(2, "0")}`;
+  let list = [];
+  if (Array.isArray(emgMap[targetKey])) list = list.concat(emgMap[targetKey]);
+  if (padKey !== targetKey && Array.isArray(emgMap[padKey])) list = list.concat(emgMap[padKey]);
+  if (!list.length) {
+    for (const rawK of Object.keys(emgMap)) {
+      if (normJalaliDateKey(rawK) === targetKey && Array.isArray(emgMap[rawK])) {
+        list = list.concat(emgMap[rawK]);
+      }
+    }
+  }
+  if (!list.length) return [];
   const cityRaw = (cfg && cfg.city ? cfg.city.split(",")[2] : "") || "";
   const userCity = normFaCity(cityRaw);
   const inferredProv = CITY_TO_PROVINCE_APP[userCity] || "";
@@ -1010,7 +1053,7 @@ function getEv(y,m,d){
   if (showCountry && (activeCountry === "IR" || cfg?.lang === "fa" || (typeof isUserCityIranian === "function" && isUserCityIranian())) && typeof getEmergencyHolidaysForDay === "function") {
     const emgList = getEmergencyHolidaysForDay(y, m, d);
     emgList.forEach(it => {
-      const isH = (it.isHoliday !== false && it.scope !== "schools") ? 1 : 0;
+      const isH = 1;
       const lbl = it.reason ? `🚨 ${it.title} (${it.reason})` : `🚨 ${it.title}`;
       if (!r.some(ex => ex[0] === lbl)) r.push([lbl, isH]);
     });
@@ -1068,7 +1111,7 @@ async function updateHolidaysOnline(){
     totalFetched += arr.length;
   }
 
-  if (cCode === "IR") {
+  if (cCode === "IR" || cfg?.lang === "fa" || (typeof isUserCityIranian === "function" && isUserCityIranian())) {
     const okRemote = await syncRemoteIrHolidays(true);
     const yrMap = (remoteIrHol && remoteIrHol[String(sel.jy)]) || IR_OFFICIAL_YEAR_HOL[String(sel.jy)] || {};
     const yrCount = Object.keys(yrMap).length;
@@ -2474,11 +2517,11 @@ function applyLanguageUI() {
   if (fontOpts && fontOpts.length >= 7) {
     fontOpts[0].textContent = tr("۱. وزیرمتن + اینتر (Vazirmatn - مدرن و استاندارد)", "١. ڤەزیرمەتن + ئینتەر - مۆدێرن و ستاندارد", "1. Vazirmatn & Inter (Modern & Standard)");
     fontOpts[1].textContent = tr("۲. شبنم / ایران‌سنس (Shabnam & IRANSans - شیک و یکدست)", "٢. شەبنەم / ئێران‌سەنس - ڕێک و فرەزمان", "2. Shabnam / IRANSans (Sleek & Balanced)");
-    fontOpts[2].textContent = tr("۳. استعداد (Estedad - هندسی و لوکس)", "٣. ئیستعداد - ئەندازەیی و ڕێک", "3. Estedad (Geometric & Clean)");
+    fontOpts[2].textContent = tr("۳. آی‌بی‌ام پلکس (IBM Plex - مدرن و مهندسی)", "٣. ئای‌بی‌ئێم پلێکس - مۆدێرن و ڕێک", "3. IBM Plex Sans Arabic (Crisp & Modern)");
     fontOpts[3].textContent = tr("۴. ساحل (Sahel - نرم و خوانا)", "٤. ساحل - نەرم و خوێندراوە", "4. Sahel (Soft & Readable)");
     fontOpts[4].textContent = tr("۵. نوتو سنس کوردی/فارسی (Noto Sans Arabic)", "٥. نۆتۆ سانس کوردی/فارسی - زۆر ڕوون", "5. Noto Sans Arabic (Crisp & Clear)");
     fontOpts[5].textContent = tr("۶. نوتو نسخ اصیل (Noto Naskh - کلاسیک و ادبی)", "٦. نۆتۆ نەسخی ڕەسەن - کلاسیک", "6. Noto Naskh (Classic Editorial)");
-    fontOpts[6].textContent = tr("۷. دستخط / مرهَی (Dastkhat & Marhey - دست‌نویس و متمایز)", "٧. دەستخەت / مەرهەی - خۆشخوێن و جیاواز", "7. Dastkhat / Marhey (Expressive & Distinct)");
+    fontOpts[6].textContent = tr("۷. کایرو / ریدکس (Cairo & Readex - هندسی و چشم‌نواز)", "٧. کایرۆ / ڕیدێکس - ئەندازەیی و جوان", "7. Cairo & Readex Pro (Geometric & Sleek)");
   }
   const styleFontLbl = document.querySelector("#styleFontSel")?.previousElementSibling;
   if (styleFontLbl) styleFontLbl.textContent = tr("🔤 فونت یکپارچه برنامه (۷ فونت فارسی و چندزبانه)", "🔤 فۆنتی یەکگرتووی بەرنامە (٧ فۆنت)", "🔤 Unified App Font (7 Fonts)");
@@ -7536,11 +7579,11 @@ setTimeout(() => {
   const FONT_PREVIEW_MAP = {
     vazirmatn: "'Vazirmatn','Inter',sans-serif",
     iransans: "'IRANSans','Inter',Tahoma,sans-serif",
-    estedad: "'Estedad','Inter',sans-serif",
+    estedad: "'IBM Plex Sans Arabic','Inter',sans-serif",
     sahel: "'Sahel','Inter',sans-serif",
     notosans: "'Noto Sans Arabic','Inter',sans-serif",
     notonaskh: "'Noto Naskh Arabic','Inter',Georgia,serif",
-    dastkhat: "'Dastkhat','Inter',cursive,sans-serif"
+    dastkhat: "'Cairo','Inter',sans-serif"
   };
 
   function getPickerTitle(selEl) {

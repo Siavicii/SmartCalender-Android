@@ -1,4 +1,4 @@
-/* Smart Cal Unified 7 Distinct Multilingual Fonts (v76.0 — 100% Reliable jsDelivr Webfonts) */
+/* Smart Cal Unified 7 Distinct Multilingual Fonts (v80.0 — IBM Plex #3 & Cairo #7) */
 @font-face {
   font-family: 'Vazirmatn';
   src: url('https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5/files/vazirmatn-arabic-400-normal.woff2') format('woff2'),
@@ -19,7 +19,7 @@
   font-family: 'IRANSans';
   src: local('IRANSansX'), local('IRANSans'),
        url('https://cdn.jsdelivr.net/gh/rastikerdar/shabnam-font@v5.0.1/dist/Shabnam.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/files/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');
+       url('https://cdn.jsdelivr.net/gh/rastikerdar/samim-font@v4.0.5/dist/Samim.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
@@ -28,23 +28,21 @@
   font-family: 'IRANSans';
   src: local('IRANSansX Bold'), local('IRANSans Bold'),
        url('https://cdn.jsdelivr.net/gh/rastikerdar/shabnam-font@v5.0.1/dist/Shabnam-Bold.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/files/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2');
+       url('https://cdn.jsdelivr.net/gh/rastikerdar/samim-font@v4.0.5/dist/Samim-Bold.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Estedad';
-  src: url('https://cdn.jsdelivr.net/gh/aminabedi68/Estedad@master/fonts/webfonts/statics/Estedad-Regular.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/npm/@fontsource/readex-pro@5/files/readex-pro-arabic-400-normal.woff2') format('woff2');
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/files/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Estedad';
-  src: url('https://cdn.jsdelivr.net/gh/aminabedi68/Estedad@master/fonts/webfonts/statics/Estedad-Bold.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/npm/@fontsource/readex-pro@5/files/readex-pro-arabic-700-normal.woff2') format('woff2');
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/files/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
@@ -108,19 +106,17 @@
   font-display: swap;
 }
 @font-face {
-  font-family: 'Dastkhat';
-  src: local('Dastkhat'),
-       url('https://cdn.jsdelivr.net/npm/@fontsource/marhey@5/files/marhey-arabic-400-normal.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5/files/baloo-bhaijaan-2-arabic-400-normal.woff2') format('woff2');
+  font-family: 'Cairo';
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/cairo@5/files/cairo-arabic-400-normal.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/readex-pro@5/files/readex-pro-arabic-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Dastkhat';
-  src: local('Dastkhat Bold'),
-       url('https://cdn.jsdelivr.net/npm/@fontsource/marhey@5/files/marhey-arabic-700-normal.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5/files/baloo-bhaijaan-2-arabic-700-normal.woff2') format('woff2');
+  font-family: 'Cairo';
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/cairo@5/files/cairo-arabic-700-normal.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/readex-pro@5/files/readex-pro-arabic-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
