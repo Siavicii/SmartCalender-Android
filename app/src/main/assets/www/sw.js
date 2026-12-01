@@ -1,4 +1,4 @@
-const CACHE_NAME = "smartcal-pwa-v80.0-r7";
+const CACHE_NAME = "smartcal-pwa-v80.0-r8";
 const ASSETS = ["./", "./index.html", "./css/app.css", "./js/app.js", "./js/prosuite.js", "./manifest.json", "./version.json", "./holidays.json", "./daily_fal.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {

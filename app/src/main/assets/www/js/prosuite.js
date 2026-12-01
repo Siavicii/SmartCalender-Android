@@ -148,10 +148,17 @@
 
     const usdRate = (map.usd && map.usd.p > 0) ? map.usd.p : ((typeof lastMarketPayload !== "undefined" && lastMarketPayload && lastMarketPayload.usd) ? lastMarketPayload.usd : 0);
     if (totEl) totEl.textContent = fmtToman(totalToman) + " " + tr("تومان", "تمەن", "Toman");
-    if (usdEl) usdEl.textContent = usdRate > 0 ? "≈ $" + fa((totalToman / usdRate).toFixed(1)) : "≈ $--";
+    if (usdEl) {
+      usdEl.innerHTML = usdRate > 0
+        ? `<span dir="ltr" style="unicode-bidi:isolate">≈ $${fa((totalToman / usdRate).toFixed(1))}</span>`
+        : `<span dir="ltr" style="unicode-bidi:isolate">≈ $--</span>`;
+    }
     const avgChg = totalToman > 0 ? (weightedChg / totalToman) : 0;
     if (chgEl) {
-      chgEl.textContent = tr("تغییر روزانه: ", "گۆڕانی ڕۆژانە: ", "Daily: ") + (avgChg >= 0 ? "+" : "") + fa(avgChg.toFixed(2)) + "٪";
+      const sign = avgChg > 0 ? "+" : (avgChg < 0 ? "-" : "");
+      const absChgStr = fa(Math.abs(avgChg).toFixed(2));
+      const pctSym = (typeof cfg !== "undefined" && cfg && cfg.lang === "en") ? "%" : "٪";
+      chgEl.innerHTML = `${tr("تغییر روزانه:", "گۆڕانی ڕۆژانە:", "Daily:")} <span dir="ltr" style="unicode-bidi:isolate;display:inline-block;font-weight:700">${sign}${absChgStr}${pctSym}</span>`;
       chgEl.style.color = avgChg >= 0 ? "var(--grn)" : "var(--hol)";
     }
     if (cntEl) cntEl.textContent = fa(rows.length) + " " + tr("دارایی", "دارایی", "assets");

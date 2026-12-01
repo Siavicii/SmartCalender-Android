@@ -1646,36 +1646,199 @@ function switchTab(t, swipeDir = 0){
 
 
 let currentWeatherCode=null;
+let currentWeatherIsDay=true;
 function getSeasonMeta(jm){
   if(jm<=3)return{id:"spring",name:tr("بهار 🌸","بەهار 🌸","Spring 🌸"),colorIdx:1};
   if(jm<=6)return{id:"summer",name:tr("تابستان ☀️","هاوین ☀️","Summer ☀️"),colorIdx:4};
   if(jm<=9)return{id:"autumn",name:tr("پاییز 🍂","پاییز 🍂","Autumn 🍂"),colorIdx:3};
   return{id:"winter",name:tr("زمستان ❄️","زستان ❄️","Winter ❄️"),colorIdx:0};
 }
+function buildWeatherAtmLayer(sceneKey, seasonId) {
+  let layer = document.getElementById("weatherAtmLayer");
+  if (!sceneKey) {
+    if (layer) {
+      layer.classList.remove("show");
+      layer.removeAttribute("data-scene");
+      layer.innerHTML = "";
+    }
+    return;
+  }
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.id = "weatherAtmLayer";
+    layer.setAttribute("aria-hidden", "true");
+    document.body.appendChild(layer);
+  }
+  const fullSig = `${sceneKey}:${seasonId}`;
+  if (layer.getAttribute("data-scene") === fullSig) {
+    layer.classList.add("show");
+    return;
+  }
+  layer.setAttribute("data-scene", fullSig);
+
+  const seasonalGlyphs = {
+    spring: ["🌸", "🌿", "✨"],
+    summer: ["✨", "☀️"],
+    autumn: ["🍂", "🍁"],
+    winter: ["❄️", "✦"]
+  };
+
+  let html = "";
+  if (sceneKey === "storm" || sceneKey === "rain") {
+    const dropCount = sceneKey === "storm" ? 18 : 14;
+    for (let i = 0; i < dropCount; i++) {
+      const left = ((i * 19 + 5) % 98);
+      const h = (sceneKey === "storm" ? 26 : 18) + (i % 4) * 6;
+      const dur = (sceneKey === "storm" ? 0.72 : 1.05) + (i % 5) * 0.16;
+      const delay = -(i * 0.23);
+      html += `<span class="atm-raindrop" style="left:${left}%;height:${h}px;animation-duration:${dur.toFixed(2)}s;animation-delay:${delay.toFixed(2)}s"></span>`;
+    }
+    if (sceneKey === "storm") {
+      html += `<span class="atm-flash"></span>`;
+    }
+  } else if (sceneKey === "snow") {
+    for (let i = 0; i < 16; i++) {
+      const left = ((i * 17 + 3) % 96);
+      const sz = 4 + (i % 4) * 2.2;
+      const dur = 6.8 + (i % 5) * 1.7;
+      const delay = -(i * 0.9);
+      html += `<span class="atm-snowflake" style="left:${left}%;width:${sz}px;height:${sz}px;animation-duration:${dur.toFixed(1)}s;animation-delay:${delay.toFixed(1)}s"></span>`;
+    }
+  } else if (sceneKey === "fog") {
+    for (let i = 0; i < 4; i++) {
+      const top = 4 + i * 16;
+      const h = 74 + (i % 2) * 38;
+      const dur = 11 + i * 3.2;
+      const delay = -(i * 2.4);
+      html += `<span class="atm-fog-band" style="top:${top}%;height:${h}px;animation-duration:${dur.toFixed(1)}s;animation-delay:${delay.toFixed(1)}s"></span>`;
+    }
+  } else if (sceneKey === "cloudy") {
+    for (let i = 0; i < 5; i++) {
+      const top = 2 + i * 9;
+      const w = 160 + (i % 3) * 75;
+      const h = 44 + (i % 2) * 24;
+      const dur = 24 + (i % 4) * 8;
+      const delay = -(i * 5.2);
+      html += `<span class="atm-cloud" style="top:${top}%;width:${w}px;height:${h}px;animation-duration:${dur}s;animation-delay:${delay.toFixed(1)}s"></span>`;
+    }
+    const sg = seasonalGlyphs[seasonId] || [];
+    for (let i = 0; i < 4; i++) {
+      const g = sg[i % sg.length];
+      if (!g) continue;
+      const left = 12 + i * 24;
+      const dur = 13 + (i % 3) * 3;
+      const delay = -(i * 2.8);
+      html += `<span class="atm-season-p" style="left:${left}%;font-size:13px;animation-duration:${dur}s;animation-delay:${delay.toFixed(1)}s">${g}</span>`;
+    }
+  } else if (sceneKey === "night-clear") {
+    for (let i = 0; i < 16; i++) {
+      const left = ((i * 23 + 7) % 94) + 2;
+      const top = ((i * 13 + 3) % 34) + 2;
+      const sz = 2.2 + (i % 3) * 1.3;
+      const dur = 2.2 + (i % 4) * 0.8;
+      const delay = -(i * 0.45);
+      html += `<span class="atm-star" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;animation-duration:${dur.toFixed(1)}s;animation-delay:${delay.toFixed(1)}s"></span>`;
+    }
+  } else if (sceneKey === "clear") {
+    html += `<span class="atm-sunbeam"></span>`;
+    const sg = seasonalGlyphs[seasonId] || [];
+    for (let i = 0; i < 5; i++) {
+      const g = sg[i % sg.length];
+      if (!g) continue;
+      const left = 8 + i * 20;
+      const dur = 11 + (i % 3) * 2.8;
+      const delay = -(i * 2.1);
+      html += `<span class="atm-season-p" style="left:${left}%;font-size:13px;animation-duration:${dur}s;animation-delay:${delay.toFixed(1)}s">${g}</span>`;
+    }
+  } else {
+    const sg = seasonalGlyphs[seasonId] || ["✨"];
+    if (seasonId === "summer") html += `<span class="atm-sunbeam"></span>`;
+    for (let i = 0; i < 8; i++) {
+      const g = sg[i % sg.length];
+      const left = (i * 12 + 5) % 95;
+      const dur = 10 + (i % 4) * 2.5;
+      const delay = -(i * 1.6);
+      const sz = 12 + (i % 3) * 3;
+      html += `<span class="atm-season-p" style="left:${left}%;font-size:${sz}px;animation-duration:${dur}s;animation-delay:${delay.toFixed(1)}s">${g}</span>`;
+    }
+  }
+
+  layer.innerHTML = html;
+  layer.classList.add("show");
+}
+
 function applyAtmosphereSync(){
   const body=document.body;
-  body.classList.remove("atm-spring","atm-summer","atm-autumn","atm-winter","atm-rain","atm-snow","atm-clear");
+  body.classList.remove("atm-spring","atm-summer","atm-autumn","atm-winter","atm-rain","atm-storm","atm-snow","atm-clear","atm-night-clear","atm-cloudy","atm-fog");
   const stEl=document.getElementById("atmStatusText");
   const season=getSeasonMeta(tod.jm);
   if(!cfg.autoAtm){
-    if(stEl)stEl.textContent=tr("تنظیم خودکار رنگ و حال‌وهوای برنامه با فصل و هوای شهر","ڕێکخستنی خۆکاری ڕەنگ لەگەڵ وەرز و کەشوهەوا","Auto-sync app theme & atmosphere with season & weather");
+    buildWeatherAtmLayer("", season.id);
+    if(stEl)stEl.textContent=tr("تنظیم خودکار رنگ، افکت‌های زنده جوی (باران، برف، ابر، شب پرستاره) و حال‌وهوای فصل","ڕێکخستنی خۆکاری ڕەنگ و کاریگەری کەشوهەوا و وەرز","Auto-sync colors & live weather/seasonal effects (rain, snow, clouds, starry night)");
     return;
   }
-  let atmClass="atm-"+season.id,weatherLabel="",targetColor=season.colorIdx;
-  if(currentWeatherCode!==null){
-    if(currentWeatherCode===0){atmClass="atm-clear";weatherLabel=tr(" • هوای آفتابی ☀️"," • کەشی هەتاوی ☀️"," • Sunny ☀️");targetColor=4;}
-    else if((currentWeatherCode>=51&&currentWeatherCode<=67)||currentWeatherCode>=80){atmClass="atm-rain";weatherLabel=tr(" • هوای بارانی 🌧️"," • کەشی باراناوی 🌧️"," • Rainy 🌧️");targetColor=0;}
-    else if(currentWeatherCode>=71&&currentWeatherCode<=77){atmClass="atm-snow";weatherLabel=tr(" • هوای برفی ❄️"," • کەشی بەفراوی ❄️"," • Snowy ❄️");targetColor=2;}
-    else{weatherLabel=tr(" • هوای ابری ⛅"," • کەشی هەوری ⛅"," • Cloudy ⛅");}
+
+  const aqiNum = (lastAqiValue && typeof lastAqiValue === "object") ? Number(lastAqiValue.aqi) : Number(lastAqiValue);
+  const heavyHaze = isFinite(aqiNum) && aqiNum >= 151;
+  let atmClass = "atm-" + season.id;
+  let sceneKey = season.id;
+  let weatherLabel = "";
+  let fxLabel = "";
+  let targetColor = season.colorIdx;
+
+  if (currentWeatherCode !== null) {
+    const wc = Number(currentWeatherCode);
+    if (wc >= 95) {
+      atmClass = "atm-storm"; sceneKey = "storm"; targetColor = 2;
+      weatherLabel = tr(" • طوفان و رعدوبرق ⛈️", " • ڕەشەبا و هەورەتریشقە ⛈️", " • Thunderstorm ⛈️");
+      fxLabel = tr(" • افکت باران و صاعقه", " • کاریگەری باران و بروسکە", " • Storm & lightning FX");
+    } else if ((wc >= 51 && wc <= 67) || (wc >= 80 && wc <= 82)) {
+      atmClass = "atm-rain"; sceneKey = "rain"; targetColor = 0;
+      weatherLabel = tr(" • هوای بارانی 🌧️", " • کەشی باراناوی 🌧️", " • Rainy 🌧️");
+      fxLabel = tr(" • افکت بارش باران", " • کاریگەری باران", " • Live rain FX");
+    } else if ((wc >= 71 && wc <= 77) || wc === 85 || wc === 86) {
+      atmClass = "atm-snow"; sceneKey = "snow"; targetColor = 2;
+      weatherLabel = tr(" • هوای برفی ❄️", " • کەشی بەفراوی ❄️", " • Snowy ❄️");
+      fxLabel = tr(" • افکت بارش برف", " • کاریگەری بەفر", " • Snowfall FX");
+    } else if (wc === 45 || wc === 48 || heavyHaze) {
+      atmClass = "atm-fog"; sceneKey = "fog"; targetColor = 3;
+      weatherLabel = heavyHaze && wc !== 45 && wc !== 48
+        ? tr(" • غبار و آلودگی هوا 🌫️", " • تەم و پیسی هەوا 🌫️", " • Haze / High AQI 🌫️")
+        : tr(" • هوای مه‌آلود 🌫️", " • تەماوی 🌫️", " • Foggy 🌫️");
+      fxLabel = tr(" • افکت مه متحرک", " • کاریگەری تەم", " • Drifting mist FX");
+    } else if (wc === 0) {
+      if (currentWeatherIsDay) {
+        atmClass = "atm-clear"; sceneKey = "clear"; targetColor = 4;
+        weatherLabel = tr(" • آفتابی صاف ☀️", " • هەتاوی ☀️", " • Sunny ☀️");
+        fxLabel = tr(" • پرتو آفتاب", " • تیشکی خۆر", " • Sunbeam glow");
+      } else {
+        atmClass = "atm-night-clear"; sceneKey = "night-clear"; targetColor = 2;
+        weatherLabel = tr(" • شب صاف 🌙", " • شەوی ساف 🌙", " • Clear Night 🌙");
+        fxLabel = tr(" • آسمان پرستاره", " • ئاسمانی پڕ ئەستێرە", " • Starry night FX");
+      }
+    } else {
+      atmClass = "atm-cloudy"; sceneKey = "cloudy"; targetColor = season.colorIdx;
+      weatherLabel = currentWeatherIsDay
+        ? tr(" • ابری / نیمه‌ابری ⛅", " • هەوری ⛅", " • Cloudy ⛅")
+        : tr(" • نیمه‌ابری (شب) ☁️", " • هەوری (شەو) ☁️", " • Cloudy Night ☁️");
+      fxLabel = tr(" • افکت ابرهای متحرک", " • کاریگەری هەوری جووڵاو", " • Drifting clouds FX");
+    }
+  } else {
+    fxLabel = tr(" • افکت زنده فصل", " • کاریگەری وەرز", " • Seasonal ambient FX");
   }
+
   body.classList.add(atmClass);
-  const sysDark=isSystemDarkNow();
-  const isDark=cfg.theme==="dark"||(cfg.theme==="auto"&&sysDark);
-  const c=COLORS[targetColor]||COLORS[0];
-  document.documentElement.style.setProperty("--pri",isDark?c.d:c.l);
-  document.documentElement.style.setProperty("--pri-bg",(isDark?c.d:c.l)+"26");
-  if(window.AndroidBridge && window.AndroidBridge.syncWidgetTheme){ try{ window.AndroidBridge.syncWidgetTheme(cfg.ui||"ios26", cfg.theme||"auto", isDark?c.d:c.l, cfg.calType||"jalali", cfg.lang||"fa"); }catch(e){} }
-  if(stEl)stEl.textContent=`${tr("فعال: فصل","چالاک: وەرزی","Active:")} ${season.name}${weatherLabel}`;
+  buildWeatherAtmLayer(sceneKey, season.id);
+
+  const sysDark = isSystemDarkNow();
+  const isDark = cfg.theme === "dark" || (cfg.theme === "auto" && sysDark);
+  const c = COLORS[targetColor] || COLORS[0];
+  document.documentElement.style.setProperty("--pri", isDark ? c.d : c.l);
+  document.documentElement.style.setProperty("--pri-bg", (isDark ? c.d : c.l) + "26");
+  if (window.AndroidBridge && window.AndroidBridge.syncWidgetTheme) {
+    try { window.AndroidBridge.syncWidgetTheme(cfg.ui || "ios26", cfg.theme || "auto", isDark ? c.d : c.l, cfg.calType || "jalali", cfg.lang || "fa"); } catch (e) {}
+  }
+  if (stEl) stEl.textContent = `${tr("فعال: فصل", "چالاک: وەرزی", "Active:")} ${season.name}${weatherLabel}${fxLabel}`;
 }
 
 
@@ -3293,13 +3456,15 @@ function renderAqi(aqiInput){
     : "";
   const subParts = [];
   if (isObj && aqiInput.pm25 !== null && aqiInput.pm25 !== undefined && isFinite(Number(aqiInput.pm25))) {
-    subParts.push(`<span dir="ltr" style="unicode-bidi:isolate">PM2.5: ${fa(Math.round(Number(aqiInput.pm25)))}</span>`);
+    const pmNumStr = fa(Math.round(Number(aqiInput.pm25)));
+    const pmLblStr = (cfg.lang === "en") ? "PM2.5" : `PM${fa("2.5")}`;
+    subParts.push(`<span dir="ltr" style="unicode-bidi:isolate;font-variant-numeric:lining-nums tabular-nums">${pmLblStr}: ${pmNumStr}</span>`);
   }
   if (srcTag) {
     subParts.push(esc(srcTag));
   }
   const subLineHtml = subParts.length
-    ? `<span style="font-size:9.5px;color:var(--sec);font-weight:500;line-height:1.45;unicode-bidi:isolate">${subParts.join(" • ")}</span>`
+    ? `<span style="font-size:10.5px;color:var(--sec);font-weight:500;line-height:1.5;unicode-bidi:isolate">${subParts.join(" • ")}</span>`
     : "";
   if(lblEl)lblEl.innerHTML=`<span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap">${ico} ${titleHtml} <b id="aqiVal" style="color:${col};unicode-bidi:isolate">${fa(val)}</b></span>${subLineHtml}`;
   if(sEl){sEl.textContent=lbl;sEl.style.color=col;sEl.style.background=bg;}
@@ -3307,6 +3472,9 @@ function renderAqi(aqiInput){
     boxEl.style.borderColor=col+"55";
     const tipParts = [srcTag, isObj && aqiInput.station ? aqiInput.station : "", (isObj && aqiInput.pm25 != null) ? `PM2.5: ${aqiInput.pm25} µg/m³` : "", (isObj && aqiInput.pm10 != null) ? `PM10: ${aqiInput.pm10} µg/m³` : ""].filter(Boolean);
     boxEl.title = tipParts.join(" • ");
+  }
+  if (cfg && cfg.autoAtm && typeof applyAtmosphereSync === "function") {
+    try { applyAtmosphereSync(); } catch (e) {}
   }
 }
 let lastWeatherDataObj = null;
@@ -3319,6 +3487,7 @@ function renderWeatherData(data,cityName,isCached=false){
   const isDay = isCurrentlyDaytime(cw);
   const [ico,txt]=wCodeInfo(cw.weathercode, isDay);
   currentWeatherCode=cw.weathercode;
+  currentWeatherIsDay=isDay;
   applyAtmosphereSync();
 
   const wIconEl = document.getElementById("wIcon");
@@ -4182,7 +4351,7 @@ function renderMarket(d, isCached) {
         ${x.unavailable || !x.p
           ? `<div class="mkt-price" style="font-size:11.5px;color:var(--sec)">${tr("عدم دریافت نرخ زنده", "نرخی زیندوو بەردەست نییە", "Live rate unavailable")}</div>`
           : `<div class="mkt-price">${fmtNum(x.p)} <span class="mkt-unit">${unitStr}</span></div>
-             <span style="color:${badgeColor};font-size:10.5px;font-weight:700;direction:ltr;display:inline-block">${arrow}${subMeta}</span>`}
+             <span dir="ltr" style="color:${badgeColor};font-size:10.5px;font-weight:700;direction:ltr;unicode-bidi:isolate;display:inline-block">${arrow}${subMeta}</span>`}
       </div>
     </div>`;
   };
