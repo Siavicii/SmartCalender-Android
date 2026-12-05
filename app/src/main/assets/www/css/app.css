@@ -1099,8 +1099,13 @@ html[data-os="ios"][data-standalone="true"] body {
     align-items: start;
   }
   #view-cal > #calBdayBanner,
-  #view-cal > #weatherCard {
+  #view-cal > #weatherCard,
+  #view-cal > #prayerTimesCard,
+  #view-cal > #topEmergencyBanner {
     grid-column: 1 / -1;
+  }
+  #view-cal > #prayerTimesCard {
+    margin-bottom: 0;
   }
   #view-cal > #calCard {
     grid-column: 1;
