@@ -409,6 +409,12 @@ async function fetchHolidayDoc(u, timeoutMs = 6500) {
         if (txt) { const d = JSON.parse(txt); if (d && typeof d === "object" && !Array.isArray(d)) return d; }
       }
     } catch (e) {}
+    if (u.includes("raw.githubusercontent.com") && typeof fetchTextViaProxy === "function") {
+      try {
+        const txt = await fetchTextViaProxy(fullUrl, timeoutMs);
+        if (txt) { const d = JSON.parse(txt); if (d && typeof d === "object" && !Array.isArray(d)) return d; }
+      } catch (e) {}
+    }
   }
   return null;
 }
@@ -416,11 +422,13 @@ async function fetchHolidayDoc(u, timeoutMs = 6500) {
 async function syncRemoteIrHolidays(force=false){
   const lastTs=Number(localStorage.getItem(REMOTE_IR_HOL_KEY+"_ts")||0);
   const hasAnyEmg = !!(remoteIrHol && remoteIrHol.emergency && Object.keys(remoteIrHol.emergency).length > 0);
-  if(!force && hasAnyEmg && (Date.now()-lastTs < 900000)) return false;
+  if(!force && hasAnyEmg && (Date.now()-lastTs < 600000)) return false;
   if(!force && !hasAnyEmg && (Date.now()-lastTs < 120000)) return false;
 
   const isLocalFile = (location.protocol === "file:");
   const remoteUrls = [
+    "https://siavicii.github.io/SmartCalender-PWA/holidays.json",
+    "https://siavicii.github.io/SmartCalender/holidays.json",
     "https://raw.githubusercontent.com/Siavicii/SmartCalender-Android/main/holidays.json",
     "https://raw.githubusercontent.com/Siavicii/SmartCal-Android/main/holidays.json",
     "https://raw.githubusercontent.com/Siavicii/SmartCalender-PWA/main/holidays.json",
@@ -1831,7 +1839,7 @@ function applyAtmosphereSync(){
   buildWeatherAtmLayer(sceneKey, season.id);
 
   const sysDark = isSystemDarkNow();
-  const isDark = cfg.theme === "dark" || (cfg.theme === "auto" && sysDark);
+  const isDark = (cfg.ui === "cyber" || cfg.ui === "amoled" || cfg.ui === "yalda") || cfg.theme === "dark" || (cfg.theme === "auto" && sysDark);
   const c = COLORS[targetColor] || COLORS[0];
   document.documentElement.style.setProperty("--pri", isDark ? c.d : c.l);
   document.documentElement.style.setProperty("--pri-bg", (isDark ? c.d : c.l) + "26");
@@ -2930,7 +2938,7 @@ function applyCfg(){
   const styleSw = document.getElementById("styleSwatches");
   if (styleSw && styleSw.parentElement) styleSw.parentElement.style.opacity = useSysSync ? "0.48" : "1";
 
-  if(window.AndroidBridge && window.AndroidBridge.syncWidgetTheme){ try{ window.AndroidBridge.syncWidgetTheme(effectiveUi, useSysSync ? "auto" : (cfg.theme||"auto"), effectivePri, cfg.calType||"jalali", cfg.lang||"fa"); }catch(e){} }
+  if(!cfg.autoAtm && window.AndroidBridge && window.AndroidBridge.syncWidgetTheme){ try{ window.AndroidBridge.syncWidgetTheme(effectiveUi, useSysSync ? "auto" : (cfg.theme||"auto"), effectivePri, cfg.calType||"jalali", cfg.lang||"fa"); }catch(e){} }
   if (typeof syncWidgetCalendarToNative === "function") setTimeout(syncWidgetCalendarToNative, 120);
   const wCardEl = document.getElementById("weatherCard");
   if (wCardEl) wCardEl.style.display = (cfg.showW !== false) ? "block" : "none";
@@ -2940,6 +2948,7 @@ function applyCfg(){
   if(document.getElementById("styleCalTypeSel")) document.getElementById("styleCalTypeSel").value=cfg.calType||"jalali";
   if(document.getElementById("styleShowG")) document.getElementById("styleShowG").checked=cfg.showG!==false;
   if(document.getElementById("styleShowW")) document.getElementById("styleShowW").checked=cfg.showW!==false;
+  if(document.getElementById("setIqairKey")) document.getElementById("setIqairKey").value=cfg.iqairKey||"";
   if(document.getElementById("setWaqiToken")) document.getElementById("setWaqiToken").value=cfg.waqiToken||"";
   if(document.getElementById("setFirstDay")) document.getElementById("setFirstDay").value=String(cfg.firstDay||0);
   if(document.getElementById("setAutoSyncCalLang")) document.getElementById("setAutoSyncCalLang").checked=cfg.autoSyncCalLang!==false;
@@ -2977,21 +2986,104 @@ function applyCfg(){
 }
 
 
-function saveWaqiTokenSetting() {
+async function saveIqairKeySetting() {
+  const inp = document.getElementById("setIqairKey");
+  const btn = document.getElementById("btnSaveIqairKey");
+  const stEl = document.getElementById("iqairKeyStatus");
+  if (!inp) return;
+  const key = String(inp.value || "").trim();
+  cfg.iqairKey = key;
+  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  const [lat, lon, cityName] = String(cfg.city || "35.6892,51.3890,تهران").split(",");
+  try { localStorage.removeItem("aqi_cache_" + (cityName || "تهران")); } catch (e) {}
+
+  if (!key) {
+    if (stEl) { stEl.style.display = "block"; stEl.textContent = tr("🔄 کلید IQAir پاک شد؛ از WAQI یا EPA NowCast استفاده می‌شود.", "🔄 کلیلی IQAir سڕایەوە.", "🔄 IQAir key cleared; using WAQI / EPA NowCast."); }
+    if (typeof fetchWeather === "function") fetchWeather(true);
+    if (typeof showAppNotice === "function") showAppNotice(tr("🔄 کلید IQAir حذف شد", "🔄 کلیلی IQAir سڕایەوە", "🔄 IQAir key removed"), 2800);
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.textContent = "⏳"; }
+  if (stEl) { stEl.style.display = "block"; stEl.textContent = tr("🔄 در حال اتصال به سرور IQAir و دریافت شاخص زنده...", "🔄 پەیوەندی بە IQAir...", "🔄 Connecting to IQAir API..."); }
+
+  try {
+    const liveAqi = await fetchRealtimeAqi(lat, lon, true);
+    if (liveAqi && isFinite(Number(liveAqi.aqi))) {
+      localStorage.setItem("aqi_cache_" + (cityName || "تهران"), JSON.stringify(liveAqi));
+      if (typeof renderAqi === "function") renderAqi(liveAqi);
+    }
+    const diag = window.__lastIqairDiag || {};
+    let msg = "";
+    if (liveAqi && liveAqi.source === "iqair") {
+      const stName = liveAqi.station ? ` (${liveAqi.station})` : "";
+      msg = tr(`✅ متصل به IQAir${stName} • شاخص US AQI: ${fa(liveAqi.aqi)}`, `✅ پەیوەندی بە IQAir کرا${stName} • ${fa(liveAqi.aqi)}`, `✅ Connected to IQAir${stName} • US AQI: ${liveAqi.aqi}`);
+    } else if (diag.code === "INVALID_KEY") {
+      msg = tr("❌ کلید API واردشده برای IQAir نامعتبر یا منقضی است (در iqair.com/dashboard/api بررسی کنید).", "❌ کلیلی IQAir نادروستە.", "❌ Invalid or expired IQAir API key.");
+    } else if (diag.code === "RATE_LIMIT") {
+      msg = tr("⏳ سقف درخواست در دقیقه/روز پلن رایگان IQAir موقتاً پر شده است (یک دقیقه بعد دوباره تست کنید).", "⏳ سنووری داواکاری IQAir پڕ بووە.", "⏳ IQAir free rate limit reached; try again in a minute.");
+    } else if (diag.code === "NETWORK_BLOCKED") {
+      msg = tr("⚠️ سرور api.airvisual.com روی این اینترنت پاسخ نداد (فیلتر یا تایم‌اوت)؛ فعلاً منبع جایگزین فعال است.", "⚠️ سێرڤەری IQAir وەڵامی نەدایەوە.", "⚠️ api.airvisual.com unreachable on current network; using fallback.");
+    } else {
+      msg = tr(`⚠️ کلید ذخیره شد اما داده IQAir دریافت نشد (${diag.detail || "نامشخص"})؛ منبع جایگزین فعال است.`, `⚠️ داتای IQAir وەرنەگیرا؛ سەرچاوەی تر چالاکە.`, `⚠️ IQAir data unavailable (${diag.detail || "unknown"}); using fallback.`);
+    }
+    if (stEl) { stEl.style.display = "block"; stEl.textContent = msg; }
+    if (typeof showAppNotice === "function") showAppNotice(msg, 5000);
+  } catch (e) {
+    if (stEl) { stEl.style.display = "block"; stEl.textContent = tr("⚠️ خطا در بررسی کلید IQAir", "⚠️ هەڵە لە پشکنینی IQAir", "⚠️ IQAir check error"); }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = tr("ذخیره و تست", "پاشەکەوت", "Save & Test"); }
+  }
+}
+
+async function saveWaqiTokenSetting() {
   const inp = document.getElementById("setWaqiToken");
+  const btn = document.getElementById("btnSaveWaqiToken");
+  const stEl = document.getElementById("waqiTokenStatus");
   if (!inp) return;
   const tok = String(inp.value || "").trim();
   cfg.waqiToken = tok;
   localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  const [lat, lon, cityName] = String(cfg.city || "35.6892,51.3890,تهران").split(",");
+  try { localStorage.removeItem("aqi_cache_" + (cityName || "تهران")); } catch (e) {}
+
+  if (!tok) {
+    if (stEl) { stEl.style.display = "block"; stEl.textContent = tr("🔄 حالت پیش‌فرض سنجش لحظه‌ای (EPA NowCast) فعال شد.", "🔄 دۆخی بنەڕەتی چالاک کرا.", "🔄 Default EPA NowCast mode active."); }
+    if (typeof fetchWeather === "function") fetchWeather(true);
+    if (typeof showAppNotice === "function") showAppNotice(tr("🔄 حالت پیش‌فرض هوشمند (NowCast) فعال شد", "🔄 دۆخی بنەڕەتی چالاک کرا", "🔄 Default Live NowCast mode active"), 3000);
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.textContent = "⏳"; }
+  if (stEl) { stEl.style.display = "block"; stEl.textContent = tr("🔄 در حال اتصال به ایستگاه‌های زمینی WAQI و بررسی توکن...", "🔄 پشکنینی تۆکنی WAQI...", "🔄 Testing WAQI ground station token..."); }
+
   try {
-    const cityName = (cfg.city || "").split(",")[2] || "تهران";
-    localStorage.removeItem("aqi_cache_" + cityName);
-  } catch (e) {}
-  if (typeof fetchWeather === "function") fetchWeather(true);
-  const msg = tok
-    ? tr("✅ توکن WAQI ذخیره شد و کیفیت هوا بروزرسانی می‌شود", "✅ تۆکنی WAQI پاشەکەوت کرا", "✅ WAQI token saved; refreshing AQI")
-    : tr("🔄 حالت پیش‌فرض هوشمند (NowCast) فعال شد", "🔄 دۆخی بنەڕەتی چالاک کرا", "🔄 Default Live NowCast mode active");
-  if (typeof showAppNotice === "function") showAppNotice(msg, 3500);
+    const liveAqi = await fetchRealtimeAqi(lat, lon);
+    if (liveAqi && isFinite(Number(liveAqi.aqi))) {
+      localStorage.setItem("aqi_cache_" + (cityName || "تهران"), JSON.stringify(liveAqi));
+      if (typeof renderAqi === "function") renderAqi(liveAqi);
+    }
+    const diag = window.__lastWaqiDiag || {};
+    let msg = "";
+    if (liveAqi && liveAqi.source === "station") {
+      const stName = liveAqi.station ? ` (${liveAqi.station})` : "";
+      msg = tr(`✅ متصل به ایستگاه زمینی${stName} • شاخص: ${fa(liveAqi.aqi)}`, `✅ پەیوەندی بە وێستگەی زەمینی کرا • ${fa(liveAqi.aqi)}`, `✅ Ground sensor active${stName} • AQI: ${liveAqi.aqi}`);
+    } else if (diag.code === "INVALID_KEY") {
+      msg = tr("❌ توکن WAQI نامعتبر است یا هنوز از طریق ایمیل تایید نشده است.", "❌ تۆکنی WAQI نادروستە.", "❌ Invalid or unverified WAQI token.");
+    } else if (diag.code === "NETWORK_BLOCKED") {
+      msg = tr("⚠️ سرور api.waqi.info روی این اینترنت پاسخ نداد (فیلتر یا تایم‌اوت)؛ فعلاً روی NowCast ماند.", "⚠️ سێرڤەری WAQI وەڵامی نەدایەوە.", "⚠️ api.waqi.info unreachable on current network; using NowCast.");
+    } else if (diag.code === "NO_ACTIVE_STATION") {
+      msg = tr("⚠️ توکن معتبر است اما ایستگاه‌های زمینی اطراف در حال حاضر آفلاین یا بدون داده تازه هستند؛ فعلاً روی NowCast ماند.", "⚠️ وێستگەکان ئۆفلاینن؛ NowCast چالاکە.", "⚠️ Token OK, but nearby ground stations are currently offline; using NowCast.");
+    } else {
+      msg = tr("⚠️ توکن ذخیره شد اما داده ایستگاه زمینی دریافت نشد؛ حالت NowCast فعال است.", "⚠️ تۆکن پاشەکەوت کرا؛ NowCast چالاکە.", "⚠️ Token saved, falling back to NowCast.");
+    }
+    if (stEl) { stEl.style.display = "block"; stEl.textContent = msg; }
+    if (typeof showAppNotice === "function") showAppNotice(msg, 4800);
+  } catch (e) {
+    if (stEl) { stEl.style.display = "block"; stEl.textContent = tr("⚠️ خطا در بررسی توکن WAQI", "⚠️ هەڵە لە پشکنینی WAQI", "⚠️ WAQI token check error"); }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = tr("ذخیره و تست", "پاشەکەوت", "Save & Test"); }
+  }
 }
 
 function applyStyleModalControl(field, value) {
@@ -3339,7 +3431,7 @@ function readFreshAqiCache(cityName) {
   }
 }
 
-async function fetchJsonWithNativeFallback(url, timeoutMs = 6000) {
+async function fetchJsonWithNativeFallback(url, timeoutMs = 8000, allowProxy = false) {
   try {
     const ctrl = new AbortController();
     const tid = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -3356,22 +3448,178 @@ async function fetchJsonWithNativeFallback(url, timeoutMs = 6000) {
       if (txt) return JSON.parse(txt);
     }
   } catch (e) {}
+  if (allowProxy && typeof fetchTextViaProxy === "function") {
+    try {
+      const txt = await fetchTextViaProxy(url, Math.max(timeoutMs, 7500));
+      if (txt) return JSON.parse(txt);
+    } catch (e) {}
+  }
   return null;
 }
 
-async function fetchRealtimeAqi(lat, lon) {
+function parseWaqiTimestampMs(timeObj) {
+  if (!timeObj) return Date.now();
+  if (typeof timeObj === "string") {
+    const t = Date.parse(timeObj);
+    return isFinite(t) ? t : Date.now();
+  }
+  if (timeObj.iso) {
+    const t = Date.parse(timeObj.iso);
+    if (isFinite(t)) return t;
+  }
+  if (timeObj.s) {
+    const tz = (typeof timeObj.tz === "string" && /^[+-]\d{2}:\d{2}$/.test(timeObj.tz)) ? timeObj.tz : "+03:30";
+    const t = Date.parse(String(timeObj.s).replace(" ", "T") + tz);
+    if (isFinite(t)) return t;
+  }
+  if (timeObj.v && isFinite(Number(timeObj.v))) {
+    // WAQI time.v is often local-time encoded; subtract tz offset if present
+    let ms = Number(timeObj.v) * 1000;
+    if (typeof timeObj.tz === "string") {
+      const m = timeObj.tz.match(/^([+-])(\d{2}):(\d{2})$/);
+      if (m) {
+        const sign = m[1] === "-" ? -1 : 1;
+        const offMs = sign * (Number(m[2]) * 60 + Number(m[3])) * 60 * 1000;
+        if (Math.abs(Date.now() - (ms - offMs)) < Math.abs(Date.now() - ms)) ms -= offMs;
+      }
+    }
+    return ms;
+  }
+  return Date.now();
+}
+
+function usAqiToPm25(aqi) {
+  const v = Number(aqi);
+  if (!isFinite(v) || v < 0) return null;
+  const bps = [
+    [0.0, 9.0, 0, 50],
+    [9.1, 35.4, 51, 100],
+    [35.5, 55.4, 101, 150],
+    [55.5, 125.4, 151, 200],
+    [125.5, 225.4, 201, 300],
+    [225.5, 325.4, 301, 500]
+  ];
+  for (const [cl, ch, il, ih] of bps) {
+    if (v <= ih) {
+      return Math.round((((v - il) / (ih - il)) * (ch - cl) + cl) * 10) / 10;
+    }
+  }
+  return 350;
+}
+
+function iqairPollutantName(code) {
+  const map = { p2: "PM2.5", p1: "PM10", o3: "O₃", n2: "NO₂", s2: "SO₂", co: "CO" };
+  return map[String(code || "").toLowerCase()] || "";
+}
+
+async function fetchIqairJson(url, timeoutMs = 9000) {
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+    const res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+    clearTimeout(tid);
+    if (res) {
+      const txt = await res.text();
+      if (txt) {
+        try { return JSON.parse(txt); } catch (e) {}
+      }
+    }
+  } catch (e) {}
+  return await fetchJsonWithNativeFallback(url, timeoutMs, true);
+}
+
+async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
   const latN = Number(lat), lonN = Number(lon);
   const bust = Date.now();
-  const waqiTok = (typeof cfg === "object" && cfg && cfg.waqiToken) ? encodeURIComponent(cfg.waqiToken) : "demo";
+  const cityNameCur = (typeof cfg === "object" && cfg && cfg.city) ? (cfg.city.split(",")[2] || "تهران") : "تهران";
+  const cachedCityAqi = readFreshAqiCache(cityNameCur);
+
+  const hasIqairKey = !!(typeof cfg === "object" && cfg && cfg.iqairKey && String(cfg.iqairKey).trim());
+  const iqairKey = hasIqairKey ? encodeURIComponent(String(cfg.iqairKey).trim()) : "";
+  const iqairUrl = `https://api.airvisual.com/v2/nearest_city?lat=${latN}&lon=${lonN}&key=${iqairKey}`;
+
+  window.__lastIqairDiag = { code: "SKIPPED", detail: "" };
+  window.__lastWaqiDiag = { code: "PENDING", detail: "" };
+
+  // Priority 1: IQAir (AirVisual) — with 15-min rate-limit cache guard for free Community plan (5 req/min)
+  if (hasIqairKey) {
+    if (!forceIqair && cachedCityAqi && cachedCityAqi.source === "iqair" && (Date.now() - Number(cachedCityAqi.updatedAt || 0) < 15 * 60 * 1000)) {
+      window.__lastIqairDiag = { code: "OK", detail: cachedCityAqi.station || "cached" };
+      return cachedCityAqi;
+    }
+    const iqData = await fetchIqairJson(iqairUrl, 9000);
+    if (iqData && iqData.status === "success" && iqData.data && iqData.data.current && iqData.data.current.pollution) {
+      const d = iqData.data;
+      const pol = d.current.pollution;
+      const stAqi = Number(pol.aqius);
+      if (isFinite(stAqi) && stAqi >= 0 && stAqi <= 500) {
+        const coords = Array.isArray(d.location?.coordinates) ? d.location.coordinates : null;
+        const dist = (coords && coords.length >= 2) ? haversineKm(latN, lonN, Number(coords[1]), Number(coords[0])) : 0;
+        const tsMs = pol.ts ? Date.parse(pol.ts) : Date.now();
+        const ageMs = isFinite(tsMs) ? Math.abs(Date.now() - tsMs) : 0;
+        if (dist <= 110 && ageMs <= 12 * 3600 * 1000) {
+          const mainCode = String(pol.mainus || "p2").toLowerCase();
+          const directPm25 = (pol.p2 && isFinite(Number(pol.p2.conc))) ? Number(pol.p2.conc) : null;
+          const derivedPm25 = (directPm25 !== null) ? directPm25 : (mainCode === "p2" ? usAqiToPm25(stAqi) : null);
+          const stationLabel = [d.city, d.state].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join("، ").slice(0, 60);
+          window.__lastIqairDiag = { code: "OK", detail: stationLabel || "IQAir" };
+          return {
+            aqi: Math.round(stAqi),
+            pm25: derivedPm25,
+            pm10: (pol.p1 && isFinite(Number(pol.p1.conc))) ? Number(pol.p1.conc) : null,
+            mainPollutant: iqairPollutantName(mainCode),
+            source: "iqair",
+            station: stationLabel,
+            updatedAt: Date.now()
+          };
+        } else {
+          window.__lastIqairDiag = { code: "STALE_OR_FAR", detail: `dist=${Math.round(dist)}km` };
+        }
+      }
+    } else if (iqData && iqData.status === "fail") {
+      const em = String(iqData.data?.message || "");
+      if (/incorrect_api_key|api_key_expired/i.test(em)) {
+        window.__lastIqairDiag = { code: "INVALID_KEY", detail: em };
+      } else if (/limit_reached/i.test(em)) {
+        window.__lastIqairDiag = { code: "RATE_LIMIT", detail: em };
+        if (cachedCityAqi && cachedCityAqi.source === "iqair" && (Date.now() - Number(cachedCityAqi.updatedAt || 0) < 2 * 3600 * 1000)) {
+          return cachedCityAqi;
+        }
+      } else {
+        window.__lastIqairDiag = { code: "API_FAIL", detail: em };
+      }
+    } else {
+      window.__lastIqairDiag = { code: "NETWORK_BLOCKED", detail: "no_response" };
+    }
+  }
+
+  const hasCustomTok = !!(typeof cfg === "object" && cfg && cfg.waqiToken && String(cfg.waqiToken).trim());
+  const waqiTok = hasCustomTok ? encodeURIComponent(String(cfg.waqiToken).trim()) : "demo";
   const waqiUrl = `https://api.waqi.info/feed/geo:${latN};${lonN}/?token=${waqiTok}`;
+  const boundsUrl = `https://api.waqi.info/v2/map/bounds/?latlng=${(latN - 0.45).toFixed(3)},${(lonN - 0.45).toFixed(3)},${(latN + 0.45).toFixed(3)},${(lonN + 0.45).toFixed(3)}&token=${waqiTok}`;
   const omUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latN}&longitude=${lonN}&current=pm2_5,pm10,us_aqi&hourly=pm2_5,pm10&past_hours=12&forecast_hours=1&timezone=auto&_=${bust}`;
 
-  const [waqiData, omData] = await Promise.all([
-    fetchJsonWithNativeFallback(waqiUrl, 4500),
-    fetchJsonWithNativeFallback(omUrl, 7500)
+  // Priority 2 & 3: Fetch WAQI (nearest + city bounds) and Open-Meteo in parallel!
+  const [waqiData, boundsData, omData] = await Promise.all([
+    fetchJsonWithNativeFallback(waqiUrl, hasCustomTok ? 8500 : 4500, hasCustomTok),
+    hasCustomTok ? fetchJsonWithNativeFallback(boundsUrl, 8500, true) : Promise.resolve(null),
+    fetchJsonWithNativeFallback(omUrl, 7500, false)
   ]);
 
-  // 1. Prefer real ground station sensor (WAQI) ONLY if within 65 km and reading is fresh (< 6 hours)
+  const omPm25 = (omData && omData.current && isFinite(Number(omData.current.pm2_5))) ? Number(omData.current.pm2_5) : null;
+  const omPm10 = (omData && omData.current && isFinite(Number(omData.current.pm10))) ? Number(omData.current.pm10) : null;
+  const MAX_AGE_MS = 12 * 3600 * 1000;
+  const MAX_DIST_KM = 85;
+
+  // Check for explicit WAQI token error first
+  const rawErrStr = String((waqiData && waqiData.status === "error" && waqiData.data) || (boundsData && boundsData.status === "error" && boundsData.data) || "");
+  if (/invalid key|quota|over quota/i.test(rawErrStr)) {
+    window.__lastWaqiDiag = { code: "INVALID_KEY", detail: rawErrStr };
+  } else if (!waqiData && !boundsData) {
+    window.__lastWaqiDiag = { code: "NETWORK_BLOCKED", detail: "no_response" };
+  }
+
+  // 1a. Prefer direct WAQI geo station if active (numeric AQI), within 85 km, and fresh (<= 12h)
   try {
     if (waqiData && waqiData.status === "ok" && waqiData.data) {
       const d = waqiData.data;
@@ -3379,13 +3627,14 @@ async function fetchRealtimeAqi(lat, lon) {
       const geo = Array.isArray(d.city?.geo) ? d.city.geo : null;
       if (isFinite(stAqi) && stAqi >= 0 && stAqi <= 500 && geo && geo.length >= 2) {
         const dist = haversineKm(latN, lonN, Number(geo[0]), Number(geo[1]));
-        const stTsMs = d.time?.iso ? Date.parse(d.time.iso) : (d.time?.v ? Number(d.time.v) * 1000 : Date.now());
+        const stTsMs = parseWaqiTimestampMs(d.time);
         const ageMs = isFinite(stTsMs) ? Math.abs(Date.now() - stTsMs) : 0;
-        if (dist <= 65 && ageMs <= 6 * 3600 * 1000) {
+        if (dist <= MAX_DIST_KM && ageMs <= MAX_AGE_MS) {
+          window.__lastWaqiDiag = { code: "OK", detail: String(d.city?.name || "") };
           return {
             aqi: Math.round(stAqi),
-            pm25: isFinite(Number(d.iaqi?.pm25?.v)) ? Number(d.iaqi.pm25.v) : null,
-            pm10: isFinite(Number(d.iaqi?.pm10?.v)) ? Number(d.iaqi.pm10.v) : null,
+            pm25: omPm25 !== null ? omPm25 : (isFinite(Number(d.iaqi?.pm25?.v)) ? Number(d.iaqi.pm25.v) : null),
+            pm10: omPm10 !== null ? omPm10 : (isFinite(Number(d.iaqi?.pm10?.v)) ? Number(d.iaqi.pm10.v) : null),
             source: "station",
             station: String(d.city?.name || "").slice(0, 60),
             updatedAt: Date.now()
@@ -3394,6 +3643,49 @@ async function fetchRealtimeAqi(lat, lon) {
       }
     }
   } catch (e) {}
+
+  // 1b. Multi-Station Fallback (crucial for Tehran where the single nearest sensor is often offline "-" or stale!)
+  try {
+    if (boundsData && boundsData.status === "ok" && Array.isArray(boundsData.data) && boundsData.data.length) {
+      const activeStations = [];
+      for (const st of boundsData.data) {
+        const stAqi = Number(st.aqi);
+        if (!isFinite(stAqi) || stAqi < 0 || stAqi > 500) continue;
+        const slat = Number(st.lat), slon = Number(st.lon);
+        if (!isFinite(slat) || !isFinite(slon)) continue;
+        const dist = haversineKm(latN, lonN, slat, slon);
+        if (dist > MAX_DIST_KM) continue;
+        const stTsMs = parseWaqiTimestampMs(st.station?.time);
+        const ageMs = isFinite(stTsMs) ? Math.abs(Date.now() - stTsMs) : 0;
+        if (ageMs > MAX_AGE_MS) continue;
+        activeStations.push({ aqi: Math.round(stAqi), dist, name: String(st.station?.name || "").slice(0, 60) });
+      }
+      if (activeStations.length) {
+        activeStations.sort((a, b) => a.dist - b.dist);
+        // Use closest active ground sensor (or median of up to 3 nearby sensors if within 18 km to avoid single-sensor glitches)
+        const near = activeStations.filter(s => s.dist <= 18).slice(0, 3);
+        const chosen = activeStations[0];
+        let finalStAqi = chosen.aqi;
+        if (near.length >= 3) {
+          const sortedVals = near.map(s => s.aqi).sort((a, b) => a - b);
+          finalStAqi = sortedVals[1];
+        }
+        window.__lastWaqiDiag = { code: "OK", detail: chosen.name };
+        return {
+          aqi: finalStAqi,
+          pm25: omPm25,
+          pm10: omPm10,
+          source: "station",
+          station: chosen.name,
+          updatedAt: Date.now()
+        };
+      }
+    }
+  } catch (e) {}
+
+  if (window.__lastWaqiDiag.code === "PENDING") {
+    window.__lastWaqiDiag = { code: "NO_ACTIVE_STATION", detail: "offline_or_stale" };
+  }
 
   // 2. Real-time EPA 2024 NowCast from live Open-Meteo PM2.5 & PM10 readings
   try {
@@ -3450,15 +3742,21 @@ function renderAqi(aqiInput){
   else if(val>100&&val<=150)ico="😷";
   else if(val>150)ico="🚨";
   const srcTag = isObj
-    ? (aqiInput.source === "station"
-      ? tr("ایستگاه زمینی", "وێستگەی زەمینی", "Ground Sensor")
-      : tr("سنجش لحظه‌ای (NowCast)", "پێوانەی ڕاستەوخۆ", "Live NowCast"))
+    ? (aqiInput.source === "iqair"
+      ? "IQAir"
+      : (aqiInput.source === "station"
+        ? tr("ایستگاه زمینی", "وێستگەی زەمینی", "Ground Sensor")
+        : tr("سنجش لحظه‌ای (NowCast)", "پێوانەی ڕاستەوخۆ", "Live NowCast")))
     : "";
   const subParts = [];
   if (isObj && aqiInput.pm25 !== null && aqiInput.pm25 !== undefined && isFinite(Number(aqiInput.pm25))) {
-    const pmNumStr = fa(Math.round(Number(aqiInput.pm25)));
+    const pmRaw = Number(aqiInput.pm25);
+    const pmNumStr = fa(pmRaw < 35 ? (Math.round(pmRaw * 10) / 10) : Math.round(pmRaw));
     const pmLblStr = (cfg.lang === "en") ? "PM2.5" : `PM${fa("2.5")}`;
     subParts.push(`<span dir="ltr" style="unicode-bidi:isolate;font-variant-numeric:lining-nums tabular-nums">${pmLblStr}: ${pmNumStr}</span>`);
+  } else if (isObj && aqiInput.mainPollutant) {
+    const mpLbl = (cfg.lang === "en") ? aqiInput.mainPollutant : fa(aqiInput.mainPollutant);
+    subParts.push(`${tr("آلاینده اصلی:", "پیسکەری سەرەکی:", "Main:")} <span dir="ltr" style="unicode-bidi:isolate">${mpLbl}</span>`);
   }
   if (srcTag) {
     subParts.push(esc(srcTag));
@@ -3753,7 +4051,7 @@ function fetchUrlNativePromise(targetUrl, timeoutMs = 5000) {
     }, timeoutMs);
     window.__nativeFetchCbs[reqId] = (txt) => {
       clearTimeout(tid);
-      resolve(txt && txt.length > 120 ? txt : null);
+      resolve(txt && String(txt).trim().length > 0 ? String(txt) : null);
     };
     try {
       window.AndroidBridge.fetchUrlNativeAsync(reqId, targetUrl);
@@ -3767,8 +4065,8 @@ function fetchUrlNativePromise(targetUrl, timeoutMs = 5000) {
 
 async function fetchTextViaProxy(targetUrl, timeoutMs = 6500) {
   if (window.AndroidBridge && typeof window.AndroidBridge.fetchUrlNativeAsync === "function") {
-    const nativeTxt = await fetchUrlNativePromise(targetUrl, Math.min(timeoutMs, 5000));
-    if (nativeTxt) return nativeTxt;
+    const nativeTxt = await fetchUrlNativePromise(targetUrl, Math.min(timeoutMs, 8500));
+    if (nativeTxt && nativeTxt.length > 120) return nativeTxt;
   }
   const attempts = [
     { url: targetUrl, unwrapJson: false },
@@ -4503,15 +4801,23 @@ function loadAiNotesCfg() {
     return JSON.parse(localStorage.getItem("smartcal_ai_notes_cfg_v1") || "{}") || {};
   } catch (e) { return {}; }
 }
-function saveAiNotesCfg() {
+function saveAiNotesCfg(notify = false) {
   const ep = (document.getElementById("aiNoteEndpointInp")?.value || "").trim();
   const key = (document.getElementById("aiNoteKeyInp")?.value || "").trim();
-  try { localStorage.setItem("smartcal_ai_notes_cfg_v1", JSON.stringify({ endpoint: ep, apiKey: key })); } catch (e) {}
+  try {
+    localStorage.setItem("smartcal_ai_notes_cfg_v1", JSON.stringify({ endpoint: ep, apiKey: key }));
+    localStorage.removeItem("smartcal_ai_models_cache_v1");
+  } catch (e) {}
   const st = document.getElementById("aiNotesStatusText");
   if (st) {
     st.textContent = (ep || key)
-      ? tr("✅ دستیار هوشمند AI فعال است و آماده تحلیل جملات پیچیده.", "✅ یاریدەدەری AI چالاکە.", "✅ AI Note Assistant is active and ready.")
+      ? tr("✅ تنظیمات دستیار هوشمند AI ذخیره شد. برای اطمینان دکمه «🧪 تست اتصال» را بزنید.", "✅ ڕێکخستنی AI پاشەکەوت کرا.", "✅ AI settings saved. Tap Test Connection to verify.")
       : tr("برای تحلیل جملات پیچیده، کلید Gemini API یا لینک Cloudflare Worker خود را وارد کنید (فقط روی گوشی شما ذخیره می‌شود):", "کلیلی Gemini API یان لینکی Cloudflare Worker بنووسە:", "Enter your Gemini API Key or Cloudflare Worker URL (stored locally on your device):");
+  }
+  if (notify && typeof showAppNotice === "function") {
+    showAppNotice((ep || key)
+      ? tr("✅ کلید/لینک دستیار AI ذخیره شد.", "✅ ڕێکخستنی AI پاشەکەوت کرا.", "✅ AI configuration saved.")
+      : tr("تنظیمات دستیار AI پاک شد.", "ڕێکخستنی AI سڕایەوە.", "AI configuration cleared."), 2600);
   }
 }
 function syncAiNotesCfgUI() {
@@ -4522,7 +4828,184 @@ function syncAiNotesCfgUI() {
   if (kEl) kEl.value = c.apiKey || "";
   const st = document.getElementById("aiNotesStatusText");
   if (st && (c.endpoint || c.apiKey)) {
-    st.textContent = tr("✅ دستیار هوشمند AI فعال است و آماده تحلیل جملات پیچیده.", "✅ یاریدەدەری AI چالاکە.", "✅ AI Note Assistant is active and ready.");
+    st.textContent = tr("✅ دستیار هوشمند AI تنظیم شده است. (برای بررسی اتصال روی «🧪 تست اتصال» بزنید)", "✅ یاریدەدەری AI چالاکە.", "✅ AI Note Assistant is configured (tap Test Connection to verify).");
+  }
+}
+
+async function fetchWithTimeoutAi(url, opts = {}, timeoutMs = 14000) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } finally {
+    clearTimeout(tid);
+  }
+}
+
+async function discoverGeminiModelsClient(apiKey) {
+  const fallback = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"];
+  try {
+    const cached = JSON.parse(localStorage.getItem("smartcal_ai_models_cache_v1") || "null");
+    if (cached && Array.isArray(cached.models) && cached.models.length && (Date.now() - Number(cached.ts || 0) < 6 * 3600 * 1000)) {
+      return cached.models;
+    }
+  } catch (e) {}
+
+  try {
+    const r = await fetchWithTimeoutAi("https://generativelanguage.googleapis.com/v1beta/models", {
+      method: "GET",
+      headers: { "x-goog-api-key": apiKey }
+    }, 9000);
+    if (!r.ok) {
+      let errTxt = "";
+      try { errTxt = (await r.json())?.error?.message || ""; } catch (ex) {}
+      if (/location is not supported|country|region/i.test(errTxt)) throw new Error("GEO_BLOCK");
+      if ((r.status === 400 || r.status === 401 || r.status === 403) && /api key|invalid|permission/i.test(errTxt)) throw new Error("BAD_KEY");
+      return fallback;
+    }
+    const data = await r.json();
+    const excluded = ["image", "audio", "tts", "embedding", "vision", "aqa", "learnlm"];
+    const candidates = [];
+    for (const m of (data.models || [])) {
+      const name = String(m.name || "").replace(/^models\//, "");
+      const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+      const low = name.toLowerCase();
+      if (methods.includes("generateContent") && low.includes("gemini") && !excluded.some(x => low.includes(x))) {
+        candidates.push(name);
+      }
+    }
+    if (candidates.length) {
+      const lite = candidates.filter(c => c.toLowerCase().includes("flash-lite"));
+      const flash = candidates.filter(c => c.toLowerCase().includes("flash") && !lite.includes(c));
+      const rest = candidates.filter(c => !lite.includes(c) && !flash.includes(c));
+      const ordered = [...lite, ...flash, ...rest].slice(0, 6);
+      try { localStorage.setItem("smartcal_ai_models_cache_v1", JSON.stringify({ ts: Date.now(), models: ordered })); } catch (e) {}
+      return ordered;
+    }
+  } catch (e) {
+    const em = String(e && e.message || "");
+    if (em === "GEO_BLOCK" || em === "BAD_KEY") throw e;
+    if (e && (e.name === "AbortError" || /failed to fetch|networkerror|load failed/i.test(em))) {
+      throw new Error("NETWORK_ERR");
+    }
+  }
+  return fallback;
+}
+
+function classifyAiErrorFa(e) {
+  const em = String((e && e.message) || e || "");
+  if (em === "GEO_BLOCK" || /location is not supported|user location|region/i.test(em)) {
+    return tr(
+      "دسترسی مستقیم به Gemini از IP ایران مسدود است (VPN با سرور غیرتحریمی یا لینک Cloudflare Worker لازم است)",
+      "دەستگەیشتن بە Gemini لەم ناوچەیەدا سنووردارە (VPN پێویستە)",
+      "Gemini API is geo-restricted in your region (enable VPN or use a Cloudflare Worker)"
+    );
+  }
+  if (em === "BAD_KEY" || /api key not valid|api_key_invalid/i.test(em)) {
+    return tr(
+      "کلید Gemini API واردشده نامعتبر است (کلید را بدون فاصله اضافی بررسی کنید)",
+      "کلیلی Gemini API نادروستە",
+      "Invalid Gemini API key"
+    );
+  }
+  if (em === "QUOTA_EXCEEDED" || /429|quota|resource_exhausted/i.test(em)) {
+    return tr(
+      "سهمیه رایگان API در این دقیقه/روز پر شده است (کمی بعد دوباره تلاش کنید)",
+      "پشکی خۆڕایی API پڕ بووە",
+      "Gemini API free quota exceeded (try again shortly)"
+    );
+  }
+  if (em === "NETWORK_ERR" || (e && e.name === "AbortError") || /failed to fetch|networkerror|load failed|timeout/i.test(em)) {
+    return tr(
+      "پاسخی از سرور گوگل دریافت نشد (در ایران برای اتصال مستقیم به Gemini باید VPN روشن باشد یا از Cloudflare Worker استفاده کنید)",
+      "پەیوەندی بە سێرڤەری گووگڵ نەکرا (تکایە VPN چالاک بکە)",
+      "Could not reach Gemini server (check internet/VPN or Cloudflare Worker)"
+    );
+  }
+  if (em.startsWith("Worker HTTP")) {
+    return tr(`خطای سرور Worker (${em})`, `هەڵەی Worker (${em})`, `Cloudflare Worker error (${em})`);
+  }
+  return tr(`خطای اتصال به هوش مصنوعی (${em.slice(0, 65) || "نامشخص"})`, `هەڵەی AI (${em.slice(0, 50)})`, `AI error (${em.slice(0, 65) || "unknown"})`);
+}
+
+async function callConfiguredAiPrompt(aiCfg, promptText, rawUserText) {
+  if (aiCfg.endpoint) {
+    const r = await fetchWithTimeoutAi(aiCfg.endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: promptText, text: rawUserText, apiKey: aiCfg.apiKey || "" })
+    }, 15000);
+    if (!r.ok) {
+      let errBody = "";
+      try { errBody = (await r.text()).slice(0, 70); } catch (ex) {}
+      throw new Error(`Worker HTTP ${r.status}${errBody ? ": " + errBody : ""}`);
+    }
+    const data = await r.json();
+    const text = data.result || data.text || data?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(data);
+    return { text, model: "Cloudflare Worker" };
+  }
+
+  const models = await discoverGeminiModelsClient(aiCfg.apiKey);
+  let lastErrMsg = "";
+  let sawQuota = false;
+  for (const mdl of models) {
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`;
+    let r;
+    try {
+      r = await fetchWithTimeoutAi(apiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": aiCfg.apiKey
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText + "\n\nUser input: " + rawUserText }] }],
+          generationConfig: { temperature: 0.1, responseMimeType: "application/json" }
+        })
+      }, 14000);
+    } catch (netErr) {
+      throw new Error("NETWORK_ERR");
+    }
+
+    if (r.ok) {
+      const data = await r.json();
+      const respText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      if (respText) return { text: respText, model: mdl };
+    } else {
+      let errTxt = "";
+      try { errTxt = (await r.json())?.error?.message || ""; } catch (ex) {}
+      lastErrMsg = `HTTP ${r.status}` + (errTxt ? ` (${errTxt.slice(0, 80)})` : "");
+      if (/location is not supported|user location|region/i.test(errTxt)) throw new Error("GEO_BLOCK");
+      if ((r.status === 400 || r.status === 401 || r.status === 403) && /api key not valid|api_key_invalid/i.test(errTxt)) throw new Error("BAD_KEY");
+      if (r.status === 429 || /quota|resource_exhausted/i.test(errTxt)) sawQuota = true;
+    }
+  }
+  if (sawQuota) throw new Error("QUOTA_EXCEEDED");
+  throw new Error(lastErrMsg || "Gemini failed");
+}
+
+async function testAiNotesConnection() {
+  saveAiNotesCfg(false);
+  const aiCfg = loadAiNotesCfg();
+  const btn = document.getElementById("btnTestAiCfg");
+  const st = document.getElementById("aiNotesStatusText");
+  if (!aiCfg.endpoint && !aiCfg.apiKey) {
+    if (st) st.textContent = tr("⚠️ ابتدا کلید Gemini API یا لینک Worker را وارد کنید.", "⚠️ سەرەتا کلیلی AI بنووسە.", "⚠️ Enter a Gemini API key or Worker URL first.");
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ در حال تست..."; }
+  if (st) st.textContent = tr("🔄 در حال بررسی اتصال به سرور Gemini و شناسایی مدل فعال...", "🔄 پشکنینی پەیوەندی AI...", "🔄 Testing Gemini connection...");
+  try {
+    const res = await callConfiguredAiPrompt(aiCfg, 'Return ONLY valid JSON: {"ok":true}', "ping");
+    const msg = tr(`✅ اتصال برقرار شد! مدل فعال: ${res.model}`, `✅ پەیوەندی سەرکەوتوو بوو (${res.model})`, `✅ Connected! Active model: ${res.model}`);
+    if (st) st.textContent = msg;
+    if (typeof showAppNotice === "function") showAppNotice(msg, 3500);
+  } catch (e) {
+    const reason = classifyAiErrorFa(e);
+    if (st) st.textContent = `❌ ${reason}`;
+    if (typeof showAppNotice === "function") showAppNotice(`❌ ${reason}`, 5000);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = tr("🧪 تست اتصال AI", "🧪 تاقیکردنەوەی AI", "🧪 Test AI"); }
   }
 }
 
@@ -4552,49 +5035,8 @@ Rules:
 - Handle relative dates (e.g. دو هفته دیگه، ۳ روز دیگر، از فردا تا پنجشنبه، شنبه آینده) accurately in Jalali calendar.
 - Return ONLY raw valid JSON array, no markdown fences.`;
 
-    let respText = "";
-    if (aiCfg.endpoint) {
-      const r = await fetch(aiCfg.endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: sysPrompt, text: rawVal })
-      });
-      if (!r.ok) throw new Error("Worker HTTP " + r.status);
-      const data = await r.json();
-      respText = data.result || data.text || data?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(data);
-    } else {
-      const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
-      let lastErrMsg = "";
-      for (const mdl of models) {
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(aiCfg.apiKey)}`;
-        const r = await fetch(apiUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: sysPrompt + "\n\nUser input: " + rawVal }] }],
-            generationConfig: { temperature: 0.1, responseMimeType: "application/json" }
-          })
-        });
-        if (r.ok) {
-          const data = await r.json();
-          respText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          if (respText) break;
-        } else {
-          let errTxt = "";
-          try { errTxt = (await r.json())?.error?.message || ""; } catch (ex) {}
-          lastErrMsg = `HTTP ${r.status}` + (errTxt ? ` (${errTxt.slice(0, 70)})` : "");
-          if (/location is not supported/i.test(errTxt)) {
-            throw new Error("GEO_BLOCK");
-          }
-          if (r.status === 400 && /API key not valid/i.test(errTxt)) {
-            throw new Error("BAD_KEY");
-          }
-        }
-      }
-      if (!respText) throw new Error(lastErrMsg || "Gemini failed");
-    }
-
-    const cleaned = String(respText || "").replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    const aiRes = await callConfiguredAiPrompt(aiCfg, sysPrompt, rawVal);
+    const cleaned = String(aiRes.text || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
     let items = JSON.parse(cleaned);
     if (!Array.isArray(items)) items = [items];
     let addedCount = 0;
@@ -4626,11 +5068,8 @@ Rules:
       await addHubQuickNote();
     }
   } catch (e) {
-    const em = String(e && e.message || "");
-    let reasonFa = "اتصال به هوش مصنوعی برقرار نشد";
-    if (em === "GEO_BLOCK") reasonFa = "دسترسی مستقیم به Gemini از IP ایران محدود است (VPN یا Cloudflare Worker لازم است)";
-    else if (em === "BAD_KEY") reasonFa = "کلید Gemini API واردشده نامعتبر است";
-    showAppNotice(tr(`⚠️ ${reasonFa}؛ یادداشت با موتور هوشمند آفلاین ثبت شد.`, "⚠️ پەیوەندی بە AI نەکرا؛ بە شێوەی ئۆفلاین تۆمار کرا.", `⚠️ AI error (${em || "network"}); saved using offline smart parser.`));
+    const reasonFa = classifyAiErrorFa(e);
+    showAppNotice(tr(`⚠️ ${reasonFa}؛ یادداشت با موتور هوشمند آفلاین ثبت شد.`, `⚠️ ${reasonFa}`, `⚠️ ${reasonFa}; saved offline.`), 5200);
     await addHubQuickNote();
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = "✨ AI"; }
@@ -5927,11 +6366,14 @@ function resetDefaultSettings() {
     );
     if (!confirm(msg)) return;
   }
+  const preservedWaqiTok = (cfg && cfg.waqiToken) ? cfg.waqiToken : "";
+  const preservedIqairKey = (cfg && cfg.iqairKey) ? cfg.iqairKey : "";
   cfg = {
     theme: "auto",
     color: 0,
     ui: "ios26",
     city: "35.6892,51.3890,تهران",
+    province: "تهران",
     showW: true,
     showG: true,
     calType: "jalali",
@@ -5939,10 +6381,19 @@ function resetDefaultSettings() {
     font: "vazirmatn",
     fontScale: 100,
     systemSync: false,
+    autoAtm: false,
+    autoFestive: true,
+    showPrayer: true,
+    haptic: true,
+    countryCode: "IR",
+    showCountryHol: true,
+    showWorldDays: true,
     firstDay: 0,
     weekends: [6],
     autoLoc: false,
-    autoSyncCalLang: true
+    autoSyncCalLang: true,
+    waqiToken: preservedWaqiTok,
+    iqairKey: preservedIqairKey
   };
   localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
   jumpToToday();
@@ -7144,8 +7595,12 @@ initPwaInstallAndSw();
   });
 
   let knownStamp = localStorage.getItem("smartcal_remote_stamp") || "";
+  let lastRuCheckMs = 0;
   const checkRemoteUpdate = async () => {
+    if (document.hidden || window.__SMARTCAL_PLATFORM__ === "chrome" || window.__SMARTCAL_PLATFORM__ === "windows") return;
     if ((typeof isAndroidAppEnv === "function" && isAndroidAppEnv()) || location.hostname === "appassets.androidplatform.net" || (location.protocol !== "https:" && location.protocol !== "http:")) return;
+    if (Date.now() - lastRuCheckMs < 60000) return;
+    lastRuCheckMs = Date.now();
     try {
       const vResp = await fetch("./version.json?_v=" + Date.now(), { cache: "no-store" }).catch(() => null);
       let stamp = "";
@@ -7248,8 +7703,8 @@ function syncTodayReference(forceRenderAndIcon = false) {
 }
 
 setInterval(() => {
-  syncTodayReference(false);
-}, 15000);
+  if (!document.hidden) syncTodayReference(false);
+}, 60000);
 
 (function scheduleExactMidnightSync(){
   const nNow = new Date();
@@ -7316,15 +7771,17 @@ setTimeout(() => {
   try { detectUserLocation(false); } catch(e) {}
   try { if (typeof detectAndSyncUserCountry === "function") detectAndSyncUserCountry(false); } catch(e) {}
 }, 1650);
-setInterval(fetchWeather,1800000);
 setInterval(() => {
-  if (typeof updatePersistentStatusDate === "function") {
+  if (!document.hidden) fetchWeather(false);
+}, 1800000);
+setInterval(() => {
+  if (!document.hidden && typeof updatePersistentStatusDate === "function") {
     updatePersistentStatusDate(true);
   }
 }, 600000);
 
 setInterval(() => {
-  if (typeof activeTabId !== "undefined" && activeTabId === "mkt") {
+  if (!document.hidden && typeof activeTabId !== "undefined" && activeTabId === "mkt") {
     fetchMarket(false);
   }
 }, 300000);
@@ -8795,6 +9252,7 @@ function showAppNotice(msg, durationMs) {
   window.__cleanNoticeTimer = setTimeout(() => { t.classList.remove("show"); }, autoMs);
 }
 function showCleanLangNotice(msg) { showAppNotice(msg, 4500); }
+window.showToast = function(msg, durationMs = 3400) { showAppNotice(msg, durationMs); };
 
 function showAppUpdateBanner(info) {
   const el = document.getElementById("appUpdateBanner");

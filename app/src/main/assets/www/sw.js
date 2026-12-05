@@ -1,9 +1,14 @@
-const CACHE_NAME = "smartcal-pwa-v80.0-r8";
-const ASSETS = ["./", "./index.html", "./css/app.css", "./js/app.js", "./js/prosuite.js", "./manifest.json", "./version.json", "./holidays.json", "./daily_fal.json", "./icon-192.png", "./icon-512.png"];
+const CACHE_NAME = "smartcal-pwa-v80.0-r13";
+const ASSETS = ["./", "./index.html", "./css/app.css", "./js/app.js", "./js/prosuite.js", "./manifest.json", "./version.json", "./icon-192.png", "./icon-512.png"];
+const OPTIONAL_ASSETS = ["./holidays.json", "./daily_fal.json"];
 
 self.addEventListener("install", e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS).catch(() => {})));
+  e.waitUntil(
+    caches.open(CACHE_NAME).then(c =>
+      Promise.allSettled([...ASSETS, ...OPTIONAL_ASSETS].map(u => c.add(u).catch(() => {})))
+    )
+  );
 });
 
 self.addEventListener("activate", e => {
@@ -28,8 +33,8 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin === location.origin) {
-    const isHtmlOrSw = url.pathname.endsWith("/") || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/css/app.css") || url.pathname.endsWith("/js/app.js") || url.pathname.endsWith("/js/prosuite.js") || url.pathname.endsWith("/sw.js") || url.pathname.endsWith("/manifest.json") || url.pathname.endsWith("/version.json") || url.pathname.endsWith("/holidays.json") || url.pathname.endsWith("/daily_fal.json");
-    if (isHtmlOrSw) {
+    const isCoreOrJson = url.pathname.endsWith("/") || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/css/app.css") || url.pathname.endsWith("/js/app.js") || url.pathname.endsWith("/js/prosuite.js") || url.pathname.endsWith("/sw.js") || url.pathname.endsWith("/manifest.json") || url.pathname.endsWith("/version.json") || url.pathname.endsWith("/holidays.json") || url.pathname.endsWith("/daily_fal.json");
+    if (isCoreOrJson) {
       e.respondWith(
         fetch(new Request(e.request.url + (e.request.url.includes("?") ? "&" : "?") + "_t=" + Date.now(), { cache: "no-store" }))
           .then(res => {
@@ -39,7 +44,7 @@ self.addEventListener("fetch", e => {
             }
             return res;
           })
-          .catch(() => caches.match(e.request))
+          .catch(() => caches.match(e.request, { ignoreSearch: true }))
       );
     } else {
       e.respondWith(
@@ -49,7 +54,7 @@ self.addEventListener("fetch", e => {
             caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
           }
           return res;
-        }).catch(() => caches.match(e.request))
+        }).catch(() => caches.match(e.request, { ignoreSearch: true }))
       );
     }
   }

@@ -1113,10 +1113,10 @@ class MainActivity : AppCompatActivity() {
                 var conn: HttpURLConnection? = null
                 val result = try {
                     conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 4500
-                        readTimeout = 4500
+                        connectTimeout = 9000
+                        readTimeout = 9000
                         requestMethod = "GET"
-                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) SmartCal/75.0")
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 17) SmartCal/80.0")
                     }
                     if (conn.responseCode in 200..299) {
                         conn.inputStream.bufferedReader().use { it.readText() }

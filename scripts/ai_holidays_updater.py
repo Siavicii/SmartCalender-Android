@@ -7,6 +7,7 @@ SmartCal AI Calendar & Emergency Holiday Updater (v70+)
    closures via Gemini API (auto-discovering available models via ListModels).
 """
 import datetime
+import email.utils
 import json
 import os
 import re
@@ -18,9 +19,10 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 RSS_FEEDS = [
-    # Targeted Persian Google News feeds (capture breaking Tehran & nationwide closures within minutes)
-    ("گوگل‌نیوز تهران", "https://news.google.com/rss/search?q=" + urllib.parse.quote("تعطیلی تهران فردا OR غیرحضوری تهران") + "&hl=fa&gl=IR&ceid=IR:fa"),
-    ("گوگل‌نیوز تعطیلات", "https://news.google.com/rss/search?q=" + urllib.parse.quote("تعطیلی مدارس ادارات فردا") + "&hl=fa&gl=IR&ceid=IR:fa"),
+    # Fresh last-24h Persian Google News feeds (capture breaking Tehran & nationwide closures within minutes)
+    ("گوگل‌نیوز تهران", "https://news.google.com/rss/search?q=" + urllib.parse.quote("مدارس تهران غیرحضوری OR مجازی OR تعطیل when:1d") + "&hl=fa&gl=IR&ceid=IR:fa"),
+    ("گوگل‌نیوز ادارات تهران", "https://news.google.com/rss/search?q=" + urllib.parse.quote("تعطیلی تهران فردا OR دورکاری تهران when:1d") + "&hl=fa&gl=IR&ceid=IR:fa"),
+    ("گوگل‌نیوز استان‌ها", "https://news.google.com/rss/search?q=" + urllib.parse.quote("تعطیلی مدارس فردا OR غیرحضوری شدن مدارس when:1d") + "&hl=fa&gl=IR&ceid=IR:fa"),
     # Dedicated Social / Domestic feeds (where closure notices are published without sports/politics clutter)
     ("ایسنا اجتماعی", "https://www.isna.ir/rss/tp/9"),
     ("مهر اجتماعی", "https://www.mehrnews.com/rss/tp/6"),
@@ -32,20 +34,29 @@ RSS_FEEDS = [
     ("خبرگزاری مهر", "https://www.mehrnews.com/rss"),
     ("خبرآنلاین", "https://www.khabaronline.ir/rss"),
     ("تابناک", "https://www.tabnak.ir/fa/rss/allnews"),
+    ("فرارو", "https://fararu.com/fa/rss/allnews"),
     ("باشگاه خبرنگاران", "https://www.yjc.ir/fa/rss/allnews"),
 ]
 
 STRONG_CLOSURE_KW = [
     "تعطیل شد", "تعطیل شدند", "تعطیل است", "تعطیل اعلام شد", "تعطیل گردید",
     "تعطیلی مدارس", "تعطیلی ادارات", "تعطیلی دانشگاه", "تعطیلی استان", "تعطیلی تهران",
-    "غیرحضوری شد", "غیرحضوری شدند", "غیرحضوری است", "آموزش غیرحضوری",
+    "غیرحضوری شد", "غیرحضوری شدند", "غیرحضوری است", "غیرحضوری برگزار", "غیرحضوری خواهد",
+    "آموزش غیرحضوری", "غیرحضوری شدن",
+    "مجازی شد", "مجازی شدند", "مجازی است", "مجازی برگزار", "آموزش مجازی",
+    "در بستر شاد", "شبکه شاد", "سامانه شاد",
     "دورکاری", "کمیته اضطرار", "کارگروه اضطرار", "مدارس و ادارات", "ادارات و مدارس",
 ]
 
 WEAK_CONTEXT_KW = [
-    "تعطیل", "تعطیلی", "غیرحضوری", "آلودگی هوا",
-    "برودت هوا", "مدیریت مصرف", "بارش برف", "آنفلوآنزا",
+    "تعطیل", "تعطیلی", "غیرحضوری", "مجازی", "آلودگی هوا",
+    "برودت هوا", "مدیریت مصرف", "بارش برف", "آنفلوآنزا", "پیش دبستانی", "مهدکودک",
 ]
+
+CLOSURE_GATE_KW = (
+    "تعطیل", "غیرحضوری", "مجازی", "دورکاری",
+    "کمیته اضطرار", "کارگروه اضطرار", "شبکه شاد", "بستر شاد",
+)
 
 PRIORITY_REGION_KW = ["تهران", "پایتخت", "سراسری", "کل کشور", "البرز", "کرج"]
 
@@ -351,12 +362,36 @@ def sync_time_ir_calendar(api_key, models, data, current_jy, today_j):
     return changed
 
 def norm_fa_text(s):
-    return re.sub(r"\s+", " ", str(s or "").replace("ي", "ی").replace("ك", "ک")).strip()
+    txt = str(s or "").replace("ي", "ی").replace("ك", "ک").replace("\u200f", "").replace("\u200e", "")
+    return re.sub(r"\s+", " ", txt).strip()
+
+def norm_fa_match(s):
+    """Canonical matching form: unifies ZWNJ/spaces around غیرحضوری, آنفلوآنزا, پیش‌دبستانی, etc."""
+    txt = norm_fa_text(s).replace("\u200c", " ")
+    txt = re.sub(r"\s+", " ", txt)
+    txt = re.sub(r"غیر\s+حضوری", "غیرحضوری", txt)
+    txt = re.sub(r"آنفلوانزا|انفلوانزا|انفلوآنزا", "آنفلوآنزا", txt)
+    txt = re.sub(r"پیش\s+دبستانی", "پیش دبستانی", txt)
+    txt = re.sub(r"مهد\s+کودک", "مهدکودک", txt)
+    txt = re.sub(r"پس\s+فردا", "پس‌فردا", txt)
+    return txt.strip()
+
+def parse_rss_pub_age_hours(pub_str):
+    if not pub_str:
+        return None
+    try:
+        dt = email.utils.parsedate_to_datetime(pub_str.strip())
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=datetime.timezone.utc)
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
+        return (now_utc - dt.astimezone(datetime.timezone.utc)).total_seconds() / 3600.0
+    except Exception:
+        return None
 
 def fetch_relevant_news(extra_day_words=None):
     scored = []
     seen_titles = set()
-    day_words = list(extra_day_words or []) + ["فردا", "امروز", "پس‌فردا"]
+    day_words = [norm_fa_match(w) for w in (list(extra_day_words or []) + ["فردا", "امروز", "پس‌فردا"])]
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
         "Accept": "application/rss+xml, application/xml, text/xml, */*",
@@ -368,47 +403,58 @@ def fetch_relevant_news(extra_day_words=None):
             with urllib.request.urlopen(req, timeout=12) as resp:
                 xml_bytes = resp.read()
             root = ET.fromstring(xml_bytes)
-            for item in root.findall(".//item")[:75]:
+            for item in root.findall(".//item")[:85]:
+                age_h = parse_rss_pub_age_hours(item.findtext("pubDate") or "")
+                # Ignore stale news older than 36 hours (prevents old Google News results from polluting today)
+                if age_h is not None and (age_h > 36.0 or age_h < -6.0):
+                    continue
+
                 raw_title = norm_fa_text(item.findtext("title") or "")
                 raw_desc = norm_fa_text(re.sub(r"<[^>]+>", " ", (item.findtext("description") or "")))
                 if not raw_title or len(raw_title) < 8:
                     continue
-                sig = raw_title[:48]
+
+                m_title = norm_fa_match(raw_title)
+                m_desc = norm_fa_match(raw_desc)
+                sig = m_title[:48]
                 if sig in seen_titles:
                     continue
 
                 score = 0
-                if any(kw in raw_title for kw in STRONG_CLOSURE_KW):
+                if any(kw in m_title for kw in STRONG_CLOSURE_KW):
                     score += 7
-                if any(kw in raw_desc for kw in STRONG_CLOSURE_KW):
+                if any(kw in m_desc for kw in STRONG_CLOSURE_KW):
                     score += 3
-                if any(kw in raw_title for kw in WEAK_CONTEXT_KW):
+                if any(kw in m_title for kw in WEAK_CONTEXT_KW):
                     score += 2
-                elif any(kw in raw_desc for kw in WEAK_CONTEXT_KW):
+                elif any(kw in m_desc for kw in WEAK_CONTEXT_KW):
                     score += 1
 
                 if score < 2:
                     continue
-                # Must actually relate to closure/remote/holiday, not generic budget/traffic news
-                full_text = f"{raw_title} — {raw_desc[:220]}"
-                if not any(kw in full_text for kw in ("تعطیل", "غیرحضوری", "دورکاری", "کمیته اضطرار", "کارگروه اضطرار")):
+
+                m_full = f"{m_title} — {m_desc[:260]}"
+                if not any(kw in m_full for kw in CLOSURE_GATE_KW):
                     continue
 
-                if any(rk in full_text for rk in PRIORITY_REGION_KW):
-                    score += 3
-                if any(dw in raw_title for dw in day_words):
+                if any(rk in m_full for rk in PRIORITY_REGION_KW):
+                    score += 4
+                if any(dw in m_title for dw in day_words):
                     score += 1
+                if age_h is not None and age_h <= 8.0:
+                    score += 2  # Strongly boost breaking announcements from the last 8 hours
 
+                age_tag = f" ({int(round(age_h))}h ago)" if age_h is not None and age_h >= 0 else ""
                 seen_titles.add(sig)
-                scored.append((score, f"[{source_name}] {full_text}"))
+                scored.append((score, -(age_h if age_h is not None else 12.0), f"[{source_name}{age_tag}] {raw_title} — {raw_desc[:240]}"))
                 per_feed += 1
-                if per_feed >= 14:
+                if per_feed >= 15:
                     break
         except Exception as e:
             print(f"Warning: failed to fetch {source_name}: {e}")
 
-    scored.sort(key=lambda x: x[0], reverse=True)
-    return [line for _, line in scored[:55]]
+    scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    return [line for _, _, line in scored[:65]]
 
 def main():
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -469,27 +515,30 @@ def main():
 {chr(10).join(news)}
 
 وظیفه تو:
-تمام اطلاعیه‌های **قطعی و رسمی تعطیلی یا غیرحضوری شدن اضطراری** (ادارات، بانک‌ها، مدارس، دانشگاه‌ها یا کل کشور) را که برای امروز یا روزهای آینده صادر شده‌اند با دقت کامل استخراج کن؛ به‌خصوص اطلاعیه‌های **استان و شهر تهران** و سایر استان‌ها را از قلم نینداز.
-- شایعات، پیشنهادها، «احتمال تعطیلی» یا اخبار تکذیب‌شده را کاملاً نادیده بگیر.
-- اگر هیچ تعطیلی قطعی و رسمی در خبرها نیست، آرایه خالی `[]` برگردان.
+تمام اطلاعیه‌های **قطعی و رسمی تعطیلی، مجازی شدن یا غیرحضوری شدن اضطراری** (ادارات، بانک‌ها، مدارس، مدارس ابتدایی/مهدکودک‌ها، دانشگاه‌ها یا کل کشور) را که برای امروز یا روزهای آینده صادر شده‌اند با دقت کامل استخراج کن؛ به‌خصوص اطلاعیه‌های **استان و شهر تهران** و سایر استان‌ها را به هیچ وجه از قلم نینداز.
+- اگر درباره شهری اصلاحیه آمده (مثلاً تعطیلی همه مقاطع لغو شد ولی **مدارس ابتدایی و پیش‌دبستانی غیرحضوری/مجازی یا تعطیل شد**)، حتماً همان مصوبه نهایی و قطعی (غیرحضوری شدن مدارس ابتدایی) را ثبت کن و آن شهر را حذف نکن!
+- اگر دو خبر متضاد وجود دارد، خبر جدیدتر (ساعت کمتر ago) را ملاک قرار بده.
+- شایعات، پیشنهادها، «احتمال تعطیلی» یا خبرهایی که کل تعطیلی را تکذیب کرده‌اند نادیده بگیر.
+- اگر هیچ تعطیلی یا غیرحضوری قطعی در خبرها نیست، آرایه خالی `[]` برگردان.
 
 خروجی را دقیقاً به صورت یک آرایه JSON معتبر (بدون هیچ متن اضافی یا Markdown) با این ساختار برگردان:
 [
   {{
     "date": "{today_j}",
-    "title": "تعطیلی اضطراری ادارات و مدارس تهران",
-    "reason": "افزایش شدید آلودگی هوا",
-    "scope": "all",
+    "title": "غیرحضوری شدن مدارس ابتدایی تهران",
+    "reason": "پیشگیری از شیوع آنفلوآنزا",
+    "scope": "schools",
     "cities": ["تهران"],
-    "isHoliday": true,
+    "isHoliday": false,
     "source": "ایرنا"
   }}
 ]
 نکات بسیار مهم:
+- **تعطیلی چندروزه:** اگر تعطیلی یا غیرحضوری شدن برای ۲ روز یا بیشتر اعلام شده (مثلاً «شنبه و یکشنبه ۱۴ و ۱۵ آذر» یا «۲ روز مجازی شد»)، حتماً برای **هر روز یک آبجکت جداگانه** با تاریخ دقیق همان روز در آرایه JSON بساز!
 - `date` را دقیقاً مطابق جدول تاریخ بالا و بدون صفر اضافی بنویس (مثلاً برای فردا دقیقاً تاریخ مقابل «فردا» در جدول بالا).
-- اگر خبر به «استان تهران»، «پایتخت»، «شهرستان‌های استان تهران» یا «تهران به جز فیروزکوه/دماوند» اشاره دارد، حتماً `"تهران"` را در آرایه `cities` قرار بده.
-- اگر چند استان/شهر با شرایط متفاوت (مثلاً تهران فقط مدارس و البرز ادارات و مدارس) تعطیل شده‌اند، برای هر کدام یک آیتم جداگانه بساز.
-- `scope` یکی از مقادیر `"all"` (ادارات و مدارس)، `"offices"` (ادارات/دورکاری) یا `"schools"` (فقط مدارس/دانشگاه‌ها غیرحضوری) باشد.
+- اگر خبر به «استان تهران»، «شهر تهران»، «پایتخت»، «مدارس ابتدایی تهران» یا «شهرستان‌های استان تهران» اشاره دارد، حتماً `"تهران"` را در آرایه `cities` قرار بده.
+- اگر چند استان/شهر با شرایط متفاوت (مثلاً تهران فقط مدارس ابتدایی و البرز همه مقاطع) تعطیل یا غیرحضوری شده‌اند، برای هر کدام یک آیتم جداگانه بساز.
+- `scope` یکی از مقادیر `"all"` (ادارات و مدارس)، `"offices"` (ادارات/دورکاری) یا `"schools"` (مدارس، ابتدایی، مهدکودک‌ها یا دانشگاه‌های غیرحضوری/مجازی) باشد.
 - `isHoliday` برای `"all"` و `"offices"` برابر `true` و برای `"schools"` برابر `false` باشد.
 - اگر تعطیلی سراسری است، `cities` برابر `["سراسری"]` باشد؛ در غیر این صورت نام دقیق شهرها یا استان‌های مشمول را بنویس.
 """
