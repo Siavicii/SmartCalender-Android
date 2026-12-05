@@ -2,8 +2,8 @@ name: AI Emergency Holidays Updater
 
 on:
   schedule:
-    # Hourly during Iran peak closure announcement hours (15:53-23:53 Tehran = 12-20 UTC)
-    - cron: "23 12-20 * * *"
+    # Every 30 minutes during Iran peak closure announcement hours (15:40-00:10 Tehran = 12-20 UTC)
+    - cron: "10,40 12-20 * * *"
     # Every 3 hours outside peak hours
     - cron: "23 0,3,6,9,21 * * *"
   workflow_dispatch:
