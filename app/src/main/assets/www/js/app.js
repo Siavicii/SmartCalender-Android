@@ -3101,7 +3101,8 @@ async function saveWaqiTokenSetting() {
     } else if (diag.code === "NETWORK_BLOCKED") {
       msg = tr("⚠️ سرور api.waqi.info روی این اینترنت پاسخ نداد (فیلتر یا تایم‌اوت)؛ فعلاً روی NowCast ماند.", "⚠️ سێرڤەری WAQI وەڵامی نەدایەوە.", "⚠️ api.waqi.info unreachable on current network; using NowCast.");
     } else if (diag.code === "NO_ACTIVE_STATION") {
-      msg = tr("⚠️ توکن معتبر است اما ایستگاه‌های زمینی اطراف در حال حاضر آفلاین یا بدون داده تازه هستند؛ فعلاً روی NowCast ماند.", "⚠️ وێستگەکان ئۆفلاینن؛ NowCast چالاکە.", "⚠️ Token OK, but nearby ground stations are currently offline; using NowCast.");
+      const det = diag.detail ? ` (${diag.detail})` : "";
+      msg = tr(`⚠️ توکن معتبر است اما ایستگاه‌های زمینی WAQI در حال حاضر آفلاین یا قدیمی هستند${det}؛ فعلاً از سنجش لحظه‌ای NowCast استفاده می‌شود.`, `⚠️ وێستگەکان ئۆفلاینن${det}؛ NowCast چالاکە.`, `⚠️ Token OK, but WAQI ground stations are offline/stale${det}; using NowCast.`);
     } else {
       msg = tr("⚠️ توکن ذخیره شد اما داده ایستگاه زمینی دریافت نشد؛ حالت NowCast فعال است.", "⚠️ تۆکن پاشەکەوت کرا؛ NowCast چالاکە.", "⚠️ Token saved, falling back to NowCast.");
     }
@@ -3488,7 +3489,11 @@ async function fetchJsonWithNativeFallback(url, timeoutMs = 8000, allowProxy = f
 function parseWaqiTimestampMs(timeObj) {
   if (!timeObj) return Date.now();
   if (typeof timeObj === "string") {
-    const t = Date.parse(timeObj);
+    const raw = timeObj.trim();
+    const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(raw) && !/[Z+-]\d{2}/.test(raw)
+      ? raw.replace(" ", "T") + "+03:30"
+      : raw;
+    const t = Date.parse(normalized);
     return isFinite(t) ? t : Date.now();
   }
   if (timeObj.iso) {
@@ -3623,96 +3628,143 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
 
   const hasCustomTok = !!(typeof cfg === "object" && cfg && cfg.waqiToken && String(cfg.waqiToken).trim());
   const waqiTok = hasCustomTok ? encodeURIComponent(String(cfg.waqiToken).trim()) : "demo";
+  const cityEnSlug = String((typeof CITY_EN_MAP === "object" && CITY_EN_MAP[cityNameCur]) ? CITY_EN_MAP[cityNameCur] : "").trim().toLowerCase();
   const waqiUrl = `https://api.waqi.info/feed/geo:${latN};${lonN}/?token=${waqiTok}`;
-  const boundsUrl = `https://api.waqi.info/v2/map/bounds/?latlng=${(latN - 0.45).toFixed(3)},${(lonN - 0.45).toFixed(3)},${(latN + 0.45).toFixed(3)},${(lonN + 0.45).toFixed(3)}&token=${waqiTok}`;
+  const cityFeedUrl = (hasCustomTok && cityEnSlug && cityEnSlug !== "current location")
+    ? `https://api.waqi.info/feed/${encodeURIComponent(cityEnSlug)}/?token=${waqiTok}`
+    : "";
+  const boundsUrl = `https://api.waqi.info/v2/map/bounds/?latlng=${(latN - 0.5).toFixed(3)},${(lonN - 0.5).toFixed(3)},${(latN + 0.5).toFixed(3)},${(lonN + 0.5).toFixed(3)}&token=${waqiTok}`;
   const omUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latN}&longitude=${lonN}&current=pm2_5,pm10,us_aqi&hourly=pm2_5,pm10&past_hours=12&forecast_hours=1&timezone=auto&_=${bust}`;
 
-  // Priority 2 & 3: Fetch WAQI (nearest + city bounds) and Open-Meteo in parallel!
-  const [waqiData, boundsData, omData] = await Promise.all([
+  // Fetch WAQI (geo + named city + city bounds) and Open-Meteo in parallel!
+  const [waqiData, cityFeedData, boundsData, omData] = await Promise.all([
     fetchJsonWithNativeFallback(waqiUrl, hasCustomTok ? 8500 : 4500, hasCustomTok),
+    cityFeedUrl ? fetchJsonWithNativeFallback(cityFeedUrl, 8500, true) : Promise.resolve(null),
     hasCustomTok ? fetchJsonWithNativeFallback(boundsUrl, 8500, true) : Promise.resolve(null),
     fetchJsonWithNativeFallback(omUrl, 7500, false)
   ]);
 
   const omPm25 = (omData && omData.current && isFinite(Number(omData.current.pm2_5))) ? Number(omData.current.pm2_5) : null;
   const omPm10 = (omData && omData.current && isFinite(Number(omData.current.pm10))) ? Number(omData.current.pm10) : null;
-  const MAX_AGE_MS = 12 * 3600 * 1000;
-  const MAX_DIST_KM = 85;
+  const PREFERRED_AGE_MS = 12 * 3600 * 1000;
+  const MAX_FALLBACK_AGE_MS = 24 * 3600 * 1000;
+  const MAX_DIST_KM = 95;
 
   // Check for explicit WAQI token error first
-  const rawErrStr = String((waqiData && waqiData.status === "error" && waqiData.data) || (boundsData && boundsData.status === "error" && boundsData.data) || "");
+  const rawErrStr = String(
+    (waqiData && waqiData.status === "error" && waqiData.data) ||
+    (cityFeedData && cityFeedData.status === "error" && cityFeedData.data) ||
+    (boundsData && boundsData.status === "error" && boundsData.data) ||
+    ""
+  );
   if (/invalid key|quota|over quota/i.test(rawErrStr)) {
     window.__lastWaqiDiag = { code: "INVALID_KEY", detail: rawErrStr };
-  } else if (!waqiData && !boundsData) {
+  } else if (!waqiData && !cityFeedData && !boundsData) {
     window.__lastWaqiDiag = { code: "NETWORK_BLOCKED", detail: "no_response" };
   }
 
-  // 1a. Prefer direct WAQI geo station if active (numeric AQI), within 85 km, and fresh (<= 12h)
-  try {
-    if (waqiData && waqiData.status === "ok" && waqiData.data) {
-      const d = waqiData.data;
-      const stAqi = Number(d.aqi);
-      const geo = Array.isArray(d.city?.geo) ? d.city.geo : null;
-      if (isFinite(stAqi) && stAqi >= 0 && stAqi <= 500 && geo && geo.length >= 2) {
-        const dist = haversineKm(latN, lonN, Number(geo[0]), Number(geo[1]));
-        const stTsMs = parseWaqiTimestampMs(d.time);
-        const ageMs = isFinite(stTsMs) ? Math.abs(Date.now() - stTsMs) : 0;
-        if (dist <= MAX_DIST_KM && ageMs <= MAX_AGE_MS) {
-          window.__lastWaqiDiag = { code: "OK", detail: String(d.city?.name || "") };
-          return {
-            aqi: Math.round(stAqi),
-            pm25: omPm25 !== null ? omPm25 : (isFinite(Number(d.iaqi?.pm25?.v)) ? Number(d.iaqi.pm25.v) : null),
-            pm10: omPm10 !== null ? omPm10 : (isFinite(Number(d.iaqi?.pm10?.v)) ? Number(d.iaqi.pm10.v) : null),
-            source: "station",
-            station: String(d.city?.name || "").slice(0, 60),
-            updatedAt: Date.now()
-          };
-        }
-      }
-    }
-  } catch (e) {}
+  // Collect all valid candidate stations across geo, named city feed, and bounds
+  const candidates = [];
+  let diagNote = "";
+  const fmtAgeFa = (ms) => {
+    const hrs = Math.round(ms / 3600000);
+    return hrs >= 48 ? `${fa(Math.round(hrs / 24))} روز پیش` : `${fa(Math.max(1, hrs))} ساعت پیش`;
+  };
 
-  // 1b. Multi-Station Fallback (crucial for Tehran where the single nearest sensor is often offline "-" or stale!)
+  const inspectSingleFeed = (payload) => {
+    if (!payload || payload.status !== "ok" || !payload.data) return;
+    const d = payload.data;
+    const stAqi = Number(d.aqi);
+    const geo = Array.isArray(d.city?.geo) ? d.city.geo : null;
+    const stName = String(d.city?.name || "").slice(0, 60);
+    const stTsMs = parseWaqiTimestampMs(d.time);
+    const ageMs = isFinite(stTsMs) ? Math.abs(Date.now() - stTsMs) : 0;
+    const dist = (geo && geo.length >= 2) ? haversineKm(latN, lonN, Number(geo[0]), Number(geo[1])) : 0;
+    if (!isFinite(stAqi) || stAqi < 0 || stAqi > 500) {
+      if (!diagNote) diagNote = tr(`ایستگاه ${stName || "نزدیک"} بدون عدد زنده`, `وێستگە بێ داتا`, `${stName || "station"} offline`);
+      return;
+    }
+    if (dist > MAX_DIST_KM) {
+      if (!diagNote) diagNote = tr(`نزدیک‌ترین ایستگاه در فاصله ${fa(Math.round(dist))} کیلومتری`, `${Math.round(dist)}km away`, `nearest ${Math.round(dist)}km away`);
+      return;
+    }
+    if (ageMs > MAX_FALLBACK_AGE_MS) {
+      if (!diagNote) diagNote = tr(`آخرین ثبت ایستگاه: ${fmtAgeFa(ageMs)}`, `دوایین داتا: ${fmtAgeFa(ageMs)}`, `last update ${Math.round(ageMs / 3600000)}h ago`);
+      return;
+    }
+    candidates.push({
+      aqi: Math.round(stAqi),
+      pm25: omPm25 !== null ? omPm25 : (isFinite(Number(d.iaqi?.pm25?.v)) ? Number(d.iaqi.pm25.v) : null),
+      pm10: omPm10 !== null ? omPm10 : (isFinite(Number(d.iaqi?.pm10?.v)) ? Number(d.iaqi.pm10.v) : null),
+      dist,
+      ageMs,
+      name: stName
+    });
+  };
+
+  try { inspectSingleFeed(waqiData); } catch (e) {}
+  try { inspectSingleFeed(cityFeedData); } catch (e) {}
+
   try {
     if (boundsData && boundsData.status === "ok" && Array.isArray(boundsData.data) && boundsData.data.length) {
-      const activeStations = [];
+      let freshestRejectedAge = Infinity;
+      let offlineCount = 0;
       for (const st of boundsData.data) {
         const stAqi = Number(st.aqi);
-        if (!isFinite(stAqi) || stAqi < 0 || stAqi > 500) continue;
+        if (!isFinite(stAqi) || stAqi < 0 || stAqi > 500) { offlineCount++; continue; }
         const slat = Number(st.lat), slon = Number(st.lon);
         if (!isFinite(slat) || !isFinite(slon)) continue;
         const dist = haversineKm(latN, lonN, slat, slon);
         if (dist > MAX_DIST_KM) continue;
         const stTsMs = parseWaqiTimestampMs(st.station?.time);
         const ageMs = isFinite(stTsMs) ? Math.abs(Date.now() - stTsMs) : 0;
-        if (ageMs > MAX_AGE_MS) continue;
-        activeStations.push({ aqi: Math.round(stAqi), dist, name: String(st.station?.name || "").slice(0, 60) });
-      }
-      if (activeStations.length) {
-        activeStations.sort((a, b) => a.dist - b.dist);
-        // Use closest active ground sensor (or median of up to 3 nearby sensors if within 18 km to avoid single-sensor glitches)
-        const near = activeStations.filter(s => s.dist <= 18).slice(0, 3);
-        const chosen = activeStations[0];
-        let finalStAqi = chosen.aqi;
-        if (near.length >= 3) {
-          const sortedVals = near.map(s => s.aqi).sort((a, b) => a - b);
-          finalStAqi = sortedVals[1];
+        if (ageMs > MAX_FALLBACK_AGE_MS) {
+          if (ageMs < freshestRejectedAge) freshestRejectedAge = ageMs;
+          continue;
         }
-        window.__lastWaqiDiag = { code: "OK", detail: chosen.name };
-        return {
-          aqi: finalStAqi,
+        candidates.push({
+          aqi: Math.round(stAqi),
           pm25: omPm25,
           pm10: omPm10,
-          source: "station",
-          station: chosen.name,
-          updatedAt: Date.now()
-        };
+          dist,
+          ageMs,
+          name: String(st.station?.name || "").slice(0, 60)
+        });
+      }
+      if (!candidates.length) {
+        if (isFinite(freshestRejectedAge)) {
+          diagNote = tr(`تازه‌ترین داده ایستگاه‌های اطراف مربوط به ${fmtAgeFa(freshestRejectedAge)} است`, `دوایین داتا: ${fmtAgeFa(freshestRejectedAge)}`, `freshest reading ${Math.round(freshestRejectedAge / 3600000)}h ago`);
+        } else if (offlineCount > 0) {
+          diagNote = tr(`${fa(offlineCount)} ایستگاه یافت شد ولی همگی آفلاین (-) بودند`, `${offlineCount} stations offline`, `${offlineCount} stations offline`);
+        }
       }
     }
   } catch (e) {}
 
+  if (candidates.length) {
+    const fresh12 = candidates.filter(c => c.ageMs <= PREFERRED_AGE_MS);
+    const pool = fresh12.length ? fresh12 : candidates;
+    pool.sort((a, b) => a.dist - b.dist);
+    const near = pool.filter(s => s.dist <= 18).slice(0, 3);
+    const chosen = pool[0];
+    let finalStAqi = chosen.aqi;
+    if (near.length >= 3) {
+      const sortedVals = near.map(s => s.aqi).sort((a, b) => a - b);
+      finalStAqi = sortedVals[1];
+    }
+    window.__lastWaqiDiag = { code: "OK", detail: chosen.name };
+    return {
+      aqi: finalStAqi,
+      pm25: chosen.pm25 !== null && chosen.pm25 !== undefined ? chosen.pm25 : omPm25,
+      pm10: chosen.pm10 !== null && chosen.pm10 !== undefined ? chosen.pm10 : omPm10,
+      source: "station",
+      station: chosen.name,
+      updatedAt: Date.now()
+    };
+  }
+
   if (window.__lastWaqiDiag.code === "PENDING") {
-    window.__lastWaqiDiag = { code: "NO_ACTIVE_STATION", detail: "offline_or_stale" };
+    window.__lastWaqiDiag = { code: "NO_ACTIVE_STATION", detail: diagNote || (rawErrStr ? rawErrStr.slice(0, 50) : "") };
   }
 
   // 2. Real-time EPA 2024 NowCast from live Open-Meteo PM2.5 & PM10 readings

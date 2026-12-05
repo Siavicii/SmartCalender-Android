@@ -807,22 +807,14 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
 
     <div class="set-item"><span>همگام‌سازی خودکار تقویم با زبان</span><input type="checkbox" id="setAutoSyncCalLang" style="width:20px;height:20px" onchange="saveSettings()"></div>
     <div class="set-item"><span>تشخیص خودکار موقعیت مکانی هنگام ورود</span><input type="checkbox" id="setAutoLoc" style="width:20px;height:20px" onchange="saveSettings()"></div>
-    <div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:7px">
-      <b style="font-size:11.5px;color:var(--pri)">🌿 منبع کیفیت هوا (IQAir اولویت اول / WAQI)</b>
-      <div style="font-size:10px;color:var(--sec);line-height:1.55">برای دریافت دقیق شاخص <b>IQAir (US AQI)</b>، کلید رایگان Community را از <span dir="ltr">iqair.com/dashboard/api</span> وارد کنید (در صورت خالی بودن، از WAQI یا EPA NowCast استفاده می‌شود):</div>
+    <div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:6px">
+      <b style="font-size:11.5px;color:var(--pri)">🌿 ایستگاه زمینی کیفیت هوا (WAQI + EPA NowCast)</b>
+      <div style="font-size:10px;color:var(--sec);line-height:1.55">با وارد کردن توکن رایگان <span dir="ltr">aqicn.org/data-platform/token</span> اولویت با ایستگاه‌های زمینی فعال شهر است و در صورت آفلاین یا قدیمی بودن ایستگاه‌ها، به‌طور خودکار از موتور لحظه‌ای <b>EPA NowCast</b> استفاده می‌شود:</div>
       <div style="display:flex;gap:6px">
-        <input type="text" id="setIqairKey" dir="ltr" placeholder="کلید API رایگان IQAir (اولویت اول)" style="flex:1;height:34px;font-size:11.5px;padding:0 10px;border-radius:10px;border:1px solid var(--brd);background:var(--card);color:var(--txt)">
-        <button type="button" id="btnSaveIqairKey" class="ibtn" onclick="saveIqairKeySetting()" style="height:34px;padding:0 12px;border-radius:10px;background:var(--pri);color:var(--onpri);border:none;font-size:11px;font-weight:700">ذخیره و تست</button>
+        <input type="text" id="setWaqiToken" dir="ltr" placeholder="اختیاری — WAQI API Token" style="flex:1;height:34px;font-size:11.5px;padding:0 10px;border-radius:10px;border:1px solid var(--brd);background:var(--card);color:var(--txt)">
+        <button type="button" id="btnSaveWaqiToken" class="ibtn" onclick="saveWaqiTokenSetting()" style="height:34px;padding:0 12px;border-radius:10px;background:var(--pri);color:var(--onpri);border:none;font-size:11px;font-weight:700">ذخیره و تست</button>
       </div>
-      <div id="iqairKeyStatus" style="font-size:10px;color:var(--sec);line-height:1.5;display:none"></div>
-      <div style="border-top:1px dashed var(--brd);padding-top:7px;display:flex;flex-direction:column;gap:5px">
-        <div style="font-size:10px;color:var(--sec)">توکن جایگزین ایستگاه زمینی WAQI (اختیاری — <span dir="ltr">aqicn.org</span>):</div>
-        <div style="display:flex;gap:6px">
-          <input type="text" id="setWaqiToken" dir="ltr" placeholder="اختیاری — WAQI API Token" style="flex:1;height:34px;font-size:11.5px;padding:0 10px;border-radius:10px;border:1px solid var(--brd);background:var(--card);color:var(--txt)">
-          <button type="button" id="btnSaveWaqiToken" class="ibtn" onclick="saveWaqiTokenSetting()" style="height:34px;padding:0 12px;border-radius:10px;background:var(--card);color:var(--pri);border:1px solid var(--pri);font-size:11px;font-weight:700">ذخیره و تست</button>
-        </div>
-        <div id="waqiTokenStatus" style="font-size:10px;color:var(--sec);line-height:1.5;display:none"></div>
-      </div>
+      <div id="waqiTokenStatus" style="font-size:10px;color:var(--sec);line-height:1.5;display:none"></div>
     </div>
     <div class="sn-card" id="statusNotifCard">
       <div class="sn-top">
