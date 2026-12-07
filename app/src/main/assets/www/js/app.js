@@ -39,7 +39,7 @@ const WD_SHORT_KU=["ش","ی","د","س","چ","پ","هـ"];
 const WD_SHORT_EN=["Sat","Sun","Mon","Tue","Wed","Thu","Fri"];
 const JM_EN=["Farvardin","Ordibehesht","Khordad","Tir","Mordad","Shahrivar","Mehr","Aban","Azar","Dey","Bahman","Esfand"];
 const KM_EN=["Xakelêwe","Gullan","Cozerdan","Pûşper","Gelawêj","Xermanan","Rezber","Gelarêzan","Sermawez","Befranbar","Rêbendan","Reşeme"];
-const CITY_EN_MAP={"تهران":"Tehran","سنندج (سنە)":"Sanandaj","مهاباد":"Mahabad","کرمانشاه (کرماشان)":"Kermanshah","ایلام":"Ilam","سقز":"Saqqez","بوکان":"Bukan","مریوان":"Marivan","بانه":"Baneh","ارومیه (ورمێ)":"Urmia","مشهد":"Mashhad","اصفهان":"Isfahan","شیراز":"Shiraz","تبریز":"Tabriz","کرج":"Karaj","اهواز":"Ahvaz","رشت":"Rasht","اربیل (هەولێر)":"Erbil","سلیمانیه (سلێمانی)":"Sulaymaniyah","مکان فعلی":"Current Location"};
+const CITY_EN_MAP={"تهران":"Tehran","سنندج (سنە)":"Sanandaj","سنندج":"Sanandaj","مهاباد":"Mahabad","کرمانشاه (کرماشان)":"Kermanshah","کرمانشاه":"Kermanshah","ایلام":"Ilam","سقز":"Saqqez","بوکان":"Bukan","مریوان":"Marivan","بانه":"Baneh","ارومیه (ورمێ)":"Urmia","ارومیه":"Urmia","مشهد":"Mashhad","اصفهان":"Isfahan","شیراز":"Shiraz","تبریز":"Tabriz","کرج":"Karaj","اهواز":"Ahvaz","رشت":"Rasht","قم":"Qom","یزد":"Yazd","کرمان":"Kerman","ساری":"Sari","همدان":"Hamadan","قزوین":"Qazvin","اراک":"Arak","زنجان":"Zanjan","اردبیل":"Ardabil","بندرعباس":"Bandar Abbas","بوشهر":"Bushehr","زاهدان":"Zahedan","گرگان":"Gorgan","خرم‌آباد":"Khorramabad","سمنان":"Semnan","بیرجند":"Birjand","بجنورد":"Bojnord","شهرکرد":"Shahrekord","یاسوج":"Yasuj","کاشان":"Kashan","دزفول":"Dezful","آبادان":"Abadan","اربیل (هەولێر)":"Erbil","سلیمانیه (سلێمانی)":"Sulaymaniyah","مکان فعلی":"Current Location"};
 const trCity=c=>{
   const l=(typeof cfg!=="undefined"&&cfg?.lang)||"fa";
   if(l==="en") return CITY_EN_MAP[c]||c;
@@ -3251,7 +3251,7 @@ async function saveWaqiTokenSetting() {
     }
     const diag = window.__lastWaqiDiag || {};
     let msg = "";
-    if (liveAqi && liveAqi.source === "station") {
+    if (liveAqi && (liveAqi.source === "station" || liveAqi.source === "tehran_aqcc" || liveAqi.source === "sensor_community")) {
       const stName = liveAqi.station ? ` (${liveAqi.station})` : "";
       msg = tr(`✅ متصل به ایستگاه زمینی${stName} • شاخص: ${fa(liveAqi.aqi)}`, `✅ پەیوەندی بە وێستگەی زەمینی کرا • ${fa(liveAqi.aqi)}`, `✅ Ground sensor active${stName} • AQI: ${liveAqi.aqi}`);
     } else if (diag.code === "INVALID_KEY") {
@@ -3658,14 +3658,16 @@ function parseWaqiTimestampMs(timeObj) {
     const t = Date.parse(timeObj.iso);
     if (isFinite(t)) return t;
   }
-  if (timeObj.s) {
+  const sStr = timeObj.s || timeObj.stime;
+  if (sStr) {
     const tz = (typeof timeObj.tz === "string" && /^[+-]\d{2}:\d{2}$/.test(timeObj.tz)) ? timeObj.tz : "+03:30";
-    const t = Date.parse(String(timeObj.s).replace(" ", "T") + tz);
+    const t = Date.parse(String(sStr).trim().replace(" ", "T") + tz);
     if (isFinite(t)) return t;
   }
-  if (timeObj.v && isFinite(Number(timeObj.v))) {
-    // WAQI time.v is often local-time encoded; subtract tz offset if present
-    let ms = Number(timeObj.v) * 1000;
+  const vRaw = timeObj.v !== undefined ? timeObj.v : timeObj.vtime;
+  if (vRaw && isFinite(Number(vRaw))) {
+    // WAQI time.v / vtime is often local-time encoded; subtract tz offset if present
+    let ms = Number(vRaw) * 1000;
     if (typeof timeObj.tz === "string") {
       const m = timeObj.tz.match(/^([+-])(\d{2}):(\d{2})$/);
       if (m) {
@@ -3784,26 +3786,143 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
     }
   }
 
+  // Helper: Fetch Official Tehran AQCC (airnow.tehran.ir — direct SDRA source) when coordinates are in Tehran
+  const isInTehran = (latN >= 35.45 && latN <= 35.95 && lonN >= 51.00 && lonN <= 51.75);
+  const fetchTehranAirNow = async () => {
+    if (!isInTehran) return null;
+    const targetUrl = "https://airnow.tehran.ir/";
+    let html = null;
+    try {
+      if (window.NativePlatformBridge && typeof window.NativePlatformBridge.fetchUrlAsync === "function") {
+        html = await window.NativePlatformBridge.fetchUrlAsync(targetUrl, 6500);
+      } else if (window.AndroidBridge && typeof window.AndroidBridge.fetchUrlNativeAsync === "function" && typeof fetchUrlNativePromise === "function") {
+        html = await fetchUrlNativePromise(targetUrl, 6500);
+      }
+    } catch (e) {}
+    if (!html && typeof fetchTextViaProxy === "function") {
+      try { html = await fetchTextViaProxy(targetUrl, 6500); } catch (e) {}
+    }
+    if (!html || html.length < 300) return null;
+
+    const toEnDigits = s => String(s || "")
+      .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+      .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+
+    // Try extracting embedded per-station coordinates + AQI objects if present in page script
+    try {
+      const stationRe = /\{[^{}]*"(?:Lat|lat|Latitude)"\s*:\s*([0-9.]+)[^{}]*"(?:Lng|Lon|lng|lon|Longitude)"\s*:\s*([0-9.]+)[^{}]*"(?:AQI|Aqi|aqi|Aqi3h)"\s*:\s*"?(\d{1,3})"?[^{}]*\}/g;
+      const found = [];
+      let m;
+      while ((m = stationRe.exec(html)) !== null) {
+        const sLat = Number(m[1]), sLon = Number(m[2]), sAqi = Number(m[3]);
+        if (sLat > 35 && sLat < 36.2 && sLon > 50.5 && sLon < 52.2 && sAqi >= 5 && sAqi <= 500) {
+          const nameM = m[0].match(/"(?:Name|StationName|Title|name|title)"\s*:\s*"([^"]{2,50})"/);
+          found.push({
+            aqi: sAqi,
+            dist: haversineKm(latN, lonN, sLat, sLon),
+            name: nameM ? nameM[1].trim() : "تهران"
+          });
+        }
+      }
+      if (found.length) {
+        found.sort((a, b) => a.dist - b.dist);
+        const best = found[0];
+        return {
+          aqi: Math.round(best.aqi),
+          pm25: usAqiToPm25(best.aqi),
+          pm10: null,
+          distKm: Math.round(best.dist * 10) / 10,
+          localArea: (cfg && cfg.exactLoc && cfg.exactLoc.area) ? cfg.exactLoc.area : "تهران",
+          source: "tehran_aqcc",
+          station: best.name,
+          updatedAt: Date.now()
+        };
+      }
+    } catch (e) {}
+
+    // Fallback: Official city-wide live AQI badge (lblAqi3h = شاخص برخط / هم‌اکنون)
+    const mLive = html.match(/id="[^"]*lblAqi3h[^"]*"[^>]*>\s*([0-9۰-۹٠-٩]{1,3})\s*</i)
+      || html.match(/id="[^"]*lblAqi24h[^"]*"[^>]*>\s*([0-9۰-۹٠-٩]{1,3})\s*</i);
+    if (mLive) {
+      const aqiVal = Number(toEnDigits(mLive[1]));
+      if (isFinite(aqiVal) && aqiVal >= 5 && aqiVal <= 500) {
+        return {
+          aqi: Math.round(aqiVal),
+          pm25: usAqiToPm25(aqiVal),
+          pm10: null,
+          distKm: null,
+          localArea: (cfg && cfg.exactLoc && cfg.exactLoc.area) ? cfg.exactLoc.area : "تهران",
+          source: "tehran_aqcc",
+          station: tr("شرکت کنترل کیفیت هوای تهران", "کۆنترۆڵی هەوای تاران", "Tehran AQCC"),
+          updatedAt: Date.now()
+        };
+      }
+    }
+    return null;
+  };
+
+  // Helper: Free CORS-enabled Sensor.Community ground PM2.5 sensors within 15 km
+  const fetchSensorCommunity = async () => {
+    try {
+      const scUrl = `https://data.sensor.community/airrohr/v1/filter/area=${latN.toFixed(4)},${lonN.toFixed(4)},15`;
+      const arr = await fetchJsonWithNativeFallback(scUrl, 5500, false);
+      if (!Array.isArray(arr) || !arr.length) return null;
+      const pts = [];
+      for (const rec of arr) {
+        const vals = Array.isArray(rec.sensordatavalues) ? rec.sensordatavalues : [];
+        const p2Obj = vals.find(v => v && v.value_type === "P2");
+        if (!p2Obj) continue;
+        const pm25 = Number(p2Obj.value);
+        if (!isFinite(pm25) || pm25 < 0.5 || pm25 > 450) continue;
+        const slat = Number(rec.location?.latitude), slon = Number(rec.location?.longitude);
+        const dist = (isFinite(slat) && isFinite(slon)) ? haversineKm(latN, lonN, slat, slon) : 15;
+        const p1Obj = vals.find(v => v && v.value_type === "P1");
+        const pm10 = (p1Obj && isFinite(Number(p1Obj.value)) && Number(p1Obj.value) <= 600) ? Number(p1Obj.value) : null;
+        pts.push({ pm25, pm10, dist });
+      }
+      if (!pts.length) return null;
+      pts.sort((a, b) => a.dist - b.dist);
+      const top = pts.slice(0, 5);
+      const sortedPm = top.map(x => x.pm25).sort((a, b) => a - b);
+      const medPm25 = Math.round(sortedPm[Math.floor(sortedPm.length / 2)] * 10) / 10;
+      const aqi = pm25ToUsAqi(medPm25);
+      return {
+        aqi: Math.round(aqi),
+        pm25: medPm25,
+        pm10: top[0].pm10 !== null ? Math.round(top[0].pm10 * 10) / 10 : null,
+        distKm: Math.round(top[0].dist * 10) / 10,
+        localArea: (cfg && cfg.exactLoc && cfg.exactLoc.area) ? cfg.exactLoc.area : cityNameCur,
+        source: "sensor_community",
+        station: tr("سنسور محلی", "سێنسەری ناوخۆیی", "Local Sensor"),
+        updatedAt: Date.now()
+      };
+    } catch (e) { return null; }
+  };
+
   const hasCustomTok = !!(typeof cfg === "object" && cfg && cfg.waqiToken && String(cfg.waqiToken).trim());
   const waqiTok = hasCustomTok ? encodeURIComponent(String(cfg.waqiToken).trim()) : "demo";
-  const cityEnSlug = String((typeof CITY_EN_MAP === "object" && CITY_EN_MAP[cityNameCur]) ? CITY_EN_MAP[cityNameCur] : "").trim().toLowerCase();
+  const cityEnSlug = String((typeof CITY_EN_MAP === "object" && CITY_EN_MAP[cityNameCur]) ? CITY_EN_MAP[cityNameCur] : (isInTehran ? "Tehran" : "")).trim().toLowerCase();
   const waqiUrl = `https://api.waqi.info/feed/geo:${latN};${lonN}/?token=${waqiTok}`;
   const cityFeedUrl = (hasCustomTok && cityEnSlug && cityEnSlug !== "current location")
     ? `https://api.waqi.info/feed/${encodeURIComponent(cityEnSlug)}/?token=${waqiTok}`
     : "";
+  const searchUrl = (hasCustomTok && cityEnSlug && cityEnSlug !== "current location")
+    ? `https://api.waqi.info/search/?token=${waqiTok}&keyword=${encodeURIComponent(cityEnSlug)}`
+    : "";
   const boundsUrl = `https://api.waqi.info/v2/map/bounds/?latlng=${(latN - 0.5).toFixed(3)},${(lonN - 0.5).toFixed(3)},${(latN + 0.5).toFixed(3)},${(lonN + 0.5).toFixed(3)}&token=${waqiTok}`;
   const omUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latN}&longitude=${lonN}&current=pm2_5,pm10,us_aqi,ozone,nitrogen_dioxide,dust&hourly=pm2_5,pm10&past_hours=12&forecast_hours=1&timezone=auto&_=${bust}`;
 
-  // Fetch WAQI (geo + named city + city bounds) and Open-Meteo in parallel!
-  const [waqiData, cityFeedData, boundsData, omData] = await Promise.all([
+  // Fetch ALL ground-station sources (Tehran AQCC + WAQI 4 endpoints + Sensor.Community) and Open-Meteo in parallel!
+  const [tehranOfficial, waqiData, cityFeedData, searchData, boundsData, scData, omData] = await Promise.all([
+    fetchTehranAirNow().catch(() => null),
     fetchJsonWithNativeFallback(waqiUrl, hasCustomTok ? 8500 : 4500, hasCustomTok),
     cityFeedUrl ? fetchJsonWithNativeFallback(cityFeedUrl, 8500, true) : Promise.resolve(null),
+    searchUrl ? fetchJsonWithNativeFallback(searchUrl, 8500, true) : Promise.resolve(null),
     hasCustomTok ? fetchJsonWithNativeFallback(boundsUrl, 8500, true) : Promise.resolve(null),
+    fetchSensorCommunity().catch(() => null),
     fetchJsonWithNativeFallback(omUrl, 7500, false)
   ]);
 
-  const omPm25 = (omData && omData.current && isFinite(Number(omData.current.pm2_5))) ? Number(omData.current.pm2_5) : null;
-  const omPm10 = (omData && omData.current && isFinite(Number(omData.current.pm10))) ? Number(omData.current.pm10) : null;
   const PREFERRED_AGE_MS = 12 * 3600 * 1000;
   const MAX_FALLBACK_AGE_MS = 24 * 3600 * 1000;
   const MAX_DIST_KM = 95;
@@ -3812,16 +3931,17 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
   const rawErrStr = String(
     (waqiData && waqiData.status === "error" && waqiData.data) ||
     (cityFeedData && cityFeedData.status === "error" && cityFeedData.data) ||
+    (searchData && searchData.status === "error" && searchData.data) ||
     (boundsData && boundsData.status === "error" && boundsData.data) ||
     ""
   );
   if (/invalid key|quota|over quota/i.test(rawErrStr)) {
     window.__lastWaqiDiag = { code: "INVALID_KEY", detail: rawErrStr };
-  } else if (!waqiData && !cityFeedData && !boundsData) {
+  } else if (!waqiData && !cityFeedData && !searchData && !boundsData) {
     window.__lastWaqiDiag = { code: "NETWORK_BLOCKED", detail: "no_response" };
   }
 
-  // Collect all valid candidate stations across geo, named city feed, and bounds
+  // Collect all valid candidate stations across WAQI geo, named city feed, full city /search/, and /v2/map/bounds/
   const candidates = [];
   let diagNote = "";
   const fmtAgeFa = (ms) => {
@@ -3850,10 +3970,14 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
       if (!diagNote) diagNote = tr(`آخرین ثبت ایستگاه: ${fmtAgeFa(ageMs)}`, `دوایین داتا: ${fmtAgeFa(ageMs)}`, `last update ${Math.round(ageMs / 3600000)}h ago`);
       return;
     }
+    // IMPORTANT: Never use Open-Meteo's satellite PM2.5 on a real ground station!
+    // Use WAQI's iaqi.pm25 if in µg/m³ or derive consistent EPA 2024 µg/m³ from ground AQI.
+    const derivedPm25 = usAqiToPm25(stAqi);
     candidates.push({
+      uid: d.idx || null,
       aqi: Math.round(stAqi),
-      pm25: omPm25 !== null ? omPm25 : (isFinite(Number(d.iaqi?.pm25?.v)) ? Number(d.iaqi.pm25.v) : null),
-      pm10: omPm10 !== null ? omPm10 : (isFinite(Number(d.iaqi?.pm10?.v)) ? Number(d.iaqi.pm10.v) : null),
+      pm25: derivedPm25,
+      pm10: null,
       dist,
       ageMs,
       name: stName
@@ -3862,6 +3986,44 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
 
   try { inspectSingleFeed(waqiData); } catch (e) {}
   try { inspectSingleFeed(cityFeedData); } catch (e) {}
+
+  // Inspect ALL un-thinned city stations from WAQI /search/?keyword=<city> (finds Setad Bohran, Tarbiat Modares, etc.!)
+  try {
+    if (searchData && searchData.status === "ok" && Array.isArray(searchData.data) && searchData.data.length) {
+      let freshestRejectedAge = Infinity;
+      let offlineCount = 0;
+      for (const st of searchData.data) {
+        const stAqi = Number(st.aqi);
+        if (!isFinite(stAqi) || stAqi < 0 || stAqi > 500) { offlineCount++; continue; }
+        const geo = Array.isArray(st.station?.geo) ? st.station.geo : null;
+        if (!geo || geo.length < 2) continue;
+        const dist = haversineKm(latN, lonN, Number(geo[0]), Number(geo[1]));
+        if (!isFinite(dist) || dist > MAX_DIST_KM) continue;
+        const stTsMs = parseWaqiTimestampMs(st.time);
+        const ageMs = isFinite(stTsMs) ? Math.abs(Date.now() - stTsMs) : 0;
+        if (ageMs > MAX_FALLBACK_AGE_MS) {
+          if (ageMs < freshestRejectedAge) freshestRejectedAge = ageMs;
+          continue;
+        }
+        candidates.push({
+          uid: st.uid || null,
+          aqi: Math.round(stAqi),
+          pm25: usAqiToPm25(stAqi),
+          pm10: null,
+          dist,
+          ageMs,
+          name: String(st.station?.name || "").slice(0, 60)
+        });
+      }
+      if (!candidates.length && !diagNote) {
+        if (isFinite(freshestRejectedAge)) {
+          diagNote = tr(`تازه‌ترین داده ایستگاه‌های شهر مربوط به ${fmtAgeFa(freshestRejectedAge)} است`, `دوایین داتا: ${fmtAgeFa(freshestRejectedAge)}`, `freshest reading ${Math.round(freshestRejectedAge / 3600000)}h ago`);
+        } else if (offlineCount > 0) {
+          diagNote = tr(`${fa(offlineCount)} ایستگاه بررسی شد ولی آفلاین (-) بودند`, `${offlineCount} stations offline`, `${offlineCount} stations offline`);
+        }
+      }
+    }
+  } catch (e) {}
 
   try {
     if (boundsData && boundsData.status === "ok" && Array.isArray(boundsData.data) && boundsData.data.length) {
@@ -3881,15 +4043,16 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
           continue;
         }
         candidates.push({
+          uid: st.uid || null,
           aqi: Math.round(stAqi),
-          pm25: omPm25,
-          pm10: omPm10,
+          pm25: usAqiToPm25(stAqi),
+          pm10: null,
           dist,
           ageMs,
           name: String(st.station?.name || "").slice(0, 60)
         });
       }
-      if (!candidates.length) {
+      if (!candidates.length && !diagNote) {
         if (isFinite(freshestRejectedAge)) {
           diagNote = tr(`تازه‌ترین داده ایستگاه‌های اطراف مربوط به ${fmtAgeFa(freshestRejectedAge)} است`, `دوایین داتا: ${fmtAgeFa(freshestRejectedAge)}`, `freshest reading ${Math.round(freshestRejectedAge / 3600000)}h ago`);
         } else if (offlineCount > 0) {
@@ -3899,6 +4062,7 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
     }
   } catch (e) {}
 
+  // Priority A: Nearest active WAQI ground sensor (if found & fresh — e.g. Setad Bohran / Tarbiat Modares)
   if (candidates.length) {
     const fresh12 = candidates.filter(c => c.ageMs <= PREFERRED_AGE_MS);
     const pool = fresh12.length ? fresh12 : candidates;
@@ -3906,7 +4070,6 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
     const chosen = pool[0];
     const isExactGps = !!(cfg && cfg.exactLoc && cfg.exactLoc.source === "gps");
     let finalStAqi = chosen.aqi;
-    // In exact GPS mode, ALWAYS trust the nearest active sensor (neighborhood precision); only median-smooth in coarse city mode
     if (!isExactGps) {
       const near = pool.filter(s => s.dist <= 18).slice(0, 3);
       if (near.length >= 3) {
@@ -3915,10 +4078,14 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
       }
     }
     window.__lastWaqiDiag = { code: "OK", detail: chosen.name };
+    // Prefer Tehran AQCC if it found an even closer station, otherwise return closest WAQI station
+    if (tehranOfficial && tehranOfficial.distKm !== null && tehranOfficial.distKm < chosen.dist) {
+      return tehranOfficial;
+    }
     return {
       aqi: finalStAqi,
-      pm25: chosen.pm25 !== null && chosen.pm25 !== undefined ? chosen.pm25 : omPm25,
-      pm10: chosen.pm10 !== null && chosen.pm10 !== undefined ? chosen.pm10 : omPm10,
+      pm25: usAqiToPm25(finalStAqi),
+      pm10: null,
       distKm: isFinite(chosen.dist) ? Math.round(chosen.dist * 10) / 10 : null,
       localArea: (cfg && cfg.exactLoc && cfg.exactLoc.area) ? cfg.exactLoc.area : cityNameCur,
       source: "station",
@@ -3929,6 +4096,16 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
 
   if (window.__lastWaqiDiag.code === "PENDING") {
     window.__lastWaqiDiag = { code: "NO_ACTIVE_STATION", detail: diagNote || (rawErrStr ? rawErrStr.slice(0, 50) : "") };
+  }
+
+  // Priority B: Official Tehran Air Quality Control Company (airnow.tehran.ir — direct SDRA source!)
+  if (tehranOfficial && isFinite(Number(tehranOfficial.aqi))) {
+    return tehranOfficial;
+  }
+
+  // Priority C: Local real-time Sensor.Community ground PM2.5 sensor within 15 km (free, CORS-enabled!)
+  if (scData && isFinite(Number(scData.aqi))) {
+    return scData;
   }
 
   // 2. Real-time EPA 2024 NowCast from live Open-Meteo PM2.5 & PM10 readings
@@ -3993,19 +4170,22 @@ function renderAqi(aqiInput){
   if (isObj) {
     if (aqiInput.source === "iqair") {
       srcTag = "IQAir";
-    } else if (aqiInput.source === "station") {
-      const cleanSt = String(aqiInput.station || "").split(",")[0].split("(")[0].trim().slice(0, 26);
+    } else if (aqiInput.source === "tehran_aqcc" || aqiInput.source === "station" || aqiInput.source === "sensor_community") {
+      const cleanSt = String(aqiInput.station || "").split(",")[0].split("(")[0].trim().slice(0, 28);
       const distStr = (aqiInput.distKm !== null && aqiInput.distKm !== undefined && isFinite(Number(aqiInput.distKm)))
         ? ` (${fa(aqiInput.distKm)} ${tr("کیلومتر", "کم", "km")})`
         : "";
-      srcTag = cleanSt
-        ? `${tr("ایستگاه", "وێستگە", "Sensor")} ${cleanSt}${distStr}`
-        : `${tr("ایستگاه زمینی", "وێستگەی زەمینی", "Ground Sensor")}${distStr}`;
+      if (aqiInput.source === "tehran_aqcc") {
+        srcTag = cleanSt
+          ? `${cleanSt}${distStr}`
+          : tr("کنترل کیفیت هوای تهران", "کۆنترۆڵی هەوای تاران", "Tehran AQCC");
+      } else {
+        srcTag = cleanSt
+          ? `${tr("ایستگاه", "وێستگە", "Sensor")} ${cleanSt}${distStr}`
+          : `${tr("ایستگاه زمینی", "وێستگەی زەمینی", "Ground Sensor")}${distStr}`;
+      }
     } else {
-      const areaLbl = (cfg && cfg.exactLoc && cfg.exactLoc.area) ? cfg.exactLoc.area : (aqiInput.localArea || "");
-      srcTag = (cfg && cfg.exactLoc && areaLbl)
-        ? tr(`سنجش محلی ${areaLbl} (NowCast)`, `پێوانەی ${areaLbl} (NowCast)`, `Local ${areaLbl} (NowCast)`)
-        : tr("سنجش لحظه‌ای (NowCast)", "پێوانەی ڕاستەوخۆ", "Live NowCast");
+      srcTag = tr("مدل ماهواره‌ای (تخمینی)", "مۆدێلی مانگی دەستکرد", "Satellite Model (Est.)");
     }
   }
   const subParts = [];
@@ -4037,6 +4217,18 @@ function renderAqi(aqiInput){
 }
 let lastWeatherDataObj = null;
 let lastWeatherCityName = "";
+function fmtTempHtml(val) {
+  const n = Math.round(Number(val));
+  if (!isFinite(n)) return "--°";
+  const sign = n < 0 ? "−" : "";
+  return `<span dir="ltr" style="unicode-bidi:isolate;display:inline-block">${sign}${fa(Math.abs(n))}°</span>`;
+}
+function fmtTempPlain(val) {
+  const n = Math.round(Number(val));
+  if (!isFinite(n)) return "--°";
+  return n < 0 ? `\u200E−${fa(Math.abs(n))}°\u200E` : `${fa(n)}°`;
+}
+
 function getWeatherCacheSuffix(lat, lon, cityName) {
   if (cfg && cfg.exactLoc && isFinite(Number(cfg.exactLoc.lat)) && isFinite(Number(cfg.exactLoc.lon))) {
     return `loc_${Number(lat).toFixed(2)}_${Number(lon).toFixed(2)}`;
@@ -4105,16 +4297,16 @@ function renderWeatherData(data,cityName,isCached=false){
       const todayNotes=(notes[dayKey(tod.jy,tod.jm,tod.jd)]||[]).map(x=>normNote(x).t);
       const todayEvs=getEv(tod.jy,tod.jm,tod.jd).map(x=>x[0]);
       const summary=[...todayNotes,...todayEvs].join(" • ")||"Smart Cal";
-      window.AndroidBridge.updateWidgetData(primaryTitle, ico+" "+fa(Math.round(cw.temperature))+"°", summary);
+      window.AndroidBridge.updateWidgetData(primaryTitle, ico+" "+fmtTempPlain(cw.temperature), summary);
     }catch(e){}
   }
 
-  document.getElementById("wTemp").textContent=fa(Math.round(cw.temperature))+"°";
+  document.getElementById("wTemp").innerHTML=fmtTempHtml(cw.temperature);
   document.getElementById("wDesc").textContent=txt;
   document.getElementById("wWind").textContent="💨 "+fa(Math.round(cw.windspeed||0))+" km/h";
   const hiLbl = tr("بیشینه","بەرزترین","H:");
   const loLbl = tr("کمینه","نزمترین","L:");
-  document.getElementById("wHiLo").textContent=`${hiLbl} ${fa(Math.round(data.daily.temperature_2m_max[0]))}° / ${loLbl} ${fa(Math.round(data.daily.temperature_2m_min[0]))}°`;
+  document.getElementById("wHiLo").innerHTML=`${hiLbl} ${fmtTempHtml(data.daily.temperature_2m_max[0])} / ${loLbl} ${fmtTempHtml(data.daily.temperature_2m_min[0])}`;
 
   // Populate Hyper-Local Microclimate Metrics Strip (Feels-like, Humidity, Rain %, UV)
   const metBox = document.getElementById("wMetrics");
@@ -4128,7 +4320,7 @@ function renderWeatherData(data,cityName,isCached=false){
       const rainV = isFinite(Number(rainProbArr[0])) ? Math.round(Number(rainProbArr[0])) : null;
       const uvArr = data.daily.uv_index_max || [];
       const uvV = isFinite(Number(uvArr[0])) ? Math.round(Number(uvArr[0]) * 10) / 10 : null;
-      const fEl = document.getElementById("wFeelsVal"); if (fEl) fEl.textContent = fa(Math.round(feelsV)) + "°";
+      const fEl = document.getElementById("wFeelsVal"); if (fEl) fEl.innerHTML = fmtTempHtml(feelsV);
       const hEl = document.getElementById("wHumVal"); if (hEl) hEl.textContent = isFinite(Number(humV)) ? (fa(Math.round(Number(humV))) + (cfg.lang === "en" ? "%" : "٪")) : "--";
       const rEl = document.getElementById("wRainVal"); if (rEl) rEl.textContent = rainV !== null ? (fa(rainV) + (cfg.lang === "en" ? "%" : "٪")) : "--";
       const uEl = document.getElementById("wUvVal"); if (uEl) uEl.textContent = uvV !== null ? fa(uvV) : "--";
@@ -4153,7 +4345,7 @@ function renderWeatherData(data,cityName,isCached=false){
     const [dIco]=wCodeInfo(dCodes[i], true);
     const rp = isFinite(Number(dRain[i])) ? Math.round(Number(dRain[i])) : 0;
     const rainTag = rp >= 25 ? `<span class="w-day-rain">💧${fa(rp)}${cfg.lang==="en"?"%":"٪"}</span>` : "";
-    dBox.innerHTML+=`<div class="w-day">${dName} ${dIco}<b>${fa(Math.round(data.daily.temperature_2m_max[i]))}° / ${fa(Math.round(data.daily.temperature_2m_min[i]))}°</b>${rainTag}</div>`;
+    dBox.innerHTML+=`<div class="w-day">${dName} ${dIco}<b>${fmtTempHtml(data.daily.temperature_2m_max[i])} / ${fmtTempHtml(data.daily.temperature_2m_min[i])}</b>${rainTag}</div>`;
   }
 }
 
