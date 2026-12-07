@@ -1288,7 +1288,7 @@ function addAndSelectCity(name,lat,lon,province=""){
 }
 
 window.__citySelectMode = "weather";
-function selectCity(lat,lon,name,province=""){
+function selectCity(lat,lon,name,province="",exactLocObj=null){
   if (window.__citySelectMode === "prayer") {
     cfg.prayerCity = `${lat},${lon},${name}`;
     localStorage.setItem("cal_cfg_v4",JSON.stringify(cfg));
@@ -1299,6 +1299,11 @@ function selectCity(lat,lon,name,province=""){
     return;
   }
   cfg.city=`${lat},${lon},${name}`;
+  if (exactLocObj && typeof exactLocObj === "object") {
+    cfg.exactLoc = exactLocObj;
+  } else {
+    delete cfg.exactLoc;
+  }
   if (province) {
     cfg.province = String(province).replace(/^استان\s+/,"").trim();
   } else {
@@ -1421,18 +1426,129 @@ async function searchCityOnline(){
 }
 
 
-// ====== AUTOMATIC LOCATION DETECTION (GPS + REVERSE GEOCODING + IP FALLBACK) ======
+// ====== HYPER-LOCAL EXACT LOCATION DETECTION (NATIVE GPS + BROWSER HIGH-ACCURACY GPS + NOMINATIM NEIGHBORHOOD GEOCODING) ======
+window.__nativeLocSeq = window.__nativeLocSeq || 0;
+window.__nativeLocCbs = window.__nativeLocCbs || {};
+window.__onNativeLocationResult = function(reqId, jsonStr) {
+  const cb = window.__nativeLocCbs && window.__nativeLocCbs[reqId];
+  if (!cb) return;
+  delete window.__nativeLocCbs[reqId];
+  try { cb(JSON.parse(jsonStr || "null")); } catch (e) { cb(null); }
+};
+window.onNativeLocationPermissionResult = function(granted) {
+  if (granted) {
+    setTimeout(() => { try { detectUserLocation(true); } catch (e) {} }, 250);
+  }
+};
+
+function requestNativeAndroidGps(timeoutMs = 9500) {
+  if (!window.AndroidBridge || typeof window.AndroidBridge.getExactLocationAsync !== "function") {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    const reqId = "loc_" + (++window.__nativeLocSeq) + "_" + Date.now();
+    const tid = setTimeout(() => {
+      if (window.__nativeLocCbs[reqId]) delete window.__nativeLocCbs[reqId];
+      resolve(null);
+    }, timeoutMs);
+    window.__nativeLocCbs[reqId] = (res) => {
+      clearTimeout(tid);
+      if (res && res.ok && isFinite(Number(res.lat)) && isFinite(Number(res.lon))) {
+        resolve({
+          lat: Number(res.lat),
+          lon: Number(res.lon),
+          accuracy: isFinite(Number(res.accuracy)) ? Math.round(Number(res.accuracy)) : null,
+          source: "gps"
+        });
+      } else {
+        resolve(null);
+      }
+    };
+    try {
+      window.AndroidBridge.getExactLocationAsync(reqId);
+    } catch (e) {
+      clearTimeout(tid);
+      delete window.__nativeLocCbs[reqId];
+      resolve(null);
+    }
+  });
+}
+
+function cleanGeoLabel(s) {
+  return String(s || "")
+    .replace(/ي/g, "ی").replace(/ك/g, "ک")
+    .replace(/^شهرستان\s+/, "")
+    .replace(/^بخش\s+مرکزی\s*/, "")
+    .replace(/^استان\s+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function resolveHyperLocalPlace(lat, lon, fallbackCity = "") {
+  const cleanLat = Number(Number(lat).toFixed(5));
+  const cleanLon = Number(Number(lon).toFixed(5));
+  const langParam = (cfg.lang === "en") ? "en" : ((cfg.lang === "ku") ? "ku,fa,en" : "fa,en");
+  const nomUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${cleanLat}&lon=${cleanLon}&zoom=16&addressdetails=1&accept-language=${encodeURIComponent(langParam)}`;
+  const bdcUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${cleanLat}&longitude=${cleanLon}&localityLanguage=${cfg.lang === "en" ? "en" : (cfg.lang === "ku" ? "ku" : "fa")}`;
+
+  const [nomRes, bdcRes] = await Promise.all([
+    fetchJsonWithNativeFallback(nomUrl, 6500, false).catch(() => null),
+    fetchJsonWithNativeFallback(bdcUrl, 5500, false).catch(() => null)
+  ]);
+
+  let area = "", district = "", city = "", province = "";
+
+  if (nomRes && nomRes.address && typeof nomRes.address === "object") {
+    const a = nomRes.address;
+    area = cleanGeoLabel(
+      a.neighbourhood || a.quarter || a.suburb || a.residential ||
+      a.village || a.hamlet || a.town || a.city_district || a.borough || ""
+    );
+    district = cleanGeoLabel(a.city_district || a.borough || (a.suburb && cleanGeoLabel(a.suburb) !== area ? a.suburb : "") || "");
+    city = cleanGeoLabel(a.city || a.town || a.municipality || a.county || a.state_district || "");
+    province = cleanGeoLabel(a.state || a.province || "");
+  }
+
+  if (bdcRes && typeof bdcRes === "object") {
+    const bLoc = cleanGeoLabel(bdcRes.locality || "");
+    const bCity = cleanGeoLabel(bdcRes.city || "");
+    const bProv = cleanGeoLabel(bdcRes.principalSubdivision || "");
+    if (!area && bLoc) area = bLoc;
+    if (!city && bCity) city = bCity;
+    if (!province && bProv) province = bProv;
+    // Check BigDataCloud informative administrative levels for district/neighborhood
+    if ((!area || area === city) && Array.isArray(bdcRes.localityInfo?.administrative)) {
+      const fineAdmin = bdcRes.localityInfo.administrative
+        .filter(x => x && x.name && Number(x.adminLevel) >= 8)
+        .sort((x, y) => Number(y.adminLevel) - Number(x.adminLevel))[0];
+      if (fineAdmin && fineAdmin.name) {
+        const cand = cleanGeoLabel(fineAdmin.name);
+        if (cand && cand !== city) area = cand;
+      }
+    }
+  }
+
+  if (!city) city = cleanGeoLabel(fallbackCity) || area || tr("مکان فعلی", "شوێنی ئێستا", "Current Location");
+  if (!area) area = city;
+  if (district === area || district === city) district = "";
+  // Normalize Persian "تهران" if Nominatim returns English "Tehran" in FA mode
+  if (cfg.lang !== "en") {
+    const enToFaCity = { tehran: "تهران", karaj: "کرج", mashhad: "مشهد", isfahan: "اصفهان", shiraz: "شیراز", tabriz: "تبریز", ahvaz: "اهواز", rasht: "رشت", qom: "قم", urmia: "ارومیه", sanandaj: "سنندج", kermanshah: "کرمانشاه" };
+    if (enToFaCity[city.toLowerCase()]) city = enToFaCity[city.toLowerCase()];
+    if (enToFaCity[province.toLowerCase()]) province = enToFaCity[province.toLowerCase()];
+    if (enToFaCity[area.toLowerCase()]) area = enToFaCity[area.toLowerCase()];
+  }
+
+  return { lat: cleanLat, lon: cleanLon, area, district, city, province };
+}
+
 async function detectUserLocation(manualPrompt = false) {
   if (!manualPrompt && !cfg.autoLoc) return;
   if (window.AndroidBridge && typeof window.AndroidBridge.hasLocationPermission === "function") {
     if (!window.AndroidBridge.hasLocationPermission()) {
       if (manualPrompt) {
         try { if (window.AndroidBridge.requestLocationPermission) window.AndroidBridge.requestLocationPermission(); } catch (e) {}
-        try {
-          if (window.AndroidBridge.showNativeToast) {
-            window.AndroidBridge.showNativeToast(tr("برای تشخیص مکان شما، ابتدا مجوز موقعیت مکانی را تأیید کنید", "بۆ دیاریکردنی شوێنەکەت، سەرەتا مۆڵەتی شوێن بدە", "Please grant Location permission first"));
-          }
-        } catch (e) {}
+        showAppNotice(tr("برای تشخیص دقیق محله و هواشناسی محل شما، مجوز موقعیت مکانی (GPS) را تأیید کنید.", "تکایە مۆڵەتی GPS بدە بۆ دیاریکردنی وردی شوێنەکەت.", "Please grant GPS Location permission for neighborhood-level weather & AQI."), 4200);
       }
       return;
     }
@@ -1442,67 +1558,109 @@ async function detectUserLocation(manualPrompt = false) {
       if (pSt.state !== "granted") return;
     } catch (e) { return; }
   }
+
   const btn = document.getElementById("autoLocBtn");
   if (btn && manualPrompt) {
-    btn.textContent = "⏳ مکان‌یابی...";
+    btn.textContent = "⏳ GPS...";
     btn.style.opacity = "0.75";
   }
 
-  const applyDetectedCoords = async (lat, lon, fallbackCityName = "") => {
-    const cleanLat = Number(Number(lat).toFixed(4));
-    const cleanLon = Number(Number(lon).toFixed(4));
-    let cityName = fallbackCityName;
-    try {
-      const langParam = (cfg.lang === "ku") ? "ku" : "fa";
-      const rg = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${cleanLat}&longitude=${cleanLon}&localityLanguage=${langParam}`).then(r => r.json()).catch(() => null);
-      if (rg) {
-        cityName = rg.city || rg.locality || rg.principalSubdivision || fallbackCityName || "مکان فعلی";
+  const applyDetectedCoords = async (lat, lon, accuracyM = null, source = "gps", fallbackCityName = "") => {
+    // On silent background autoLoc, skip refresh if user moved < 350m and last check was < 15 min ago
+    if (!manualPrompt && cfg.exactLoc && isFinite(cfg.exactLoc.lat) && isFinite(cfg.exactLoc.lon)) {
+      const movedKm = haversineKm(lat, lon, cfg.exactLoc.lat, cfg.exactLoc.lon);
+      if (movedKm < 0.35 && (Date.now() - Number(cfg.exactLoc.updatedAt || 0) < 15 * 60 * 1000)) {
+        return;
       }
-    } catch (e) {}
-    if (!cityName) cityName = "مکان فعلی";
-    addAndSelectCity(cityName, cleanLat, cleanLon);
+    }
+
+    const place = await resolveHyperLocalPlace(lat, lon, fallbackCityName);
+    const exactLocObj = {
+      lat: place.lat,
+      lon: place.lon,
+      area: place.area,
+      district: place.district,
+      city: place.city,
+      province: place.province,
+      accuracyM: (accuracyM !== null && isFinite(Number(accuracyM))) ? Math.round(Number(accuracyM)) : null,
+      source: source,
+      updatedAt: Date.now()
+    };
+
+    // Keep parent city in cfg.city for holiday/province matching while storing exact neighborhood in cfg.exactLoc!
+    const storedCityName = place.city || place.area;
+    selectCity(place.lat, place.lon, storedCityName, place.province, exactLocObj);
+
+    const shortLbl = (place.area && place.area !== place.city)
+      ? `${place.area} (${place.city})`
+      : place.area;
     if (btn) {
-      btn.textContent = "✅ " + cityName;
+      btn.textContent = "✅ " + (place.area || place.city).slice(0, 14);
       btn.style.opacity = "1";
-      setTimeout(() => { if (btn) btn.textContent = "🎯 مکان من"; }, 2500);
+      setTimeout(() => { if (btn) btn.textContent = tr("🎯 مکان من", "🎯 شوێنەکەم", "🎯 My Spot"); }, 2600);
+    }
+    if (manualPrompt && typeof showAppNotice === "function") {
+      const srcTxt = source === "gps"
+        ? tr(`موقعیت دقیق ثبت شد: ${shortLbl}`, `شوێنی ورد تۆمار کرا: ${shortLbl}`, `Exact GPS location set: ${shortLbl}`)
+        : tr(`موقعیت تقریبی (از طریق IP): ${shortLbl} — برای دقت محله‌ای، GPS گوشی را روشن کنید.`, `شوێنی نزیککراوە (IP): ${shortLbl}`, `Approximate IP location: ${shortLbl} — enable GPS for neighborhood precision.`);
+      showAppNotice((source === "gps" ? "📡 " : "🌐 ") + srcTxt, 4200);
     }
   };
 
-  // 1. Try Browser GPS Geolocation if available (skip in Chrome sandbox; use IP fallback)
-  if (window.__SMARTCAL_PLATFORM__ !== "chrome" && "geolocation" in navigator) {
-    try {
-      const pos = await new Promise((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: false,
-          timeout: 5500,
-          maximumAge: 600000
-        });
-      });
-      if (pos && pos.coords) {
-        await applyDetectedCoords(pos.coords.latitude, pos.coords.longitude);
-        return;
-      }
-    } catch (e) {
-      // Fall through to IP geolocation if GPS permission denied or timed out
+  // 1. Native Android High-Accuracy LocationManager (GPS + Fused + Network)
+  if (window.AndroidBridge && typeof window.AndroidBridge.getExactLocationAsync === "function") {
+    const natLoc = await requestNativeAndroidGps(9500);
+    if (natLoc && isFinite(natLoc.lat) && isFinite(natLoc.lon)) {
+      await applyDetectedCoords(natLoc.lat, natLoc.lon, natLoc.accuracy, "gps");
+      return;
     }
   }
 
-  // 2. IP Geolocation Fallback (works seamlessly without permission popups)
+  // 2. Browser Geolocation API — Stage A: High-Accuracy GPS, Stage B: Indoor Wi-Fi/Cell fallback
+  if (window.__SMARTCAL_PLATFORM__ !== "chrome" && "geolocation" in navigator) {
+    const getPos = (highAcc, timeoutMs, maxAgeMs) => new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: highAcc,
+        timeout: timeoutMs,
+        maximumAge: maxAgeMs
+      });
+    });
+    try {
+      const pos = await getPos(true, 9500, 60000);
+      if (pos && pos.coords) {
+        await applyDetectedCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, "gps");
+        return;
+      }
+    } catch (e1) {
+      // Only fall back to low-accuracy if NOT explicitly denied by user (code !== 1)
+      if (!e1 || e1.code !== 1) {
+        try {
+          const pos2 = await getPos(false, 5500, 180000);
+          if (pos2 && pos2.coords) {
+            await applyDetectedCoords(pos2.coords.latitude, pos2.coords.longitude, pos2.coords.accuracy, "gps");
+            return;
+          }
+        } catch (e2) {}
+      }
+    }
+  }
+
+  // 3. IP Geolocation Fallback (explicitly tagged as approximate IP)
   try {
     const ipData = await fetch("https://ipwho.is/").then(r => r.json()).catch(() => null);
     if (ipData && ipData.success && ipData.latitude && ipData.longitude) {
-      await applyDetectedCoords(ipData.latitude, ipData.longitude, ipData.city || "");
+      await applyDetectedCoords(ipData.latitude, ipData.longitude, null, "ip", ipData.city || "");
       return;
     }
     const ipData2 = await fetch("https://ipapi.co/json/").then(r => r.json()).catch(() => null);
     if (ipData2 && ipData2.latitude && ipData2.longitude) {
-      await applyDetectedCoords(ipData2.latitude, ipData2.longitude, ipData2.city || "");
+      await applyDetectedCoords(ipData2.latitude, ipData2.longitude, null, "ip", ipData2.city || "");
       return;
     }
   } catch (e) {}
 
   if (btn && manualPrompt) {
-    btn.textContent = "🎯 مکان من";
+    btn.textContent = tr("🎯 مکان من", "🎯 شوێنەکەم", "🎯 My Spot");
     btn.style.opacity = "1";
     openCityModal();
   }
@@ -3634,7 +3792,7 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
     ? `https://api.waqi.info/feed/${encodeURIComponent(cityEnSlug)}/?token=${waqiTok}`
     : "";
   const boundsUrl = `https://api.waqi.info/v2/map/bounds/?latlng=${(latN - 0.5).toFixed(3)},${(lonN - 0.5).toFixed(3)},${(latN + 0.5).toFixed(3)},${(lonN + 0.5).toFixed(3)}&token=${waqiTok}`;
-  const omUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latN}&longitude=${lonN}&current=pm2_5,pm10,us_aqi&hourly=pm2_5,pm10&past_hours=12&forecast_hours=1&timezone=auto&_=${bust}`;
+  const omUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latN}&longitude=${lonN}&current=pm2_5,pm10,us_aqi,ozone,nitrogen_dioxide,dust&hourly=pm2_5,pm10&past_hours=12&forecast_hours=1&timezone=auto&_=${bust}`;
 
   // Fetch WAQI (geo + named city + city bounds) and Open-Meteo in parallel!
   const [waqiData, cityFeedData, boundsData, omData] = await Promise.all([
@@ -3745,18 +3903,24 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
     const fresh12 = candidates.filter(c => c.ageMs <= PREFERRED_AGE_MS);
     const pool = fresh12.length ? fresh12 : candidates;
     pool.sort((a, b) => a.dist - b.dist);
-    const near = pool.filter(s => s.dist <= 18).slice(0, 3);
     const chosen = pool[0];
+    const isExactGps = !!(cfg && cfg.exactLoc && cfg.exactLoc.source === "gps");
     let finalStAqi = chosen.aqi;
-    if (near.length >= 3) {
-      const sortedVals = near.map(s => s.aqi).sort((a, b) => a - b);
-      finalStAqi = sortedVals[1];
+    // In exact GPS mode, ALWAYS trust the nearest active sensor (neighborhood precision); only median-smooth in coarse city mode
+    if (!isExactGps) {
+      const near = pool.filter(s => s.dist <= 18).slice(0, 3);
+      if (near.length >= 3) {
+        const sortedVals = near.map(s => s.aqi).sort((a, b) => a - b);
+        finalStAqi = sortedVals[1];
+      }
     }
     window.__lastWaqiDiag = { code: "OK", detail: chosen.name };
     return {
       aqi: finalStAqi,
       pm25: chosen.pm25 !== null && chosen.pm25 !== undefined ? chosen.pm25 : omPm25,
       pm10: chosen.pm10 !== null && chosen.pm10 !== undefined ? chosen.pm10 : omPm10,
+      distKm: isFinite(chosen.dist) ? Math.round(chosen.dist * 10) / 10 : null,
+      localArea: (cfg && cfg.exactLoc && cfg.exactLoc.area) ? cfg.exactLoc.area : cityNameCur,
       source: "station",
       station: chosen.name,
       updatedAt: Date.now()
@@ -3787,6 +3951,10 @@ async function fetchRealtimeAqi(lat, lon, forceIqair = false) {
           aqi: Math.max(0, Math.min(500, Math.round(finalAqi))),
           pm25: curPm25 !== undefined && curPm25 !== null && isFinite(Number(curPm25)) ? Math.round(Number(curPm25) * 10) / 10 : null,
           pm10: curPm10 !== undefined && curPm10 !== null && isFinite(Number(curPm10)) ? Math.round(Number(curPm10) * 10) / 10 : null,
+          o3: isFinite(Number(omData.current.ozone)) ? Math.round(Number(omData.current.ozone)) : null,
+          no2: isFinite(Number(omData.current.nitrogen_dioxide)) ? Math.round(Number(omData.current.nitrogen_dioxide)) : null,
+          dust: isFinite(Number(omData.current.dust)) ? Math.round(Number(omData.current.dust)) : null,
+          localArea: (cfg && cfg.exactLoc && cfg.exactLoc.area) ? cfg.exactLoc.area : cityNameCur,
           source: "nowcast",
           station: "",
           updatedAt: Date.now()
@@ -3821,13 +3989,25 @@ function renderAqi(aqiInput){
   if(val>50&&val<=100)ico="🌤️";
   else if(val>100&&val<=150)ico="😷";
   else if(val>150)ico="🚨";
-  const srcTag = isObj
-    ? (aqiInput.source === "iqair"
-      ? "IQAir"
-      : (aqiInput.source === "station"
-        ? tr("ایستگاه زمینی", "وێستگەی زەمینی", "Ground Sensor")
-        : tr("سنجش لحظه‌ای (NowCast)", "پێوانەی ڕاستەوخۆ", "Live NowCast")))
-    : "";
+  let srcTag = "";
+  if (isObj) {
+    if (aqiInput.source === "iqair") {
+      srcTag = "IQAir";
+    } else if (aqiInput.source === "station") {
+      const cleanSt = String(aqiInput.station || "").split(",")[0].split("(")[0].trim().slice(0, 26);
+      const distStr = (aqiInput.distKm !== null && aqiInput.distKm !== undefined && isFinite(Number(aqiInput.distKm)))
+        ? ` (${fa(aqiInput.distKm)} ${tr("کیلومتر", "کم", "km")})`
+        : "";
+      srcTag = cleanSt
+        ? `${tr("ایستگاه", "وێستگە", "Sensor")} ${cleanSt}${distStr}`
+        : `${tr("ایستگاه زمینی", "وێستگەی زەمینی", "Ground Sensor")}${distStr}`;
+    } else {
+      const areaLbl = (cfg && cfg.exactLoc && cfg.exactLoc.area) ? cfg.exactLoc.area : (aqiInput.localArea || "");
+      srcTag = (cfg && cfg.exactLoc && areaLbl)
+        ? tr(`سنجش محلی ${areaLbl} (NowCast)`, `پێوانەی ${areaLbl} (NowCast)`, `Local ${areaLbl} (NowCast)`)
+        : tr("سنجش لحظه‌ای (NowCast)", "پێوانەی ڕاستەوخۆ", "Live NowCast");
+    }
+  }
   const subParts = [];
   if (isObj && aqiInput.pm25 !== null && aqiInput.pm25 !== undefined && isFinite(Number(aqiInput.pm25))) {
     const pmRaw = Number(aqiInput.pm25);
@@ -3857,11 +4037,56 @@ function renderAqi(aqiInput){
 }
 let lastWeatherDataObj = null;
 let lastWeatherCityName = "";
+function getWeatherCacheSuffix(lat, lon, cityName) {
+  if (cfg && cfg.exactLoc && isFinite(Number(cfg.exactLoc.lat)) && isFinite(Number(cfg.exactLoc.lon))) {
+    return `loc_${Number(lat).toFixed(2)}_${Number(lon).toFixed(2)}`;
+  }
+  return String(cityName || "تهران");
+}
+
 function renderWeatherData(data,cityName,isCached=false){
   if(data) { lastWeatherDataObj = data; lastWeatherCityName = cityName; }
-  document.getElementById("wCity").textContent=trCity(cityName);
-  if(!data||!data.current_weather||!data.daily){document.getElementById("wDesc").textContent=tr("عدم دریافت اطلاعات جوی","نەبوونی زانیاری کەشوهەوا","Weather data unavailable");return;}
-  const cw=data.current_weather;
+  const ex = (cfg && cfg.exactLoc && typeof cfg.exactLoc === "object") ? cfg.exactLoc : null;
+  const primaryTitle = (ex && ex.area) ? ex.area : trCity(cityName);
+  const wCityEl = document.getElementById("wCity");
+  if (wCityEl) wCityEl.textContent = primaryTitle;
+
+  const subEl = document.getElementById("wLocSub");
+  if (subEl) {
+    const parts = [];
+    if (ex) {
+      const hierarchy = [ex.district, (ex.city && ex.city !== ex.area) ? ex.city : ""].filter(Boolean);
+      if (hierarchy.length) parts.push(`<span>${esc(hierarchy.join("، "))}</span>`);
+      if (ex.source === "gps") {
+        const accStr = (ex.accuracyM && ex.accuracyM <= 999) ? ` (±${fa(ex.accuracyM)}${tr("م", "م", "m")})` : "";
+        parts.push(`<span class="w-loc-badge">📡 ${tr("موقعیت دقیق GPS", "شوێنی وردی GPS", "Exact GPS")}${accStr}</span>`);
+      } else {
+        parts.push(`<span class="w-loc-badge" style="opacity:.8">🌐 ${tr("موقعیت تقریبی IP", "شوێنی IP", "Approx. IP")}</span>`);
+      }
+    }
+    if (data && isFinite(Number(data.elevation)) && Number(data.elevation) > 0) {
+      parts.push(`<span style="color:var(--sec);font-weight:500">🏔️ ${tr("ارتفاع", "بەرزی", "Elev.")} ${fa(Math.round(Number(data.elevation)))}${tr("م", "م", "m")}</span>`);
+    }
+    if (parts.length) {
+      subEl.innerHTML = parts.join(`<span style="opacity:.45">•</span>`);
+      subEl.style.display = "flex";
+    } else {
+      subEl.style.display = "none";
+      subEl.innerHTML = "";
+    }
+  }
+
+  const cw = data && (data.current_weather || (data.current ? {
+    temperature: data.current.temperature_2m,
+    weathercode: data.current.weather_code,
+    windspeed: data.current.wind_speed_10m,
+    is_day: data.current.is_day
+  } : null));
+  if(!data || !cw || !data.daily){
+    document.getElementById("wDesc").textContent=tr("عدم دریافت اطلاعات جوی","نەبوونی زانیاری کەشوهەوا","Weather data unavailable");
+    return;
+  }
+  const cur = data.current || {};
   const isDay = isCurrentlyDaytime(cw);
   const [ico,txt]=wCodeInfo(cw.weathercode, isDay);
   currentWeatherCode=cw.weathercode;
@@ -3880,7 +4105,7 @@ function renderWeatherData(data,cityName,isCached=false){
       const todayNotes=(notes[dayKey(tod.jy,tod.jm,tod.jd)]||[]).map(x=>normNote(x).t);
       const todayEvs=getEv(tod.jy,tod.jm,tod.jd).map(x=>x[0]);
       const summary=[...todayNotes,...todayEvs].join(" • ")||"Smart Cal";
-      window.AndroidBridge.updateWidgetData(trCity(cityName), ico+" "+fa(Math.round(cw.temperature))+"°", summary);
+      window.AndroidBridge.updateWidgetData(primaryTitle, ico+" "+fa(Math.round(cw.temperature))+"°", summary);
     }catch(e){}
   }
 
@@ -3890,59 +4115,103 @@ function renderWeatherData(data,cityName,isCached=false){
   const hiLbl = tr("بیشینه","بەرزترین","H:");
   const loLbl = tr("کمینه","نزمترین","L:");
   document.getElementById("wHiLo").textContent=`${hiLbl} ${fa(Math.round(data.daily.temperature_2m_max[0]))}° / ${loLbl} ${fa(Math.round(data.daily.temperature_2m_min[0]))}°`;
+
+  // Populate Hyper-Local Microclimate Metrics Strip (Feels-like, Humidity, Rain %, UV)
+  const metBox = document.getElementById("wMetrics");
+  if (metBox) {
+    const hasRich = (cur.apparent_temperature !== undefined || cur.relative_humidity_2m !== undefined || Array.isArray(data.daily.precipitation_probability_max));
+    if (hasRich) {
+      metBox.style.display = "grid";
+      const feelsV = cur.apparent_temperature !== undefined ? cur.apparent_temperature : cw.temperature;
+      const humV = cur.relative_humidity_2m;
+      const rainProbArr = data.daily.precipitation_probability_max || [];
+      const rainV = isFinite(Number(rainProbArr[0])) ? Math.round(Number(rainProbArr[0])) : null;
+      const uvArr = data.daily.uv_index_max || [];
+      const uvV = isFinite(Number(uvArr[0])) ? Math.round(Number(uvArr[0]) * 10) / 10 : null;
+      const fEl = document.getElementById("wFeelsVal"); if (fEl) fEl.textContent = fa(Math.round(feelsV)) + "°";
+      const hEl = document.getElementById("wHumVal"); if (hEl) hEl.textContent = isFinite(Number(humV)) ? (fa(Math.round(Number(humV))) + (cfg.lang === "en" ? "%" : "٪")) : "--";
+      const rEl = document.getElementById("wRainVal"); if (rEl) rEl.textContent = rainV !== null ? (fa(rainV) + (cfg.lang === "en" ? "%" : "٪")) : "--";
+      const uEl = document.getElementById("wUvVal"); if (uEl) uEl.textContent = uvV !== null ? fa(uvV) : "--";
+    } else {
+      metBox.style.display = "none";
+    }
+  }
+
   const nowT = new Date();
   const timeStr = fa(String(nowT.getHours()).padStart(2,"0"))+":"+fa(String(nowT.getMinutes()).padStart(2,"0"));
   document.getElementById("wUpd").textContent=isCached?tr("در حال بروزرسانی زنده...","نوێکردنەوەی زیندوو...","Updating live..."):(tr("بروزرسانی ","نوێکرایەوە ","Updated ")+timeStr);
   if(!isCached) updatePersistentStatusDate(false);
+
   const dBox=document.getElementById("wForecast");dBox.innerHTML="";
   const wdNames = getWD_SAT();
+  const dCodes = data.daily.weathercode || data.daily.weather_code || [];
+  const dRain = data.daily.precipitation_probability_max || [];
   for(let i=0;i<4;i++){
     const dt=new Date(data.daily.time[i]);
     const satIdx = (dt.getDay() + 1) % 7;
     const dName=i===0?tr("امروز","ئەمڕۆ","Today"):wdNames[satIdx];
-    const [dIco]=wCodeInfo(data.daily.weathercode[i], true);
-    dBox.innerHTML+=`<div class="w-day">${dName} ${dIco}<b>${fa(Math.round(data.daily.temperature_2m_max[i]))}° / ${fa(Math.round(data.daily.temperature_2m_min[i]))}°</b></div>`;
+    const [dIco]=wCodeInfo(dCodes[i], true);
+    const rp = isFinite(Number(dRain[i])) ? Math.round(Number(dRain[i])) : 0;
+    const rainTag = rp >= 25 ? `<span class="w-day-rain">💧${fa(rp)}${cfg.lang==="en"?"%":"٪"}</span>` : "";
+    dBox.innerHTML+=`<div class="w-day">${dName} ${dIco}<b>${fa(Math.round(data.daily.temperature_2m_max[i]))}° / ${fa(Math.round(data.daily.temperature_2m_min[i]))}°</b>${rainTag}</div>`;
   }
 }
-
-
 
 let weatherFetching = false;
 async function fetchWeather(force=false){
   if (weatherFetching && !force) return;
   weatherFetching = true;
   updateNotifBtnUI();
-  const [lat,lon,name]=cfg.city.split(",");
-  const cached=JSON.parse(localStorage.getItem("w_cache_"+name)||"null");
-  const cachedAqiObj=readFreshAqiCache(name);
+  const [latRaw,lonRaw,name]=cfg.city.split(",");
+  const lat = (cfg && cfg.exactLoc && isFinite(Number(cfg.exactLoc.lat))) ? Number(cfg.exactLoc.lat).toFixed(5) : Number(latRaw || 35.6892).toFixed(5);
+  const lon = (cfg && cfg.exactLoc && isFinite(Number(cfg.exactLoc.lon))) ? Number(cfg.exactLoc.lon).toFixed(5) : Number(lonRaw || 51.3890).toFixed(5);
+  const cacheKey = getWeatherCacheSuffix(lat, lon, name);
+  const displayPlace = (cfg && cfg.exactLoc && cfg.exactLoc.area) ? cfg.exactLoc.area : name;
+
+  const cached=JSON.parse(localStorage.getItem("w_cache_"+cacheKey)||localStorage.getItem("w_cache_"+name)||"null");
+  const cachedAqiObj=readFreshAqiCache(cacheKey) || readFreshAqiCache(name);
   const prevAqiNum=cachedAqiObj ? Number(cachedAqiObj.aqi) : null;
   if(cached) renderWeatherData(cached,name,true);
   renderAqi(cachedAqiObj);
   const bust = Date.now();
   try{
+    const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&forecast_days=5&timezone=auto&_=${bust}`;
     const [res, liveAqiObj]=await Promise.all([
-      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto&_=${bust}`, {cache:"no-store"}),
+      fetch(forecastUrl, {cache:"no-store"}),
       fetchRealtimeAqi(lat, lon).catch(()=>null)
     ]);
     const data=await res.json();
+    if (data && data.current) {
+      data.current_weather = {
+        temperature: data.current.temperature_2m,
+        weathercode: data.current.weather_code,
+        windspeed: data.current.wind_speed_10m,
+        is_day: data.current.is_day
+      };
+    }
+    if (data && data.daily && data.daily.weather_code && !data.daily.weathercode) {
+      data.daily.weathercode = data.daily.weather_code;
+    }
     const prevCode=cached?.current_weather?.weathercode;
     const newCode=data?.current_weather?.weathercode;
     if(prevCode!==undefined && newCode!==undefined && prevCode!==newCode){
       const [,newTxt]=wCodeInfo(newCode, isCurrentlyDaytime(data.current_weather));
-      sendWeatherAlert(`تغییر شرایط جوی در ${name}`,`وضعیت هوا به «${newTxt}» تغییر کرد (دما: ${fa(Math.round(data.current_weather.temperature))} درجه).`);
+      sendWeatherAlert(`تغییر شرایط جوی در ${displayPlace}`,`وضعیت هوا به «${newTxt}» تغییر کرد (دما: ${fa(Math.round(data.current_weather.temperature))} درجه).`);
     }
-    localStorage.setItem("w_cache_"+name,JSON.stringify(data));
+    localStorage.setItem("w_cache_"+cacheKey,JSON.stringify(data));
+    if (cacheKey !== name) localStorage.setItem("w_cache_"+name,JSON.stringify(data));
     renderWeatherData(data,name,false);
 
     if(liveAqiObj && isFinite(Number(liveAqiObj.aqi))){
       const aqi = Number(liveAqiObj.aqi);
       if(aqi>100 && (prevAqiNum===null || prevAqiNum<=100 || Math.abs(aqi-prevAqiNum)>=15)){
-        sendWeatherAlert(`هشدار آلودگی هوا در ${name}`,`شاخص آلودگی هوا به ${fa(Math.round(aqi))} (${aqiMeta(aqi)[0]}) رسید.`);
+        sendWeatherAlert(`هشدار آلودگی هوا در ${displayPlace}`,`شاخص آلودگی هوا به ${fa(Math.round(aqi))} (${aqiMeta(aqi)[0]}) رسید.`);
       }
-      localStorage.setItem("aqi_cache_"+name,JSON.stringify(liveAqiObj));
+      localStorage.setItem("aqi_cache_"+cacheKey,JSON.stringify(liveAqiObj));
+      if (cacheKey !== name) localStorage.setItem("aqi_cache_"+name,JSON.stringify(liveAqiObj));
       renderAqi(liveAqiObj);
     } else if (!cachedAqiObj) {
-      localStorage.removeItem("aqi_cache_"+name);
+      localStorage.removeItem("aqi_cache_"+cacheKey);
       renderAqi(null);
     }
   }catch(e){

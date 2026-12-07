@@ -19,7 +19,12 @@ import android.app.Activity
 import android.net.Uri
 import android.speech.RecognizerIntent
 import android.os.Build
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -369,6 +374,14 @@ class MainActivity : AppCompatActivity() {
             val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
             runOnUiThread {
                 webView.evaluateJavascript("window.onNativeCalendarPermissionResult && window.onNativeCalendarPermissionResult($granted);", null)
+            }
+        }
+        if (requestCode == 1012) {
+            val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+            runOnUiThread {
+                try {
+                    webView.evaluateJavascript("window.onNativeLocationPermissionResult && window.onNativeLocationPermissionResult($granted);", null)
+                } catch (_: Exception) {}
             }
         }
         if (requestCode == REQ_PERM_VOICE_MIC) {
@@ -1071,6 +1084,112 @@ class MainActivity : AppCompatActivity() {
                     arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
                     1012
                 )
+            }
+        }
+
+        @SuppressLint("MissingPermission")
+        @JavascriptInterface
+        fun getExactLocationAsync(reqId: String) {
+            val idEsc = JSONObject.quote(reqId)
+            fun deliver(loc: Location?) {
+                val payload = JSONObject().apply {
+                    if (loc != null) {
+                        put("ok", true)
+                        put("lat", loc.latitude)
+                        put("lon", loc.longitude)
+                        put("accuracy", loc.accuracy.toDouble())
+                        put("provider", loc.provider ?: "gps")
+                    } else {
+                        put("ok", false)
+                    }
+                }.toString()
+                val resEsc = JSONObject.quote(payload)
+                if (this@MainActivity::webView.isInitialized && !isDestroyed) {
+                    webView.post {
+                        try {
+                            webView.evaluateJavascript("window.__onNativeLocationResult && window.__onNativeLocationResult($idEsc, $resEsc);", null)
+                        } catch (_: Exception) {}
+                    }
+                }
+            }
+            if (!hasLocationPermission()) {
+                deliver(null)
+                return
+            }
+            runOnUiThread {
+                try {
+                    val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                    if (lm == null) { deliver(null); return@runOnUiThread }
+                    val providers = mutableListOf<String>()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && lm.isProviderEnabled(LocationManager.FUSED_PROVIDER)) {
+                        providers.add(LocationManager.FUSED_PROVIDER)
+                    }
+                    if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) providers.add(LocationManager.GPS_PROVIDER)
+                    if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) providers.add(LocationManager.NETWORK_PROVIDER)
+
+                    var bestCached: Location? = null
+                    val nowMs = System.currentTimeMillis()
+                    for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
+                        try {
+                            val l = lm.getLastKnownLocation(p)
+                            if (l != null) {
+                                if (bestCached == null || l.time > bestCached.time) bestCached = l
+                            }
+                        } catch (_: Exception) {}
+                    }
+                    if (bestCached != null && (nowMs - bestCached.time) < 120_000L && bestCached.accuracy <= 120f) {
+                        deliver(bestCached)
+                        return@runOnUiThread
+                    }
+                    if (providers.isEmpty()) {
+                        deliver(bestCached)
+                        return@runOnUiThread
+                    }
+
+                    var finished = false
+                    val handler = Handler(Looper.getMainLooper())
+                    val activeListeners = mutableListOf<LocationListener>()
+                    val finishOnce: (Location?) -> Unit = { loc ->
+                        if (!finished) {
+                            finished = true
+                            activeListeners.forEach { try { lm.removeUpdates(it) } catch (_: Exception) {} }
+                            activeListeners.clear()
+                            deliver(loc ?: bestCached)
+                        }
+                    }
+
+                    val timeoutRun = Runnable { finishOnce(bestCached) }
+                    handler.postDelayed(timeoutRun, 8000L)
+
+                    for (prov in providers) {
+                        try {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                lm.getCurrentLocation(prov, null, mainExecutor) { loc ->
+                                    if (loc != null && !finished) {
+                                        handler.removeCallbacks(timeoutRun)
+                                        finishOnce(loc)
+                                    }
+                                }
+                            } else {
+                                val listener = object : LocationListener {
+                                    override fun onLocationChanged(loc: Location) {
+                                        handler.removeCallbacks(timeoutRun)
+                                        finishOnce(loc)
+                                    }
+                                    @Deprecated("Deprecated in Java")
+                                    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+                                    override fun onProviderEnabled(provider: String) {}
+                                    override fun onProviderDisabled(provider: String) {}
+                                }
+                                activeListeners.add(listener)
+                                @Suppress("DEPRECATION")
+                                lm.requestSingleUpdate(prov, listener, Looper.getMainLooper())
+                            }
+                        } catch (_: Exception) {}
+                    }
+                } catch (_: Exception) {
+                    deliver(null)
+                }
             }
         }
 
