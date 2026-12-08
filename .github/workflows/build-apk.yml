@@ -1,80 +1,42 @@
-name: Build SmartCal Release APK
+name: Build release APK
 
 on:
   push:
-    branches:
-      - main
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set up JDK 17
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
-
-      - name: Set up Python & Pillow for dynamic icons
-        if: hashFiles('generate_icons.py') != ''
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Generate dynamic icons
-        if: hashFiles('generate_icons.py') != ''
-        run: |
-          python -m pip install --upgrade pip pillow fonttools
-          python generate_icons.py
-
-      - name: Decode Release Keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          mkdir -p app
-          echo "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > app/smartcal-release.jks
-          test -s app/smartcal-release.jks
-
+          java-version: '17'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Build signed Release APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleRelease --no-daemon
-
-      - name: Remove temporary Keystore
-        if: always()
-        run: rm -f app/smartcal-release.jks
-
-      - name: Upload Release APK artifact
+      - name: Generate icons when available
+        run: |
+          if [ -f generate_icons.py ]; then
+            python3 generate_icons.py
+          else
+            echo "generate_icons.py not present; skipping icon generation"
+          fi
+      - name: Ensure Gradle wrapper exists
+        run: |
+          if [ ! -f gradlew ]; then gradle wrapper --gradle-version 8.7; fi
+          chmod +x gradlew
+      - name: Assemble release APK
+        run: ./gradlew assembleRelease
+      - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: SmartCal-Release-APK
+          name: SmartCal-release-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-
-      - name: Extract versionName for release tag
-        id: ver
-        run: |
-          VER_NAME=$(grep -oE 'versionName\s*=\s*"[^"]+"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
-          test -n "$VER_NAME"
-          echo "tag=v${VER_NAME}" >> "$GITHUB_OUTPUT"
-          echo "title=SmartCal v${VER_NAME}" >> "$GITHUB_OUTPUT"
-
-      - name: Publish to GitHub Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.ver.outputs.tag }}
-          name: ${{ steps.ver.outputs.title }}
-          files: app/build/outputs/apk/release/*.apk
-          make_latest: true
