@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" id="metaThemeColor" content="#F4F6FA">
+<meta name="theme-color" id="metaThemeColorLight" media="(prefers-color-scheme: light)" content="#F4F6FA">
+<meta name="theme-color" id="metaThemeColorDark" media="(prefers-color-scheme: dark)" content="#0C0F14">
+<meta name="color-scheme" id="metaColorScheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" id="metaAppleStatusBar" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Smart Cal">
+<link rel="icon" id="dynFavicon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" id="dynAppleIcon" href="./icon-512.png">
+<title>Smart Cal - تقویم هوشمند جامع</title>
+<link rel="manifest" id="dynManifest" href="./manifest.json">
+<link rel="stylesheet" href="./css/app.css">
+
+</head>
+<body class="app-booting">
+<script>
+(function(){
+  try {
+    var raw = localStorage.getItem("cal_cfg_v4");
+    var c = raw ? JSON.parse(raw) : {};
+    var sysDark = (window.AndroidBridge && typeof window.AndroidBridge.isSystemDarkMode === "function")
+      ? !!window.AndroidBridge.isSystemDarkMode()
+      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var isDark = c.systemSync ? sysDark : (c.theme === "dark" || ((c.theme === "auto" || !c.theme) && sysDark));
+    if (isDark) {
+      document.documentElement.setAttribute("data-boot-dark", "1");
+    }
+  } catch (e) {}
+})();
+</script>
+
+<div id="smartSplash" aria-hidden="true">
+  <div class="splash-emblem">
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="13" width="48" height="43" rx="8" stroke="#FFFFFF" stroke-width="4"/>
+      <line x1="8" y1="24" x2="56" y2="24" stroke="#FFFFFF" stroke-width="4"/>
+      <line x1="20" y1="7" x2="20" y2="17" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="44" y1="7" x2="44" y2="17" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M22 33H33V44H22V33Z" stroke="#F87171" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 37H42V48H31V37Z" stroke="#60A5FA" stroke-width="4" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="splash-title" id="splashAppTitle">Smart Cal</div>
+  <div class="splash-sub-row" id="splashMetaRow">تقویم هوشمند جامع</div>
+  <div class="splash-bar"></div>
+</div>
+
+<script>
+window.__splashStartMs = Date.now();
+window.__dismissSmartSplash = function() {
+  if (window.__splashDone) return;
+  window.__splashDone = true;
+  var elapsed = Date.now() - (window.__splashStartMs || 0);
+  var waitMs = (window.__SMARTCAL_PLATFORM__ === "chrome") ? 0 : Math.max(0, 850 - elapsed);
+  setTimeout(function() {
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() {
+        document.documentElement.removeAttribute("data-boot-dark");
+        document.body.classList.remove("app-booting");
+        var sp = document.getElementById("smartSplash");
+        if (sp) {
+          sp.classList.add("hide");
+          setTimeout(function() { if (sp.parentNode) sp.remove(); }, 600);
+        }
+      });
+    });
+  }, waitMs);
+};
+// Hard safety fallback (2.4s max)
+setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSplash(); }, 2400);
+</script>
+<div class="app">
+  <!-- Top Bar (Cleaned: Today pill + Style, Converter & Settings neatly fitted across FA / KU / EN) -->
+  <div class="bar">
+    <div class="pill" id="todBtn" title="بازگشت به تاریخ امروز">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="12" cy="15" r="1.5" fill="currentColor"/></svg>
+      <span id="todBtnTxt">امروز</span>
+    </div>
+    <div class="actions">
+      <button class="ibtn" id="topStyleBtn" title="انتخاب سبک طراحی">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0 0 20 2.5 2.5 0 0 0 2.5-2.5c0-.6-.2-1.2-.6-1.6-.4-.4-.6-1-.6-1.6a2.5 2.5 0 0 1 2.5-2.5H16a6 6 0 0 0 6-6c0-5.5-4.5-9.8-10-9.8z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1" fill="currentColor"/></svg>
+        <span>طراحی</span>
+      </button>
+      <button class="ibtn" id="openGlobalSearch" onclick="openGlobalSearchModal()" title="جستجوی سراسری در یادداشت‌ها، اقساط و تعطیلات">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span id="openGlobalSearchTxt">جستجو</span>
+      </button>
+      <button class="ibtn" id="openJumpDate" onclick="openJumpDateModal()" title="پرش به تاریخ دلخواه">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>تاریخ</span>
+      </button>
+      <button class="ibtn" id="openConv" title="مبدل تاریخ و محاسبه فاصله دو تاریخ">
+        <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        <span>مبدل و فاصله</span>
+      </button>
+      <button class="ibtn" id="installPwaBtn" onclick="triggerPwaInstall()" style="display:none;background:var(--pri);color:var(--onpri);border:none" title="نصب وب‌اپلیکیشن روی گوشی">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>نصب</span>
+      </button>
+      <button class="ibtn" id="openSet" title="تنظیمات، زبان و اعلان">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>تنظیمات</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- PWA Install Banner (Android Chrome & iOS Safari) -->
+  <div class="install-card" id="pwaInstallBanner">
+    <div style="line-height:1.6">
+      <b style="color:var(--pri);display:block">📲 نصب نسخه وب‌اپلیکیشن تمام‌صفحه (Edge-to-Edge)</b>
+      <span id="pwaInstallHint" style="color:var(--sec)">نصب مستقیم روی صفحه اصلی گوشی بدون نوار مرورگر</span>
+    </div>
+    <div style="display:flex;gap:5px;flex-shrink:0">
+      <button class="ibtn" id="pwaBannerAction" onclick="triggerPwaInstall()" style="background:var(--pri);color:var(--onpri);border:none;height:30px">نصب اپ</button>
+      <button class="ibtn" onclick="dismissInstallBanner()" style="height:30px;padding:0 7px">✕</button>
+    </div>
+  </div>
+
+  <!-- VIEW 1: CALENDAR -->
+  <div class="view active" id="view-cal">
+    <!-- Birthday Global Surprise Banner (Shown on user's birthday) -->
+    <div id="calBdayBanner" style="display:none"></div>
+
+    <!-- Redesigned Expandable Weather + AQI Card -->
+    <div class="w-card" id="weatherCard" data-reorder-group="cal" data-reorder-item="weatherCard">
+      <div class="w-top w-summary-hit" onclick="toggleWeatherDetails()" role="button" tabindex="0" aria-expanded="false" aria-controls="wDetailsWrap" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleWeatherDetails();}">
+        <div class="w-main" style="min-width:0">
+          <div class="w-ico-wrap" id="wIcon">⛅</div>
+          <div class="w-title-col" style="min-width:0">
+            <div class="w-city-row">
+              <b id="wCity" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">تهران</b>
+            </div>
+            <div class="w-desc" id="wDesc">در حال دریافت وضعیت هوا...</div>
+          </div>
+        </div>
+        <div class="w-temp-col">
+          <div class="w-temp" id="wTemp">--°</div>
+          <div class="w-hilo" id="wHiLo">--° / --°</div>
+        </div>
+      </div>
+      <!-- Air Quality Index (AQI) Bar (Always visible in compact & expanded states) -->
+      <div id="aqiBar" onclick="toggleWeatherDetails()" style="cursor:pointer;margin-top:9px;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid var(--brd);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px">
+        <div id="aqiLabel" style="display:flex;flex-direction:column;gap:2px;min-width:0">
+          <span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap">🌿 <span style="unicode-bidi:isolate">شاخص کیفیت هوا <span dir="ltr" style="unicode-bidi:isolate">(AQI)</span>:</span> <b id="aqiVal" style="unicode-bidi:isolate">--</b></span>
+        </div>
+        <span id="aqiStatus" class="tag" style="font-weight:700;flex-shrink:0">در حال بررسی...</span>
+      </div>
+      <!-- Expandable Details Drawer (Collapsed by default) -->
+      <div class="w-details-wrap" id="wDetailsWrap" aria-hidden="true">
+        <div class="w-details-inner">
+          <!-- Tidy Single-Row Action Bar -->
+          <div class="w-actions-bar">
+            <button type="button" class="w-city-btn" id="autoLocBtn" onclick="event.stopPropagation();detectUserLocation(true)" title="تشخیص موقعیت دقیق محله با GPS">🎯 مکان من</button>
+            <button type="button" class="w-city-btn" id="openCityBtn" onclick="event.stopPropagation();openCityModal()">📍 شهر</button>
+            <button type="button" class="w-city-btn" id="wNotifBtn" onclick="event.stopPropagation();toggleWeatherNotif()" title="اعلان تغییر وضعیت جوی">🔕 هشدار</button>
+          </div>
+          <!-- Organized Location, GPS, Elevation, Wind & Update Strip -->
+          <div class="w-info-box">
+            <div class="w-loc-sub" id="wLocSub" style="display:none"></div>
+            <div class="w-meta"><span id="wWind">💨 --</span><span class="w-meta-sep">•</span><span id="wUpd">کش آفلاین</span></div>
+          </div>
+          <!-- Hyper-Local Microclimate Metrics Strip -->
+          <div class="w-metrics" id="wMetrics" style="display:none">
+            <div class="w-met"><span>🌡️ دمای حسی</span><b id="wFeelsVal">--°</b></div>
+            <div class="w-met"><span>💧 رطوبت</span><b id="wHumVal">--٪</b></div>
+            <div class="w-met"><span>🌧️ احتمال بارش</span><b id="wRainVal">--٪</b></div>
+            <div class="w-met"><span>☀️ اشعه UV</span><b id="wUvVal">--</b></div>
+          </div>
+          <div class="w-days" id="wForecast"></div>
+        </div>
+      </div>
+      <!-- Clean Expand / Collapse Pill Footer -->
+      <button type="button" class="w-expand-btn" id="wExpandBtn" onclick="toggleWeatherDetails(event)" aria-expanded="false" aria-controls="wDetailsWrap">
+        <span id="wExpandLabel">جزئیات بیشتر و پیش‌بینی</span>
+        <svg class="w-expand-chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
+
+    <!-- Optional Prayer Times Card (v74) -->
+    <div class="prayer-card" id="prayerTimesCard">
+      <div class="pro-head">
+        <span class="pro-title" id="prayerCardTitle">🕌 اوقات شرعی امروز</span>
+        <button type="button" class="w-city-btn" id="prayerCityBtn" onclick="openCityModal('prayer')" style="font-size:11px;padding:4px 9px">📍 -- ▾</button>
+      </div>
+      <div class="prayer-grid" id="prayerTimesGrid"></div>
+    </div>
+
+    <!-- Calendar Grid (Monthly / Yearly + Fullscreen + Go To Today inside Calendar) -->
+    <div id="topEmergencyBanner" class="top-emg-banner" role="alert"></div>
+    <div class="card cal-card" id="calCard" data-reorder-group="cal" data-reorder-item="calCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap">
+        <div class="seg">
+          <button id="modeMonth" class="act" onclick="setCalMode('month')">ماهانه</button>
+          <button id="modeYear" onclick="setCalMode('year')">سالانه</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px">
+          <button type="button" class="ibtn" id="cycleCalTypeBtn" onclick="cycleCalendarType()" style="height:30px;width:30px;padding:0;border-radius:10px;justify-content:center" title="تغییر نوع تقویم (شمسی / کوردی / میلادی)">
+            <svg viewBox="0 0 24 24" style="width:15px;height:15px"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h8"/><path d="M12 12v6"/></svg>
+          </button>
+          <button class="ibtn" id="goTodayBtn" style="background:var(--pri);color:var(--onpri);border:none;height:30px;border-radius:10px;padding:0 10px;font-size:11px">
+            <svg viewBox="0 0 24 24" style="width:13px;height:13px"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+            <span>برو به امروز</span>
+          </button>
+          <button class="ibtn" id="fsBtn" onclick="toggleCalFullscreen()" style="height:30px;padding:0 9px;font-size:11px;border-radius:10px">⛶ تمام‌صفحه</button>
+        </div>
+      </div>
+      <div class="mhead">
+        <button class="ibtn" id="prev" title="ماه/سال قبل" aria-label="ماه قبل"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><polyline points="9 18 15 12 9 6"/></svg></button>
+        <div id="calHeaderTap" onclick="handleCalHeaderClick()" title="کلیک برای تمام‌صفحه و جابجایی ماهانه/سالانه" style="text-align:center;cursor:pointer;padding:2px 10px;border-radius:12px">
+          <b id="jTit" style="font-size:16px"></b>
+          <div id="gTit" style="font-size:11px;color:var(--sec);margin-top:2px"></div>
+        </div>
+        <button class="ibtn" id="next" title="ماه/سال بعد" aria-label="ماه بعد"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><polyline points="15 18 9 12 15 6"/></svg></button>
+      </div>
+      <div id="calScrollArea" style="touch-action:pan-y;user-select:none;overflow-x:auto;scroll-behavior:smooth">
+        <div id="monthWrap">
+          <div class="grid" id="wdHeader">
+            <div class="wd">ش</div><div class="wd">ی</div><div class="wd">د</div><div class="wd">س</div><div class="wd">چ</div><div class="wd">پ</div><div class="wd f">ج</div>
+          </div>
+          <div class="grid" id="days"></div>
+        </div>
+        <div id="yearWrap" class="yr-grid" style="display:none;max-height:360px;overflow-y:auto;padding-left:2px"></div>
+      </div>
+    </div>
+
+    <!-- Selected Day + Personal Notes -->
+    <div class="card" id="dayDetailCard" data-reorder-group="cal" data-reorder-item="dayDetailCard">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
+        <b id="selTit" style="font-size:14px"></b>
+        <div style="display:flex;gap:4px">
+          <button type="button" class="copy-date-btn" id="copyJalaliDateBtn" onclick="copySingleDate('j')">📋 شمسی</button>
+          <button type="button" class="copy-date-btn" id="copyGregDateBtn" onclick="copySingleDate('g')">📋 میلادی</button>
+        </div>
+      </div>
+      <div class="sub-dates" id="selSub"></div>
+      <div id="sunTimesBox" style="margin-top:9px;padding:8px 11px;border-radius:13px;background:var(--sub);border:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;gap:8px"></div>
+      <div id="yearTahvilBox" style="margin-top:8px;padding:9px 11px;border-radius:13px;background:var(--sub);border:1px solid var(--brd)"></div>
+      <div id="emergencyHolBox"></div>
+      <div id="happyBannerBox"></div>
+      <div id="evBox"></div>
+      <div id="dayNotesBox" class="day-notes-box" style="display:none"></div>
+    </div>
+
+    <!-- Month Events (Updatable) -->
+    <div class="card" id="monthEvCard" data-reorder-group="cal" data-reorder-item="monthEvCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap">
+        <b style="font-size:13px;color:var(--sec)">مناسبت‌ها و تعطیلات این ماه</b>
+        <div style="display:flex;gap:5px;align-items:center">
+          <button type="button" class="w-city-btn" onclick="detectAndSyncUserCountry(true)" title="تشخیص خودکار کشور محل حضور">🌐 تشخیص کشور</button>
+          <button class="ibtn" style="height:28px;font-size:11px;padding:0 8px" onclick="updateHolidaysOnline()">🔄 بروزرسانی مناسبت‌ها</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding:7px 9px;border-radius:12px;background:var(--sub);border:1px solid var(--brd)">
+        <select id="countryEvSelect" onchange="onCountryChange(this.value)" style="flex:1;min-width:130px;padding:5px 8px;font-size:11.5px;background:var(--card)"></select>
+        <button type="button" class="fchip act" id="toggleWorldDaysBtn" style="font-size:10.5px;padding:4px 8px" onclick="toggleWorldDaysFilter()">✅ روزهای جهانی</button>
+        <button type="button" class="fchip act" id="toggleCountryHolBtn" style="font-size:10.5px;padding:4px 8px" onclick="toggleCountryHolFilter()">✅ مناسبت‌ها</button>
+      </div>
+      <div id="evSyncStatus" style="font-size:10px;color:var(--sec);margin-bottom:4px"></div>
+      <div id="monthEvBox"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: MARKET (GOLD, COIN, CURRENCY IN TOMAN) -->
+  <div class="view" id="view-mkt">
+    <div class="card">
+      <div class="mkt-head">
+        <div>
+          <b id="mktMainHdrTitle" style="font-size:15px">💰 نرخ لحظه‌ای طلا، سکه و ارز</b>
+          <div style="font-size:11px;color:var(--sec);margin-top:2px" id="mktUpd">در حال اتصال به پایگاه داده نرخ لحظه‌ای...</div>
+        </div>
+        <button class="ibtn" id="mktRefreshBtn" onclick="fetchMarket(true)">🔄 بروزرسانی</button>
+      </div>
+
+      <div class="mkt-toolbar" id="mktCustomToolbar">
+        <div class="mkt-cat-pills" id="mktCatFilterChips">
+          <button type="button" class="fchip act" data-mcat="all" onclick="setMarketCatFilter('all', this)">همه</button>
+          <button type="button" class="fchip" data-mcat="metals" onclick="setMarketCatFilter('metals', this)">طلا و فلزات</button>
+          <button type="button" class="fchip" data-mcat="fx" onclick="setMarketCatFilter('fx', this)">ارزها</button>
+        </div>
+        <button type="button" class="ibtn" id="mktWatchToggleBtn" onclick="toggleMarketWatchPanel()" style="color:var(--pri);border-color:var(--pri)">⚙️ اولویت</button>
+      </div>
+
+      <div class="mkt-watch-panel" id="mktWatchPanel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+          <div>
+            <b id="mktWatchPanelTitle" style="font-size:12px;color:var(--pri)">⭐ انتخاب دارایی‌ها و تعیین اولویت نمایش</b>
+            <div id="mktWatchPanelSub" style="font-size:10px;color:var(--sec)">با ⬆️⬇️ اولویت را بالا/پایین ببرید و با ⭐ در اولویت ویژه قرار دهید</div>
+          </div>
+          <div style="display:flex;gap:5px">
+            <button type="button" id="mktWatchResetBtn" class="ibtn" onclick="resetMarketWatchPrefs()" style="height:26px;padding:0 8px;font-size:10.5px">♻️ پیش‌فرض</button>
+          </div>
+        </div>
+        <div id="mktWatchItemsList" style="display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto"></div>
+      </div>
+
+      <div class="mkt-sec-wrap" id="mktBlocksWrap">
+        <div id="mktGoldBlock" data-reorder-group="mkt" data-reorder-item="mktGoldBlock">
+          <b id="mktGoldSecTitle" style="font-size:12px;color:var(--sec);display:block;margin:4px 0 6px">🪙 بازار طلا، نقره و سکه</b>
+          <div class="mkt-list" id="goldList"></div>
+        </div>
+        <div id="mktFxBlock" data-reorder-group="mkt" data-reorder-item="mktFxBlock">
+          <b id="mktFxSecTitle" style="font-size:12px;color:var(--sec);display:block;margin:4px 0 6px">💵 نرخ ارزهای خارجی (تومان)</b>
+          <div class="mkt-list" id="fxList"></div>
+        </div>
+      </div>
+
+      <!-- v74 PRO ASSET TOOLS: Portfolio, Price Alerts, Quick Converter -->
+      <div class="pro-card" id="mktProSuiteCard">
+        <div class="pro-head">
+          <span class="pro-title" id="mktProSuiteTitle">💼 ابزارهای حرفه‌ای دارایی</span>
+          <div class="pro-tabs" id="mktProTabs">
+            <button type="button" class="fchip act" data-ptab="pf" onclick="switchMktProTab('pf',this)">💼 سبد دارایی</button>
+            <button type="button" class="fchip" data-ptab="alert" onclick="switchMktProTab('alert',this)">🔔 هشدار قیمت</button>
+            <button type="button" class="fchip" data-ptab="conv" onclick="switchMktProTab('conv',this)">⇄ مبدل نرخ</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Portfolio Tracker -->
+        <div id="mktProTab-pf" style="display:flex;flex-direction:column;gap:8px">
+          <div class="pf-hero">
+            <div class="pf-donut-wrap">
+              <svg viewBox="0 0 42 42" id="pfDonutSvg"><circle cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--brd)" stroke-width="5"/></svg>
+              <div class="pf-donut-center" id="pfDonutCount">۰ دارایی</div>
+            </div>
+            <div style="flex:1;min-width:150px;display:flex;flex-direction:column;gap:3px">
+              <span class="pro-sub" id="pfTotalLbl">ارزش کل سبد دارایی شما:</span>
+              <b id="pfTotalToman" style="font-size:17px;color:var(--pri)">۰ تومان</b>
+              <div style="display:flex;gap:10px;font-size:11px;color:var(--sec);flex-wrap:wrap">
+                <span id="pfTotalUsd">≈ $0</span>
+                <span id="pfDailyChg">تغییر روزانه: ۰٪</span>
+              </div>
+            </div>
+          </div>
+          <div class="pro-row">
+            <select id="pfAssetSel" style="flex:1.4;min-width:125px;font-size:11.5px;padding:7px 8px"></select>
+            <input type="number" step="any" min="0" id="pfQtyInp" placeholder="مقدار / تعداد" style="flex:1;min-width:85px;font-size:11.5px;padding:7px 8px">
+            <button type="button" id="pfAddBtn" class="ibtn" onclick="addPortfolioItem()" style="background:var(--pri);color:var(--onpri);border:none;padding:0 12px;height:34px">➕ افزودن</button>
+          </div>
+          <div id="pfItemsList" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
+
+        <!-- Tab 2: Price Alerts -->
+        <div id="mktProTab-alert" style="display:none;flex-direction:column;gap:8px">
+          <div class="pro-sub" id="paHelpTxt">برای هر دارایی سقف یا کف قیمتی (تومان) تعیین کنید تا هنگام عبور نرخ، اعلان دریافت کنید.</div>
+          <div class="pro-row">
+            <select id="paAssetSel" style="flex:1.3;min-width:120px;font-size:11.5px;padding:7px 8px"></select>
+            <select id="paDirSel" style="width:92px;font-size:11.5px;padding:7px 6px">
+              <option id="paOptAbove" value="above">📈 بالای</option>
+              <option id="paOptBelow" value="below">📉 زیر</option>
+            </select>
+            <input type="text" inputmode="numeric" autocomplete="off" dir="ltr" id="paTargetInp" oninput="onPaTargetInput(this)" placeholder="قیمت هدف (تومان)" style="flex:1;min-width:115px;font-size:12px;font-weight:700;padding:7px 9px;text-align:center">
+            <button type="button" id="paAddBtn" class="ibtn" onclick="addPriceAlert()" style="background:var(--pri);color:var(--onpri);border:none;padding:0 12px;height:34px">🔔 ثبت</button>
+          </div>
+          <div id="paTargetWords" style="display:none;font-size:11px;font-weight:700;color:var(--pri);background:var(--card);border:1px solid var(--brd);border-radius:11px;padding:7px 10px;line-height:1.55"></div>
+          <div id="paList" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
+
+        <!-- Tab 3: Quick Rate Converter -->
+        <div id="mktProTab-conv" style="display:none;flex-direction:column;gap:8px">
+          <div class="pro-row">
+            <input type="number" step="any" id="mcAmtInp" value="1" oninput="calcMarketConverter()" style="flex:1;min-width:90px;font-size:13px;font-weight:700;padding:8px 10px">
+            <select id="mcFromSel" onchange="calcMarketConverter()" style="flex:1.2;min-width:115px;font-size:11.5px;padding:8px"></select>
+            <button type="button" class="ibtn" onclick="swapMarketConverter()" title="جابجایی" style="height:36px;padding:0 10px">⇄</button>
+            <select id="mcToSel" onchange="calcMarketConverter()" style="flex:1.2;min-width:115px;font-size:11.5px;padding:8px"></select>
+          </div>
+          <div id="mcResultBox" style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:800;color:var(--pri);text-align:center">--</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: ALL NOTES (REVOLUTIONIZED SMART NOTES & TASK HUB) -->
+  <div class="view" id="view-notes">
+    <div class="card">
+      <div class="mkt-head">
+        <div>
+          <b style="font-size:15px" id="notesHubTitle">📒 استودیو هوشمند یادداشت و وظایف</b>
+          <div style="font-size:11px;color:var(--sec);margin-top:2px" id="notesStatsSub">مدیریت پیشرفته یادداشت‌ها، چک‌لیست‌ها و یادآورهای صوتی</div>
+        </div>
+        <div style="display:flex;gap:5px">
+          <button class="ibtn" title="خروجی متنی از یادداشت‌ها" onclick="exportNotesAsText()">📤 خروجی</button>
+          <button class="ibtn" style="background:var(--pri);color:var(--onpri);border:none;padding:0 12px" onclick="openNoteModal()">➕ یادداشت جدید</button>
+        </div>
+      </div>
+
+      <div class="notes-sec-wrap" id="notesBlocksWrap">
+      <!-- Smart Productivity Progress Bar -->
+      <div id="notesProgBlock" data-reorder-group="notes" data-reorder-item="notesProgBlock" style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd)">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:5px">
+          <span style="color:var(--sec)">📊 پیشرفت انجام کارها و یادآورها</span>
+          <b id="notesProgPct" style="color:var(--pri)">۰٪</b>
+        </div>
+        <div style="height:7px;background:var(--card);border-radius:99px;overflow:hidden">
+          <div id="notesProgBar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--pri),var(--grn));border-radius:99px;transition:width .35s"></div>
+        </div>
+      </div>
+
+      <!-- v74 Recurring Reminders & Installments (اقساط، چک‌ها و یادآورهای تکرارشونده) -->
+      <div class="pro-card" id="recurringBlock" style="margin-top:0">
+        <div class="pro-head">
+          <div>
+            <span class="pro-title" id="recBlockTitle">🔁 اقساط، چک‌ها و یادآورهای تکرارشونده</span>
+            <div class="pro-sub" id="recBlockSub">تکرار ماهانه، هفتگی یا سالانه با هشدار روز قبل و همان روز</div>
+          </div>
+          <button type="button" id="recAddToggleBtn" class="ibtn" onclick="toggleRecurringForm()" style="font-size:11px;color:var(--pri);border-color:var(--pri)">➕ افزودن قسط/تکرار</button>
+        </div>
+        <div id="recFormBox" style="display:none;flex-direction:column;gap:7px;background:var(--card);padding:10px;border-radius:12px;border:1px solid var(--brd)">
+          <input type="text" id="recTitleInp" placeholder="عنوان (مثلاً: قسط وام مسکن، اجاره، تمدید بیمه...)" style="font-size:12px;padding:7px 9px">
+          <div class="pro-grid3">
+            <select id="recFreqSel" style="font-size:11px;padding:6px">
+              <option id="recOptMonthly" value="monthly">ماهانه</option>
+              <option id="recOptWeekly" value="weekly">هفتگی</option>
+              <option id="recOptYearly" value="yearly">سالانه</option>
+            </select>
+            <input type="number" id="recDayInp" min="1" max="31" value="1" placeholder="روز ماه (۱ تا ۳۱)" style="font-size:11px;padding:6px">
+            <input type="time" id="recTimeInp" value="09:00" style="font-size:11px;padding:6px">
+          </div>
+          <div class="pro-row" style="justify-content:space-between;font-size:11px">
+            <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="recNotifyPrev" checked><span id="recNotifyPrevLbl">هشدار ۱ روز قبل</span></label>
+            <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="recNotifySame" checked><span id="recNotifySameLbl">هشدار همان روز</span></label>
+            <button type="button" id="recSaveBtn" class="ibtn" onclick="saveRecurringItem()" style="background:var(--pri);color:var(--onpri);border:none;padding:0 12px;height:30px">💾 ذخیره</button>
+          </div>
+        </div>
+        <div id="recurringList" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+
+      <!-- Quick Voice & NLP Smart Entry Bar -->
+      <div id="notesQuickBlock" data-reorder-group="notes" data-reorder-item="notesQuickBlock" style="background:var(--sub);padding:9px 10px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;gap:5px;align-items:center">
+          <input type="text" id="hubQuickNoteInp" placeholder="✍️ ثبت هوشمند (مثلاً: فردا ساعت ۱۰ جلسه کاری #مهم)..." style="flex:1;background:var(--card);font-size:12px;padding:8px 10px" onkeydown="if(event.key==='Enter')addHubQuickNote()">
+          <button class="ibtn" id="voiceDictBtn" onclick="startVoiceNote('hubQuickNoteInp', event)" title="تایپ صوتی هوشمند (فارسی/کوردی/انگلیسی)" style="background:var(--card);padding:0 8px">🎙️</button>
+          <button class="ibtn" id="hubAiNoteBtn" onclick="addHubQuickNoteAI()" title="تحلیل هوشمند جمله پیچیده با هوش مصنوعی (AI)" style="background:var(--pri-bg);color:var(--pri);border-color:var(--pri);padding:0 8px">✨ AI</button>
+          <button class="ibtn" id="hubAddNoteBtn" onclick="addHubQuickNote()" style="background:var(--pri);color:var(--onpri);border:none;padding:0 11px">ثبت</button>
+        </div>
+        <div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:2px">
+          <button type="button" class="fchip" style="font-size:10px;padding:3px 8px" onclick="insertNoteTemplate('💼 جلسه کاری ساعت ۱۰ صبح #کاری')">💼 قالب جلسه</button>
+          <button type="button" class="fchip" style="font-size:10px;padding:3px 8px" onclick="insertNoteTemplate('💰 سررسید قسط / چک بانکی #مالی')">💰 یادآور مالی</button>
+          <button type="button" class="fchip" style="font-size:10px;padding:3px 8px" onclick="insertNoteTemplate('🛒 لیست خرید روزانه:\n- نان و لبنیات\n- میوه و سبزیجات')">🛒 چک‌لیست خرید</button>
+          <button type="button" class="fchip" style="font-size:10px;padding:3px 8px" onclick="insertNoteTemplate('🎂 تبریک تولد / سالگرد #مهم')">🎂 یادآور تولد</button>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="notes-toolbar" id="notesFilterBlock" data-reorder-group="notes" data-reorder-item="notesFilterBlock" style="margin-bottom:0">
+        <input type="text" id="noteSearchInput" placeholder="🔍 جستجو در متن، تگ‌ها (#) یا دسته‌بندی یادداشت‌ها..." oninput="renderAllNotes()">
+        <div class="notes-filters" id="noteFilterChips">
+          <button class="fchip act" onclick="setNoteFilter('all',this)">همه</button>
+          <button class="fchip" onclick="setNoteFilter('pinned',this)">📌 سنجاق‌شده</button>
+          <button class="fchip" onclick="setNoteFilter('high',this)">🔥 اولویت بالا</button>
+          <button class="fchip" onclick="setNoteFilter('alarm',this)">⏰ دارای هشدار</button>
+          <button class="fchip" onclick="setNoteFilter('active',this)">⏳ در جریان</button>
+          <button class="fchip" onclick="setNoteFilter('done',this)">✅ انجام‌شده</button>
+          <button class="fchip" id="fchipSelDay" onclick="setNoteFilter('selday',this)">📅 روز انتخابی</button>
+          <button class="fchip" id="fchipCurMonth" onclick="setNoteFilter('curmonth',this)">🗓️ این ماه</button>
+        </div>
+      </div>
+
+      <!-- Saved Notes List -->
+      <div id="notesListBlock" data-reorder-group="notes" data-reorder-item="notesListBlock">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <b id="notesListSecTitle" style="font-size:12px;color:var(--sec)">🗂️ لیست یادداشت‌ها و چک‌لیست‌ها</b>
+          <span id="notesListSecHint" style="font-size:10px;color:var(--sec)">لمس تاریخ = پرش به روز در تقویم</span>
+        </div>
+        <div id="allNotesBox" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 4: HOROSCOPE & DAILY OMEN -->
+  <div class="view" id="view-fal">
+    <div class="card">
+      <div class="mkt-head">
+        <div>
+          <b style="font-size:15px" id="falMainTitle">🔮 طالع‌بینی و فال روزانه</b>
+          <div style="font-size:11px;color:var(--sec);margin-top:2px" id="falDateSub">بر اساس تاریخ تولد و انرژی امروز</div>
+        </div>
+        <button type="button" class="ibtn" id="aiFalBtn" onclick="fetchAiDailyFal(true)" style="font-size:11.5px;color:var(--pri);border-color:var(--pri)">✨ طالع AI جدید</button>
+      </div>
+
+      <!-- Birthday Surprise Box (Appears automatically on user's birthday) -->
+      <div id="falBdaySurprise" style="display:none"></div>
+
+      <!-- Birthdate Selector -->
+      <div style="background:var(--sub);padding:11px;border-radius:15px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px">
+        <b style="font-size:12px;color:var(--pri)" id="falBirthTitle">🎂 تاریخ تولد شما (شمسی):</b>
+        <div class="row3">
+          <select id="bDay"></select>
+          <select id="bMon"></select>
+          <select id="bYear"></select>
+        </div>
+        <button class="pbtn" id="falSaveBirthBtn" style="padding:9px;font-size:12px" onclick="saveBirthAndCalcFal()">✨ ثبت تاریخ تولد و مشاهده طالع روزانه</button>
+      </div>
+
+      <!-- Zodiac & Chinese Animal Badges -->
+      <div id="falBadges" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"></div>
+
+      <!-- Daily Horoscope Cards -->
+      <div id="falContent" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Navigation -->
+<div class="nav">
+  <div class="nav-in">
+    <div id="navActivePill" aria-hidden="true"></div>
+    <button class="nbtn act" id="nav-cal" onclick="switchTab('cal')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><rect x="8" y="14" width="3" height="3" rx="0.5" fill="currentColor"/></svg>
+      تقویم
+    </button>
+    <button class="nbtn" id="nav-mkt" onclick="switchTab('mkt')">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><path d="M15 9a6 6 0 1 1-6 6"/><path d="M9 7v4m-1.5-2h3"/></svg>
+      دارایی‌ها
+    </button>
+    <button class="nbtn" id="nav-fal" onclick="switchTab('fal')">
+      <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+      طالع و فال
+    </button>
+    <button class="nbtn" id="nav-notes" onclick="switchTab('notes')">
+      <span class="nav-badge" id="notesOpenBadge">0</span>
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+      یادداشت‌ها
+    </button>
+  </div>
+</div>
+
+<!-- Modern UI Style Picker Modal -->
+<div class="modal" id="styleModal">
+  <div class="sheet">
+    <div class="s-head"><b id="styleModalTit">🎨 طراحی، زبان، فونت و پوسته</b><button class="ibtn" onclick="closeModals()">✕</button></div>
+    <div class="sn-card" id="systemSyncCard">
+      <div class="sn-top">
+        <div class="sn-meta">
+          <b class="sn-title" id="systemSyncTitle">🎨 هماهنگی با رنگ و تم گوشی</b>
+          <span class="sn-sub" id="systemSyncSub">تطبیق رنگ والپیپر (Material You) و حالت شب/روز گوشی روی تم انتخابی شما</span>
+        </div>
+        <label class="sc-switch" aria-label="هماهنگی با رنگ و تم گوشی">
+          <input type="checkbox" id="setSystemSync" onchange="toggleSystemSync(this.checked)">
+          <span class="sc-switch-track"></span>
+        </label>
+      </div>
+    </div>
+    <div class="sn-card" id="weatherAtmCard">
+      <div class="sn-top">
+        <div class="sn-meta">
+          <b class="sn-title" id="weatherAtmTitle">🌦️ تطبیق خودکار با آب‌وهوا و فصل</b>
+          <span class="sn-sub" id="atmStatusText">تنظیم خودکار رنگ و حال‌وهوای برنامه با فصل و هوای شهر</span>
+        </div>
+        <label class="sc-switch" aria-label="تطبیق خودکار با آب‌وهوا و فصل">
+          <input type="checkbox" id="setAutoAtm" onchange="cfg.autoAtm=this.checked;localStorage.setItem('cal_cfg_v4',JSON.stringify(cfg));applyCfg();">
+          <span class="sc-switch-track"></span>
+        </label>
+      </div>
+    </div>
+    <div class="sn-card" id="festiveAutoCard">
+      <div class="sn-top">
+        <div class="sn-meta">
+          <b class="sn-title" id="festiveAutoTitle">🎉 تم و آیکون‌های مناسبتی خودکار</b>
+          <span class="sn-sub" id="festiveAutoSub">تغییر خودکار تم و آیکون‌ها در نوروز، کریسمس، یلدا و تولد شما</span>
+        </div>
+        <label class="sc-switch" aria-label="تم و آیکون‌های مناسبتی خودکار">
+          <input type="checkbox" id="setAutoFestive" onchange="cfg.autoFestive=this.checked;localStorage.setItem('cal_cfg_v4',JSON.stringify(cfg));applyCfg();">
+          <span class="sc-switch-track"></span>
+        </label>
+      </div>
+    </div>
+        <div class="sn-card" id="layoutOrderCard">
+      <div class="sn-top">
+        <div class="sn-meta">
+          <b class="sn-title" id="layoutOrderTitle">🔀 چیدمان و جابه‌جایی کارت‌ها</b>
+          <span class="sn-sub" id="layoutOrderSub">تغییر ترتیب دلخواه کارت‌ها در تمام بخش‌ها</span>
+        </div>
+        <button type="button" class="ibtn" id="startLayoutEditBtn" onclick="toggleLayoutEditMode(true)" style="background:var(--pri);color:var(--onpri);border:none;height:30px;padding:0 11px;border-radius:10px;font-size:11px">ویرایش</button>
+      </div>
+    </div>
+    <div class="sn-card" id="styleFontAndThemeCard" style="display:flex;flex-direction:column;gap:9px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div>
+          <b style="font-size:11px;color:var(--sec)">🌗 حالت پوسته</b>
+          <select id="styleThemeSel" style="margin-top:4px" onchange="applyStyleModalControl('theme', this.value)">
+            <option value="auto">خودکار (سیستم)</option>
+            <option value="light">روز (روشن)</option>
+            <option value="dark">شب (تیره)</option>
+          </select>
+        </div>
+        <div>
+          <b style="font-size:11px;color:var(--sec)">🌐 زبان برنامه</b>
+          <select id="styleLangSel" style="margin-top:4px" onchange="applyStyleModalControl('lang', this.value)">
+            <option value="fa">🇮🇷 فارسی</option>
+            <option value="ku">☀️ کوردی</option>
+            <option value="en">🇬🇧 English</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <b style="font-size:11px;color:var(--sec)">🔤 فونت یکپارچه برنامه (۷ فونت فارسی و چندزبانه)</b>
+        <select id="styleFontSel" style="margin-top:4px" onchange="applyStyleModalControl('font', this.value)">
+          <option value="vazirmatn">۱. وزیرمتن + اینتر (Vazirmatn)</option>
+          <option value="iransans">۲. شبنم / ایران‌سنس (Shabnam &amp; IRANSans)</option>
+          <option value="estedad">۳. آی‌بی‌ام پلکس (IBM Plex Sans Arabic)</option>
+          <option value="sahel">۴. ساحل (Sahel)</option>
+          <option value="notosans">۵. نوتو سنس (Noto Sans Arabic)</option>
+          <option value="notonaskh">۶. نوتو نسخ اصیل (Noto Naskh)</option>
+          <option value="dastkhat">۷. کایرو / ریدکس (Cairo &amp; Readex Pro)</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px dashed var(--brd)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <b id="styleFontScaleTitle" style="font-size:11.5px;color:var(--pri)">🔎 اندازه نوشته‌ها و خوانایی برنامه</b>
+          <span id="styleFontScaleVal" class="tag" style="font-size:10.5px;font-weight:800;color:var(--pri)">۱۰۰٪</span>
+        </div>
+        <input type="range" id="styleFontScale" min="90" max="118" step="2" value="100" oninput="onFontScaleInput(this.value)">
+        <div class="font-scale-presets">
+          <button type="button" class="fs-chip" data-fs="92" onclick="setFontScalePreset(92)">کوچک</button>
+          <button type="button" class="fs-chip act" data-fs="100" onclick="setFontScalePreset(100)">استاندارد</button>
+          <button type="button" class="fs-chip" data-fs="108" onclick="setFontScalePreset(108)">بزرگ</button>
+          <button type="button" class="fs-chip" data-fs="116" onclick="setFontScalePreset(116)">خیلی بزرگ</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px;border-top:1px dashed var(--brd)">
+        <div>
+          <b style="font-size:11px;color:var(--sec)">📅 تقویم اصلی</b>
+          <select id="styleCalTypeSel" style="margin-top:4px" onchange="applyStyleModalControl('calType', this.value)">
+            <option value="jalali">☀️ هجری شمسی</option>
+            <option value="kurdish">🏔️ کوردی</option>
+            <option value="gregorian">🌍 میلادی</option>
+          </select>
+        </div>
+        <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding-top:10px">
+          <label style="display:flex;align-items:center;justify-content:space-between;font-size:11px;cursor:pointer">
+            <span id="styleShowGLbl">تاریخ فرعی تقویم</span>
+            <input type="checkbox" id="styleShowG" onchange="applyStyleModalControl('showG', this.checked)">
+          </label>
+          <label style="display:flex;align-items:center;justify-content:space-between;font-size:11px;cursor:pointer">
+            <span id="styleShowWLbl">کارت آب‌وهوا</span>
+            <input type="checkbox" id="styleShowW" onchange="applyStyleModalControl('showW', this.checked)">
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="style-grid" id="styleCards"></div>
+    <div style="border-top:1px solid var(--brd);padding-top:10px">
+      <b style="font-size:12px;color:var(--sec)">رنگ تاکیدی (Accent Color)</b>
+      <div class="swatches" id="styleSwatches"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Custom City Search Modal -->
+<div class="modal" id="cityModal">
+  <div class="sheet">
+    <div class="s-head"><b id="cityModalTitle">📍 انتخاب یا افزودن شهر دلخواه</b><button class="ibtn" onclick="closeModals()">✕</button></div>
+    <div id="cityModalDesc" style="font-size:11px;color:var(--sec)">نام شهر مورد نظر خود را به فارسی یا انگلیسی جستجو کنید (مثلاً: سقز، بوکان، رشت، لندن، دبی):</div>
+    <div class="note-row">
+      <input type="text" id="citySearchInput" placeholder="نام هر شهر، بخش یا روستایی را بنویسید..." oninput="debouncedCitySearch()" onkeydown="if(event.key==='Enter')searchCityOnline()">
+      <button id="citySearchBtn" class="ibtn" style="background:var(--pri);color:var(--onpri);border:none;padding:0 14px" onclick="searchCityOnline()">جستجو</button>
+    </div>
+    <div id="citySearchResults" style="display:flex;flex-direction:column;gap:6px"></div>
+    <b id="savedCitiesLabel" style="font-size:12px;color:var(--sec);margin-top:4px">شهرهای ذخیره شده و پیش‌فرض:</b>
+    <div id="savedCitiesList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+  </div>
+</div>
+
+<!-- Create / Edit Note Modal (Upgraded with Priority, Color, Checklist & Voice) -->
+<div class="modal" id="noteModal">
+  <div class="sheet">
+    <div class="s-head"><b id="noteModalTitle">➕ ایجاد یادداشت هوشمند</b><button class="ibtn" onclick="closeModals()">✕</button></div>
+    <div>
+      <b style="font-size:11.5px;color:var(--sec)">تاریخ یادداشت (شمسی):</b>
+      <div class="row3" style="margin-top:5px">
+        <select id="nDay"></select>
+        <select id="nMon"></select>
+        <select id="nYear"></select>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+      <div>
+        <b style="font-size:11px;color:var(--sec)">دسته‌بندی:</b>
+        <select id="nCat" style="margin-top:4px;padding:7px">
+          <option value="شخصی">👤 شخصی</option>
+          <option value="کاری">💼 کاری و جلسه</option>
+          <option value="مالی">💰 مالی و چک</option>
+          <option value="خرید">🛒 خرید</option>
+          <option value="مهم">⭐ مهم و فوری</option>
+        </select>
+      </div>
+      <div>
+        <b style="font-size:11px;color:var(--sec)">اولویت:</b>
+        <select id="nPrio" style="margin-top:4px;padding:7px">
+          <option value="normal">🟢 عادی</option>
+          <option value="med">🟡 متوسط</option>
+          <option value="high">🔴 فوری / بالا</option>
+        </select>
+      </div>
+      <div>
+        <b style="font-size:11px;color:var(--sec)">ساعت هشدار:</b>
+        <input type="time" id="nTime" style="margin-top:4px;padding:6px">
+      </div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="font-size:11.5px;color:var(--sec)">متن یادداشت یا چک‌لیست (هر خط با - یک آیتم تیک‌دار می‌شود):</b>
+        <button type="button" class="ibtn" style="height:26px;font-size:10.5px;padding:0 8px" onclick="startVoiceNote('nText', event)">🎙️ تایپ صوتی</button>
+      </div>
+      <textarea id="nText" rows="4" placeholder="متن یادداشت را بنویسید...&#10;برای ساخت چک‌لیست، اول خط علامت - بگذارید:&#10;- آیتم اول&#10;- آیتم دوم" style="margin-top:5px"></textarea>
+    </div>
+    <div>
+      <b style="font-size:11px;color:var(--sec)">رنگ کارت یادداشت:</b>
+      <div style="display:flex;gap:8px;margin-top:5px" id="noteColorPicker">
+        <span class="sw act" data-col="" style="width:24px;height:24px;background:var(--sub);border:2px solid var(--txt)" onclick="selectNoteColor('')"></span>
+        <span class="sw" data-col="rgba(59,130,246,0.14)" style="width:24px;height:24px;background:#3B82F6" onclick="selectNoteColor('rgba(59,130,246,0.14)')"></span>
+        <span class="sw" data-col="rgba(16,185,129,0.14)" style="width:24px;height:24px;background:#10B981" onclick="selectNoteColor('rgba(16,185,129,0.14)')"></span>
+        <span class="sw" data-col="rgba(245,158,11,0.15)" style="width:24px;height:24px;background:#F59E0B" onclick="selectNoteColor('rgba(245,158,11,0.15)')"></span>
+        <span class="sw" data-col="rgba(236,72,153,0.14)" style="width:24px;height:24px;background:#EC4899" onclick="selectNoteColor('rgba(236,72,153,0.14)')"></span>
+        <span class="sw" data-col="rgba(139,92,246,0.14)" style="width:24px;height:24px;background:#8B5CF6" onclick="selectNoteColor('rgba(139,92,246,0.14)')"></span>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer">
+        <input type="checkbox" id="nDayBefore" style="width:17px;height:17px"> 🔔 یادآوری یک روز زودتر (برای جلسات و موعدهای مهم)
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer">
+        <input type="checkbox" id="nPin" style="width:17px;height:17px"> 📌 سنجاق کردن به بالای لیست یادداشت‌ها
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;color:var(--pri)">
+        <input type="checkbox" id="nSyncGcal" style="width:17px;height:17px"> <span id="nSyncGcalLbl">📅 ثبت همزمان در تقویم گوگل / گوشی</span>
+      </label>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr auto;gap:6px">
+      <button class="pbtn" onclick="saveNoteFromModal()">💾 ذخیره یادداشت</button>
+      <button type="button" class="ibtn" title="افزودن سریع به Google Calendar" onclick="openQuickGoogleCalFromModal()" style="padding:0 12px;font-size:12px">📅 Google</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quadruple Date Converter & Two-Date Difference Calculator Modal -->
+<div class="modal" id="convModal">
+  <div class="sheet">
+    <div class="s-head"><b>🔄 مبدل تاریخ و فاصله دو تاریخ</b><button class="ibtn" onclick="closeModals()">✕</button></div>
+    <div class="seg" style="width:100%;justify-content:center">
+      <button type="button" id="convTabConvert" class="act" style="flex:1" onclick="switchConvSubTab('convert')">🔄 مبدل تاریخ</button>
+      <button type="button" id="convTabDiff" style="flex:1" onclick="switchConvSubTab('diff')">📏 فاصله دو تاریخ</button>
+    </div>
+
+    <div id="convSubConvert" style="display:flex;flex-direction:column;gap:10px">
+      <select id="convMode" onchange="initConvInputs()">
+        <option value="j2g">مبدأ: تاریخ هجری شمسی (جلالی)</option>
+        <option value="k2g">مبدأ: تاریخ کوردی (کۆچی هەتاوی - ٢٧٢٦)</option>
+        <option value="g2j">مبدأ: تاریخ میلادی (Gregorian)</option>
+      </select>
+      <div class="row3">
+        <select id="cDay"></select>
+        <select id="cMon"></select>
+        <select id="cYear"></select>
+      </div>
+      <button class="pbtn" onclick="runConvert()">تبدیل تاریخ و نمایش در صفحه</button>
+      <div class="res" id="convRes">تاریخ را انتخاب کنید</div>
+    </div>
+
+    <div id="convSubDiff" style="display:none;flex-direction:column;gap:10px">
+      <div>
+        <b style="font-size:11.5px;color:var(--sec)">تاریخ شروع (شمسی):</b>
+        <div class="row3" style="margin-top:5px">
+          <select id="d1Day"></select>
+          <select id="d1Mon"></select>
+          <select id="d1Year"></select>
+        </div>
+      </div>
+      <div>
+        <b style="font-size:11.5px;color:var(--sec)">تاریخ پایان (شمسی):</b>
+        <div class="row3" style="margin-top:5px">
+          <select id="d2Day"></select>
+          <select id="d2Mon"></select>
+          <select id="d2Year"></select>
+        </div>
+      </div>
+      <button class="pbtn" onclick="calcDateDiff()">📏 محاسبه فاصله دو تاریخ</button>
+      <div class="res" id="diffRes">تاریخ شروع و پایان را انتخاب کنید</div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings + Typography + Week/Holidays + Kurdish Language + Backup/Restore Modal -->
+<div class="modal" id="setModal">
+  <div class="sheet">
+    <div class="s-head"><b id="setModalTit">⚙️ تنظیمات تقویم، شهر و پشتیبان‌گیری</b><button class="ibtn" onclick="closeModals()">✕</button></div>
+
+    <div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:8px">
+      <div>
+        <b style="font-size:12px;color:var(--pri)">🗓️ روز اول هفته در جدول تقویم</b>
+        <select id="setFirstDay" style="margin-top:4px;background:var(--card)" onchange="saveSettings()">
+          <option value="0">شنبه (استاندارد ایران و کوردستان)</option>
+          <option value="1">یکشنبه (Sunday - استاندارد آمریکا)</option>
+          <option value="2">دوشنبه (Monday - استاندارد اروپا / بین‌المللی)</option>
+        </select>
+      </div>
+      <div>
+        <b style="font-size:11.5px;color:var(--sec);display:block;margin-bottom:5px">🏖️ روزهای تعطیل آخر هفته (قابل انتخاب چندگانه):</b>
+        <div style="display:flex;flex-wrap:wrap;gap:5px" id="weekendChipsBox">
+          <span class="wk-chip" data-wd="0" onclick="toggleWeekendDay(0)">شنبه</span>
+          <span class="wk-chip" data-wd="1" onclick="toggleWeekendDay(1)">یکشنبه</span>
+          <span class="wk-chip" data-wd="2" onclick="toggleWeekendDay(2)">دوشنبه</span>
+          <span class="wk-chip" data-wd="3" onclick="toggleWeekendDay(3)">سه‌شنبه</span>
+          <span class="wk-chip" data-wd="4" onclick="toggleWeekendDay(4)">چهارشنبه</span>
+          <span class="wk-chip" data-wd="5" onclick="toggleWeekendDay(5)">پنج‌شنبه</span>
+          <span class="wk-chip act" data-wd="6" onclick="toggleWeekendDay(6)">جمعه</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+        <b style="font-size:12px;color:var(--sec)">شهر (آب‌وهوا و تعطیلات استانی)</b>
+        <div style="display:flex;gap:5px">
+          <button type="button" class="w-city-btn" onclick="openCityModal()">🔍 جستجوی آنلاین شهر</button>
+          <button type="button" class="w-city-btn" onclick="detectUserLocation(true)">🎯 مکان من</button>
+        </div>
+      </div>
+      <select id="setCity" style="margin-top:5px" onchange="saveSettings(true)">
+        <option value="35.6892,51.3890,تهران">تهران</option>
+      </select>
+    </div>
+
+    <div class="set-item"><span>همگام‌سازی خودکار تقویم با زبان</span><input type="checkbox" id="setAutoSyncCalLang" style="width:20px;height:20px" onchange="saveSettings()"></div>
+    <div class="set-item"><span>تشخیص خودکار موقعیت مکانی هنگام ورود</span><input type="checkbox" id="setAutoLoc" style="width:20px;height:20px" onchange="saveSettings()"></div>
+    <div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:6px">
+      <b style="font-size:11.5px;color:var(--pri)">🌿 ایستگاه زمینی کیفیت هوا (WAQI + EPA NowCast)</b>
+      <div style="font-size:10px;color:var(--sec);line-height:1.55">با وارد کردن توکن رایگان <span dir="ltr">aqicn.org/data-platform/token</span> اولویت با ایستگاه‌های زمینی فعال شهر است و در صورت آفلاین یا قدیمی بودن ایستگاه‌ها، به‌طور خودکار از موتور لحظه‌ای <b>EPA NowCast</b> استفاده می‌شود:</div>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="setWaqiToken" dir="ltr" placeholder="اختیاری — WAQI API Token" style="flex:1;height:34px;font-size:11.5px;padding:0 10px;border-radius:10px;border:1px solid var(--brd);background:var(--card);color:var(--txt)">
+        <button type="button" id="btnSaveWaqiToken" class="ibtn" onclick="saveWaqiTokenSetting()" style="height:34px;padding:0 12px;border-radius:10px;background:var(--pri);color:var(--onpri);border:none;font-size:11px;font-weight:700">ذخیره و تست</button>
+      </div>
+      <div id="waqiTokenStatus" style="font-size:10px;color:var(--sec);line-height:1.5;display:none"></div>
+    </div>
+    <div class="sn-card" id="statusNotifCard">
+      <div class="sn-top">
+        <div class="sn-meta">
+          <b class="sn-title" id="statusNotifTitle">🔔 تاریخ در نوار وضعیت</b>
+          <span class="sn-sub" id="statusNotifPermState">نمایش عدد روز در نوار بالای گوشی</span>
+        </div>
+        <label class="sc-switch" aria-label="اعلان تاریخ در نوار وضعیت">
+          <input type="checkbox" id="setStatusNotif" onchange="togglePersistentDateNotif(this.checked)">
+          <span class="sc-switch-track"></span>
+        </label>
+      </div>
+      <div class="sn-bar" id="statusNotifBar">
+        <div class="sn-preview-pill">
+          <span class="sn-badge-dot"><img id="previewStatusBadge" alt="badge" style="width:15px;height:15px;display:block"></span>
+          <span id="statusBadgePreviewLbl">پیش‌نمایش نوار بالا</span>
+        </div>
+        <button type="button" id="statusNotifRefreshBtn" class="ibtn" style="height:28px;padding:0 10px;font-size:11px;border-radius:999px;color:var(--pri);border-color:var(--pri)" onclick="activateOrRefreshStatusNotif()">🔄 بروزرسانی</button>
+      </div>
+      <div class="sn-cals-wrap" id="statusNotifCalsWrap">
+        <span class="sn-cals-lbl" id="statusNotifCalsLbl">📅 تقویم‌های نمایش‌داده‌شده در اعلان:</span>
+        <div class="sn-cals-chips" id="statusNotifCalsBox">
+          <button type="button" class="sn-cal-chip" data-ncal="jalali" onclick="toggleStatusNotifCalendar('jalali')">☀️ شمسی</button>
+          <button type="button" class="sn-cal-chip" data-ncal="kurdish" onclick="toggleStatusNotifCalendar('kurdish')">🏔️ کوردی</button>
+          <button type="button" class="sn-cal-chip" data-ncal="gregorian" onclick="toggleStatusNotifCalendar('gregorian')">🌍 میلادی</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Backup & Restore -->
+    <div style="border-top:1px solid var(--brd);padding-top:10px;display:flex;flex-direction:column;gap:8px">
+      <b style="font-size:12px;color:var(--sec)">💾 پشتیبان‌گیری و بازیابی یادداشت‌ها و تنظیمات</b>
+      <!-- AI Smart Notes Assistant Config (Optional, Local-Only) -->
+      <div id="aiNotesSettingsBox" style="background:var(--sub);padding:11px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:7px;margin-bottom:4px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <b id="aiNotesBoxTitle" style="font-size:12px;color:var(--pri)">✨ دستیار هوش مصنوعی یادداشت‌ها (AI)</b>
+          <span class="tag" style="font-size:10px">اختیاری • محلی</span>
+        </div>
+        <div id="aiNotesStatusText" style="font-size:11px;color:var(--sec);line-height:1.55">برای تحلیل جملات پیچیده و چندمرحله‌ای، کلید Gemini API یا لینک Cloudflare Worker خود را وارد کنید (فقط روی گوشی شما ذخیره می‌شود):</div>
+        <input id="aiNoteEndpointInp" type="text" placeholder="لینک Cloudflare Worker (اختیاری - مثلاً https://...workers.dev)" style="font-size:11px;direction:ltr;text-align:left" onchange="saveAiNotesCfg()">
+        <input id="aiNoteKeyInp" type="password" placeholder="یا کلید Gemini API (مثلاً AIzaSy...)" style="font-size:11px;direction:ltr;text-align:left" onchange="saveAiNotesCfg()">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px">
+          <button type="button" id="btnSaveAiCfg" class="ibtn" style="justify-content:center;font-size:11px;background:var(--pri);color:var(--onpri);border:none" onclick="saveAiNotesCfg(true)">💾 ذخیره تنظیمات AI</button>
+          <button type="button" id="btnTestAiCfg" class="ibtn" style="justify-content:center;font-size:11px" onclick="testAiNotesConnection()">🧪 تست اتصال AI</button>
+        </div>
+      </div>
+
+      <!-- Google & Personal Calendar Sync (Optional) -->
+      <div id="gcalSettingsBox" style="background:var(--sub);padding:11px;border-radius:14px;border:1px solid var(--bdr);display:flex;flex-direction:column;gap:8px;margin-bottom:4px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <b id="gcalBoxTitle" style="font-size:12px;color:var(--pri)">📅 همگام‌سازی با تقویم شخصی و گوگل</b>
+          <span id="gcalModeBadge" class="tag" style="font-size:10px">اختیاری</span>
+        </div>
+        <div id="gcalStatusText" style="font-size:11px;color:var(--sec);line-height:1.5">غیرفعال • در صورت تمایل برای نمایش و ثبت رویدادها متصل شوید</div>
+        <div id="gcalClientIdWrap" style="display:none;flex-direction:column;gap:4px">
+          <input id="gcalClientIdInput" type="text" placeholder="Google OAuth Client ID (برای نسخه وب/PWA)..." style="font-size:11px;direction:ltr;text-align:left" onchange="saveGcalClientId(this.value)">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <button type="button" id="gcalConnectBtn" class="pbtn" style="padding:8px;font-size:11.5px" onclick="connectPersonalCalendar()">🔗 اتصال به تقویم گوگل</button>
+          <button type="button" id="gcalSyncNowBtn" class="ibtn" style="justify-content:center;font-size:11.5px" onclick="syncPersonalCalendar(true)">🔄 همگام‌سازی الان</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <button type="button" id="gcalDisconnectBtn" class="ibtn" style="justify-content:center;font-size:11px;color:var(--hol);display:none" onclick="disconnectPersonalCalendar()">🔌 قطع اتصال</button>
+          <button type="button" id="gcalExportIcsBtn" class="ibtn" style="justify-content:center;font-size:11px" onclick="exportAllNotesIcs()">📥 خروجی تقویم (.ics)</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <button type="button" id="btnCopyBackupText" class="ibtn" style="justify-content:center" onclick="exportBackup()">📤 کپی کد پشتیبان</button>
+        <button type="button" id="btnRestoreBackupText" class="ibtn" style="justify-content:center" onclick="importBackup()">📥 بازیابی از متن</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">
+        <button type="button" id="btnFullJsonBackup" class="ibtn" style="justify-content:center;color:var(--pri);border-color:rgba(27,110,243,0.35)" onclick="downloadFullJsonBackup()">💾 دانلود بکاپ کامل (.json)</button>
+        <button type="button" id="btnFullJsonRestore" class="ibtn" style="justify-content:center;color:var(--grn);border-color:rgba(22,163,74,0.35)" onclick="triggerFullJsonRestore()">📂 بازیابی فایل (.json)</button>
+        <input type="file" id="fullJsonRestoreInp" accept=".json,application/json" style="display:none" onchange="restoreFullJsonBackup(this)">
+      </div>
+
+      <!-- v74 Extra Toggles: Prayer Times, Haptic Feedback & Privacy Lock -->
+      <div class="pro-card" style="margin-top:6px;padding:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div>
+            <b id="lblShowPrayerTitle" style="font-size:12px">🕌 نمایش اوقات شرعی در صفحه تقویم</b>
+            <div id="lblShowPrayerSub" style="font-size:10px;color:var(--sec)">محاسبه دقیق آفلاین بر اساس شهر انتخابی شما</div>
+          </div>
+          <label class="sc-switch"><input type="checkbox" id="setShowPrayer" onchange="cfg.showPrayer=this.checked;localStorage.setItem('cal_cfg_v4',JSON.stringify(cfg));renderPrayerTimes();"><span class="sc-switch-track"></span></label>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--brd);padding-top:8px">
+          <div>
+            <b id="lblHapticTitle" style="font-size:12px">📳 بازخورد لمسی ملایم (Haptic)</b>
+            <div id="lblHapticSub" style="font-size:10px;color:var(--sec)">ویبره بسیار ظریف هنگام تغییر تب و انتخاب روزها</div>
+          </div>
+          <label class="sc-switch"><input type="checkbox" id="setHaptic" onchange="cfg.haptic=this.checked;localStorage.setItem('cal_cfg_v4',JSON.stringify(cfg));if(this.checked)triggerHaptic('medium');"><span class="sc-switch-track"></span></label>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--brd);padding-top:8px">
+          <div>
+            <b id="lblPrivacyLockTitle" style="font-size:12px">🔐 قفل حریم خصوصی (پین / اثر انگشت)</b>
+            <div style="font-size:10px;color:var(--sec)" id="privacyLockStatusTxt">غیرفعال • محافظت از یادداشت‌ها و سبد دارایی</div>
+          </div>
+          <button type="button" id="privacyLockToggleBtn" class="ibtn" style="font-size:11px;height:30px;padding:0 10px" onclick="configurePrivacyLock()">تنظیم قفل</button>
+        </div>
+      </div>
+      <textarea id="backupText" rows="2" placeholder="کد پشتیبان اینجا نمایش داده می‌شود یا برای بازیابی اینجا پیست کنید..."></textarea>
+      <button type="button" id="checkUpdateBtn" class="ibtn" style="width:100%;justify-content:center;color:var(--pri);border-color:rgba(27,110,243,0.35);margin-top:4px;display:none" onclick="triggerManualUpdateCheck()">🔄 بررسی بروزرسانی برنامه</button>
+      <button type="button" id="resetDefaultsBtn" class="ibtn" style="width:100%;justify-content:center;color:var(--hol);border-color:rgba(220,38,38,0.35);margin-top:4px" onclick="resetDefaultSettings()">♻️ بازنشانی تنظیمات پیش‌فرض</button>
+    </div>
+  </div>
+</div>
+
+<script src="./js/app.js"></script>
+<script src="./js/prosuite.js"></script>
+
+<!-- Universal Themed Select / Dropdown Picker Sheet -->
+<div id="smartSelectPicker" role="dialog" aria-modal="true" inert>
+  <div class="sp-sheet" onclick="event.stopPropagation()">
+    <div class="sp-handle"></div>
+    <div class="sp-head">
+      <div class="sp-title" id="spTitle">انتخاب گزینه</div>
+      <button type="button" class="sp-close" id="spCloseBtn" aria-label="بستن">✕</button>
+    </div>
+    <div class="sp-search-wrap" id="spSearchWrap">
+      <input type="search" class="sp-search" id="spSearchInput" placeholder="جستجو..." autocomplete="off">
+    </div>
+    <div class="sp-list" id="spList"></div>
+  </div>
+</div>
+
+
+<!-- Jump to Specific Date Modal -->
+<div class="modal" id="jumpDateModal">
+  <div class="sheet">
+    <div class="s-head"><b id="jumpDateTitle">🔎 رفتن به تاریخ دلخواه</b><button class="ibtn" onclick="closeModals()">✕</button></div>
+    <div style="font-size:11.5px;color:var(--sec)" id="jumpDateHint">سال، ماه و روز مورد نظر را انتخاب کنید تا تقویم مستقیم به آن تاریخ برود:</div>
+    <div class="row3">
+      <select id="jdDay"></select>
+      <select id="jdMon"></select>
+      <select id="jdYear"></select>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button type="button" class="pbtn" style="flex:1" id="jdGoBtn" onclick="applyJumpDate()">نمایش تاریخ در تقویم</button>
+      <button type="button" class="ibtn" style="padding:0 14px" id="jdTodayBtn" onclick="closeModals();jumpToToday();">امروز</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Floating Card Layout Edit Bar -->
+<div id="layoutEditBanner">
+  <span id="layoutEditBannerTxt" style="font-size:11.5px;font-weight:800;color:var(--pri)">🔀 جابه‌جایی کارت‌ها فعال است</span>
+  <div style="display:flex;gap:5px;flex-shrink:0">
+    <button type="button" class="ibtn" id="layoutResetBtn" onclick="resetCardOrder()" style="height:30px;padding:0 9px;font-size:11px">♻️ پیش‌فرض</button>
+    <button type="button" class="ibtn" id="layoutDoneBtn" onclick="toggleLayoutEditMode(false)" style="background:var(--pri);color:var(--onpri);border:none;height:30px;padding:0 11px;font-size:11px">✅ ذخیره</button>
+  </div>
+</div>
+
+
+<!-- Celebration Fireworks & Greeting Overlay -->
+<div id="celebrationOverlay" onclick="if(event.target===this)closeCelebration()">
+  <canvas id="celebrationCanvas"></canvas>
+  <div class="cel-modal">
+    <div class="cel-emoji" id="celEmoji">🎆</div>
+    <div class="cel-title" id="celTitle">مبارک باد!</div>
+    <div class="cel-sub" id="celSub"></div>
+    <button type="button" class="cel-close-btn" onclick="closeCelebration()">✨ ممنونم!</button>
+  </div>
+</div>
+
+
+<!-- Sleek Modern In-App Update Notification -->
+<div id="appUpdateBanner" role="dialog" aria-live="polite">
+  <div class="upd-head">
+    <span class="upd-title" id="updBannerTitle">✨ نسخه جدید در دسترس است</span>
+    <span class="upd-badge" id="updBannerVer"></span>
+  </div>
+  <div class="upd-desc" id="updBannerDesc"></div>
+  <div class="upd-actions">
+    <button type="button" class="upd-btn-main" id="updNowBtn" onclick="applyAppUpdateNow()"></button>
+    <button type="button" class="upd-btn-later" id="updLaterBtn" onclick="dismissAppUpdateBanner()"></button>
+  </div>
+</div>
+
+<!-- Clean In-App Notice Toast (no browser/WebView origin prefix) -->
+<div id="cleanNoticeToast" onclick="this.classList.remove('show')"></div>
+
+
+<!-- Delayed Friendly Permission Guide Modal -->
+<div id="permGuideOverlay" onclick="if(event.target===this)dismissPermGuide()">
+  <div class="perm-sheet">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <b style="font-size:14px">✨ فعال‌سازی امکانات هوشمند تقویم</b>
+      <button type="button" class="ibtn" onclick="dismissPermGuide()" style="width:28px;height:28px;padding:0;justify-content:center">✕</button>
+    </div>
+    <div style="font-size:11.5px;color:var(--sec);margin-top:4px;line-height:1.6">
+      برای تجربه کامل‌تر SmartCal، اجازه دسترسی به موارد زیر را پیشنهاد می‌کنیم:
+    </div>
+    <div id="permGuideNotifItem" class="perm-item">
+      <span class="perm-ico">🔔</span>
+      <div class="perm-txt">
+        <b>دسترسی اعلان‌ها (Notifications)</b>
+        <span>برای یادآوری به‌موقع یادداشت‌ها، هشدارهای زمانی، تولدها و مناسبت‌های شاد شما.</span>
+      </div>
+    </div>
+    <div id="permGuideLocItem" class="perm-item">
+      <span class="perm-ico">📍</span>
+      <div class="perm-txt">
+        <b>دسترسی موقعیت مکانی (Location)</b>
+        <span>برای نمایش دقیق آب‌وهوای شهر شما، ساعت طلوع/غروب و تشخیص خودکار تعطیلات اضطراری استانی.</span>
+      </div>
+    </div>
+    <div class="upd-actions" style="margin-top:14px">
+      <button type="button" class="upd-btn-main" onclick="grantGuidedPermissions()">✅ تأیید و فعال‌سازی</button>
+      <button type="button" class="upd-btn-later" onclick="dismissPermGuide()">فعلاً نه</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- v74 Global Search Modal -->
+<div class="modal" id="globalSearchModal">
+  <div class="sheet">
+    <div class="s-head"><b id="gsModalTit">🔍 جستجوی سراسری هوشمند</b><button class="ibtn" onclick="closeModals()">✕</button></div>
+    <input type="text" id="globalSearchInp" placeholder="جستجو در یادداشت‌ها، اقساط، تعطیلات و مناسبت‌ها..." oninput="runGlobalSearch(this.value)" style="width:100%;font-size:13px;padding:10px 12px">
+    <div class="gs-res-list" id="globalSearchResults">
+      <div style="text-align:center;color:var(--sec);font-size:12px;padding:18px 8px">عبارتی مثل «نوروز»، «قسط» یا متن یادداشت خود را وارد کنید...</div>
+    </div>
+  </div>
+</div>
+
+<!-- v74.2 Themed Privacy Lock & PIN Setup Overlay -->
+<div id="privacyLockOverlay" aria-modal="true">
+  <div class="pin-sheet">
+    <div style="font-size:34px;line-height:1" id="lockOverlayIcon">🔐</div>
+    <b style="font-size:15.5px;text-align:center" id="lockOverlayTitle">Smart Cal قفل است</b>
+    <span style="font-size:11.5px;color:var(--sec);text-align:center" id="lockOverlaySub">رمز ۴ رقمی خود را وارد کنید</span>
+    <div class="pin-dots" id="lockPinDots">
+      <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+    </div>
+    <div class="pin-pad">
+      <button type="button" class="pin-key" onclick="pinPadPress('1')">1</button>
+      <button type="button" class="pin-key" onclick="pinPadPress('2')">2</button>
+      <button type="button" class="pin-key" onclick="pinPadPress('3')">3</button>
+      <button type="button" class="pin-key" onclick="pinPadPress('4')">4</button>
+      <button type="button" class="pin-key" onclick="pinPadPress('5')">5</button>
+      <button type="button" class="pin-key" onclick="pinPadPress('6')">6</button>
+      <button type="button" class="pin-key" onclick="pinPadPress('7')">7</button>
+      <button type="button" class="pin-key" onclick="pinPadPress('8')">8</button>
+      <button type="button" class="pin-key" onclick="pinPadPress('9')">9</button>
+      <button type="button" class="pin-key" id="pinBioBtn" onclick="triggerNativeBiometricUnlock()" title="اثر انگشت / قفل گوشی">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+      </button>
+      <button type="button" class="pin-key" onclick="pinPadPress('0')">0</button>
+      <button type="button" class="pin-key" onclick="pinPadBackspace()">⌫</button>
+    </div>
+    <button type="button" id="pinCancelBtn" class="pin-cancel-btn" style="display:none" onclick="closePinOverlay()">انصراف</button>
+  </div>
+</div>
+
+</body>
+</html>
