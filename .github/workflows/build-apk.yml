@@ -21,6 +21,12 @@ jobs:
           java-version: '17'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Set up Python for icon generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Pillow for icon generation
+        run: pip install Pillow
       - name: Generate icons when available
         run: |
           if [ -f generate_icons.py ]; then
