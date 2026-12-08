@@ -131,7 +131,7 @@ class NotificationService @Inject constructor() {
                     context, 1001, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
-                builder.addAction(android.R.drawable.ic_menu_download, "دانلود", pendingIntent)
+                builder.addAction(android.R.drawable.stat_sys_download, "دانلود", pendingIntent)
             }
             
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
