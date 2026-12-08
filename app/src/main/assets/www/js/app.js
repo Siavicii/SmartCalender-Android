@@ -2980,13 +2980,8 @@ function applyLanguageUI() {
   if (statusBadgeLbl) statusBadgeLbl.textContent = tr("پیش‌نمایش نوار بالا", "پێشبینینی سەرەوە", "Top Bar Preview");
   const snRefBtn = document.getElementById("statusNotifRefreshBtn");
   if (snRefBtn) snRefBtn.textContent = tr("🔄 بروزرسانی", "🔄 نوێکردنەوە", "🔄 Refresh");
-  const refreshNotifBtn = document.getElementById("previewStatusBadge")?.parentElement?.parentElement?.nextElementSibling;
-  if (refreshNotifBtn && refreshNotifBtn.tagName === "BUTTON") {
-    refreshNotifBtn.textContent = tr("🔄 ارسال / بروزرسانی اعلان", "🔄 ناردن / نوێکردنەوە", "🔄 Send / Refresh");
-  }
-  const notifTipEl = refreshNotifBtn?.parentElement?.nextElementSibling;
-  if (notifTipEl) {
-    notifTipEl.textContent = tr("💡 در برخی مرورگرها یا نسخه‌های موبایل ممکن است اعلان دائمی پس از مدتی توسط سیستم بسته شود؛ با باز کردن برنامه یا زدن دکمه «ارسال / بروزرسانی اعلان» دوباره تازه می‌شود.", "💡 لە هەندێک مۆبایلدا سیستەم ئاگاداری بەردەوام دادەخات؛ بە کردنەوەی بەرنامە یان دوگمەی نوێکردنەوە دووبارە چالاک دەبێتەوە.", "💡 The OS may occasionally dismiss ongoing notifications; reopening the app or tapping refresh restores it.");
+  if (typeof renderStatusNotifCalChips === "function") {
+    renderStatusNotifCalChips();
   }
   const backupHdr = document.querySelector("#backupText")?.parentElement?.querySelector("b");
   if (backupHdr) backupHdr.textContent = tr("💾 پشتیبان‌گیری و بازیابی یادداشت‌ها و تنظیمات", "💾 پاڵپشتی و گەڕاندنەوەی تێبینی و ڕێکخستنەکان", "💾 Backup & Restore Notes & Settings");
