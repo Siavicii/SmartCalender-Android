@@ -532,6 +532,18 @@ function getEmergencyHolidaysForDay(jy, jm, jd) {
   }
   return deduped;
 }
+function isFullHolidayEmergency(it) {
+  if (!it || typeof it !== "object") return false;
+  if (it.isHoliday === false) return false;
+  if (it.scope === "schools") return false;
+  const titleNorm = String(it.title || "")
+    .replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\u200c/g, " ");
+  const hasRemoteWord = /غیر\s*حضوری|مجازی|دورکاری/.test(titleNorm);
+  const hasClosureWord = /تعطیل/.test(titleNorm);
+  if (hasRemoteWord && !hasClosureWord) return false;
+  return true;
+}
+
 let _dismissedAppEmgSig = "";
 function renderTopEmergencyBannerApp() {
   const banner = document.getElementById("topEmergencyBanner");
@@ -550,20 +562,21 @@ function renderTopEmergencyBannerApp() {
   const sig = entries.map(e => `${e.j.jy}-${e.j.jm}-${e.j.jd}:${e.items.map(x => x.title).join("|")}`).join(";");
   if (sig === _dismissedAppEmgSig) { banner.style.display = "none"; return; }
   const allItems = entries.flatMap(e => e.items);
-  const anyFull = allItems.some(it => it.isHoliday !== false && it.scope !== "schools");
+  const anyFull = allItems.some(it => isFullHolidayEmergency(it));
   banner.className = "top-emg-banner" + (anyFull ? "" : " scope-schools");
   banner.style.display = "flex";
   banner.innerHTML = entries.map((en, idx) => {
-    const it = en.items[0];
-    const scopeLbl = it.scope === "schools"
-      ? tr("مدارس / غیرحضوری", "قوتابخانەکان", "Schools Only")
-      : (it.scope === "offices" ? tr("ادارات", "فەرمانگەکان", "Offices") : tr("تعطیلی اضطراری", "پشووی نائاسایی", "Emergency"));
+    const it = en.items.find(x => isFullHolidayEmergency(x)) || en.items[0];
+    const isFull = isFullHolidayEmergency(it);
+    const scopeLbl = !isFull
+      ? (it.scope === "offices" ? tr("دورکاری / غیرحضوری", "دوورکاری / ئۆنلاین", "Remote Work") : tr("مدارس / غیرحضوری", "قوتابخانەکان / ئۆنلاین", "Remote / Online"))
+      : (it.scope === "offices" ? tr("تعطیلی ادارات", "فەرمانگەکان", "Offices Closed") : tr("تعطیلی اضطراری", "پشووی نائاسایی", "Emergency Holiday"));
     const citiesStr = Array.isArray(it.cities) && it.cities.length ? it.cities.join("، ") : tr("سراسری", "سەرتاسەری", "Nationwide");
     const subTxt = [it.reason, `📍 ${citiesStr}`, it.source ? `🤖 ${it.source}` : ""].filter(Boolean).join(" • ");
     return `
       <div class="top-emg-row">
         <div class="top-emg-main" onclick="sel={jy:${en.j.jy},jm:${en.j.jm},jd:${en.j.jd}};if(typeof syncViewToCalType==='function')syncViewToCalType(cfg.calType||'jalali');render();document.getElementById('dayDetailCard')?.scrollIntoView({behavior:'smooth',block:'nearest'});">
-          <span style="font-size:18px;line-height:1">🚨</span>
+          <span style="font-size:18px;line-height:1">${isFull ? "🚨" : "💻"}</span>
           <div style="min-width:0;flex:1">
             <div class="emg-title">${esc(en.dayLbl)}: ${esc(it.title)}${en.items.length > 1 ? ` (+${fa(en.items.length - 1)})` : ""}</div>
             <div class="emg-reason" style="font-size:10.5px;opacity:.9">${esc(subTxt)}</div>
@@ -592,21 +605,23 @@ function renderEmergencyHolidayBox(jy, jm, jd) {
     box.innerHTML = "";
     return;
   }
-  const anyFullHoliday = items.some(it => it.isHoliday !== false && it.scope !== "schools");
+  const anyFullHoliday = items.some(it => isFullHolidayEmergency(it));
   box.className = anyFullHoliday ? "" : "scope-schools";
   box.style.display = "flex";
   box.innerHTML = items.map(it => {
-    const scopeLbl = it.scope === "schools"
-      ? tr("مدارس / غیرحضوری", "قوتابخانەکان", "Schools Only")
+    const isFull = isFullHolidayEmergency(it);
+    const scopeLbl = !isFull
+      ? (it.scope === "offices" ? tr("دورکاری / غیرحضوری", "دوورکاری / ئۆنلاین", "Remote Work") : tr("مدارس / غیرحضوری", "قوتابخانەکان / ئۆنلاین", "Remote / Online"))
       : (it.scope === "offices" ? tr("ادارات و دستگاه‌ها", "فەرمانگەکان", "Offices Closed") : tr("تعطیلی اضطراری رسمی", "پشووی نائاسایی", "Emergency Holiday"));
     const citiesStr = Array.isArray(it.cities) && it.cities.length ? it.cities.join("، ") : "سراسری";
     const srcStr = it.source ? ` • ${esc(it.source)}` : "";
+    const reasonLbl = isFull ? tr("علت تعطیلی:", "هۆکار:", "Reason:") : tr("علت غیرحضوری:", "هۆکار:", "Reason:");
     return `
       <div class="emg-head">
-        <span class="emg-title">🚨 ${esc(it.title)}</span>
+        <span class="emg-title">${isFull ? "🚨" : "💻"} ${esc(it.title)}</span>
         <span class="tag" style="font-size:10px;font-weight:800">${scopeLbl}</span>
       </div>
-      ${it.reason ? `<div class="emg-reason"><b>${tr("علت تعطیلی:", "هۆکار:", "Reason:")}</b> ${esc(it.reason)}</div>` : ""}
+      ${it.reason ? `<div class="emg-reason"><b>${reasonLbl}</b> ${esc(it.reason)}</div>` : ""}
       <div class="emg-meta">
         <span>📍 ${tr("محدوده:", "ناوچە:", "Area:")} ${esc(citiesStr)}</span>
         <span>🤖 ${tr("بروزرسانی هوشمند", "نوێکردنەوەی زیرەک", "AI Sync")}${srcStr}</span>
@@ -1089,8 +1104,10 @@ function getEv(y,m,d){
   if (showCountry && (activeCountry === "IR" || cfg?.lang === "fa" || (typeof isUserCityIranian === "function" && isUserCityIranian())) && typeof getEmergencyHolidaysForDay === "function") {
     const emgList = getEmergencyHolidaysForDay(y, m, d);
     emgList.forEach(it => {
-      const isH = 1;
-      const lbl = it.reason ? `🚨 ${it.title} (${it.reason})` : `🚨 ${it.title}`;
+      const isFull = isFullHolidayEmergency(it);
+      const isH = isFull ? 1 : 2;
+      const ico = isFull ? "🚨" : "💻";
+      const lbl = it.reason ? `${ico} ${it.title} (${it.reason})` : `${ico} ${it.title}`;
       if (!r.some(ex => ex[0] === lbl)) r.push([lbl, isH]);
     });
   }
@@ -6294,8 +6311,9 @@ function renderYearGrid(){
         isTod = (vy === tod.jy && m === tod.jm && d === tod.jd);
       }
       const evs = getEv(jDate.jy, jDate.jm, jDate.jd);
-      const hol = isCustomWeekend(w) || evs.some(e => e[1]);
-      cells+=`<div class="yr-d${hol?' hol':''}${isTod?' tod':''}">${cType === "gregorian" ? d : fa(d)}</div>`;
+      const hol = isCustomWeekend(w) || evs.some(e => e[1] === 1);
+      const rem = !hol && evs.some(e => e[1] === 2);
+      cells+=`<div class="yr-d${hol?' hol':(rem?' rem':'')}${isTod?' tod':''}">${cType === "gregorian" ? d : fa(d)}</div>`;
     }
     const card=document.createElement("div");
     card.className="yr-m"+(m===vm?" cur":"");
@@ -7134,18 +7152,21 @@ function render(){
       const w = (rawFw + d - 1) % 7;
       const jDate = toJ(vy, vm, d);
       const evs = getEv(jDate.jy, jDate.jm, jDate.jd);
-      const hol = isCustomWeekend(w) || evs.some(e => e[1]);
+      const hasHolEv = evs.some(e => e[1] === 1);
+      const hasRemEv = evs.some(e => e[1] === 2);
+      const hol = isCustomWeekend(w) || hasHolEv;
+      const rem = !hol && hasRemEv;
       const hasNote = !!(notes[dayKey(jDate.jy, jDate.jm, jDate.jd)] && notes[dayKey(jDate.jy, jDate.jm, jDate.jd)].length);
       const isBday = (birthCfg && birthCfg.m === jDate.jm && birthCfg.d === jDate.jd);
       const isTod = (vy === gToday.gy && vm === gToday.gm && d === gToday.gd);
       const isSel = (vy === gSel.gy && vm === gSel.gm && d === gSel.gd);
 
-      evs.forEach(e => mList.push({ label: String(d), j: jDate, t: e[0], h: e[1] }));
-      if (isBday) mList.push({ label: String(d), j: jDate, t: "🎂 سالروز تولد شما", h: 0 });
+      evs.forEach(e => mList.push({ label: String(d), j: jDate, t: e[0], h: e[1] === 1, r: e[1] === 2 }));
+      if (isBday) mList.push({ label: String(d), j: jDate, t: "🎂 سالروز تولد شما", h: false, r: false });
 
       const el = document.createElement("div");
-      el.className = "day" + (hol ? " hol" : "") + (isTod ? " tod" : "") + (isSel ? " sel" : "");
-      el.innerHTML = `<span class="jn">${isBday ? "🎂" : d}</span>${cfg.showG ? `<span class="gn">${fa(jDate.jd)}</span>` : ""}<div class="dots">${evs.some(e => e[1]) ? '<span class="dot hol-ev"></span>' : (evs.length ? '<span class="dot"></span>' : "")}${hasNote ? '<span class="dot note"></span>' : ""}</div>`;
+      el.className = "day" + (hol ? " hol" : (rem ? " rem" : "")) + (isTod ? " tod" : "") + (isSel ? " sel" : "");
+      el.innerHTML = `<span class="jn">${isBday ? "🎂" : d}</span>${cfg.showG ? `<span class="gn">${fa(jDate.jd)}</span>` : ""}<div class="dots">${hasHolEv ? '<span class="dot hol-ev"></span>' : (hasRemEv ? '<span class="dot rem-ev"></span>' : (evs.length ? '<span class="dot"></span>' : ""))}${hasNote ? '<span class="dot note"></span>' : ""}</div>`;
       el.onclick = () => { sel = { jy: jDate.jy, jm: jDate.jm, jd: jDate.jd }; render(); };
       box.appendChild(el);
     }
@@ -7181,19 +7202,22 @@ function render(){
     for (let d = 1; d <= len; d++) {
       const w = (rawFw + d - 1) % 7;
       const evs = getEv(jyActive, vm, d);
-      const hol = isCustomWeekend(w) || evs.some(e => e[1]);
+      const hasHolEv = evs.some(e => e[1] === 1);
+      const hasRemEv = evs.some(e => e[1] === 2);
+      const hol = isCustomWeekend(w) || hasHolEv;
+      const rem = !hol && hasRemEv;
       const g = toG(jyActive, vm, d);
       const hasNote = !!(notes[dayKey(jyActive, vm, d)] && notes[dayKey(jyActive, vm, d)].length);
       const isBday = (birthCfg && birthCfg.m === vm && birthCfg.d === d);
       const jDate = { jy: jyActive, jm: vm, jd: d };
-      evs.forEach(e => mList.push({ label: fa(d), j: jDate, t: e[0], h: e[1] }));
-      if (isBday) mList.push({ label: fa(d), j: jDate, t: "🎂 سالروز تولد شما", h: 0 });
+      evs.forEach(e => mList.push({ label: fa(d), j: jDate, t: e[0], h: e[1] === 1, r: e[1] === 2 }));
+      if (isBday) mList.push({ label: fa(d), j: jDate, t: "🎂 سالروز تولد شما", h: false, r: false });
       const isTod = (jyActive === tod.jy && vm === tod.jm && d === tod.jd);
       const isSel = (jyActive === sel.jy && vm === sel.jm && d === sel.jd);
 
       const el = document.createElement("div");
-      el.className = "day" + (hol ? " hol" : "") + (isTod ? " tod" : "") + (isSel ? " sel" : "");
-      el.innerHTML = `<span class="jn">${isBday ? "🎂" : fa(d)}</span>${cfg.showG ? `<span class="gn" dir="ltr">${toLatDigits(g.gd)}</span>` : ""}<div class="dots">${evs.some(e => e[1]) ? '<span class="dot hol-ev"></span>' : (evs.length ? '<span class="dot"></span>' : "")}${hasNote ? '<span class="dot note"></span>' : ""}</div>`;
+      el.className = "day" + (hol ? " hol" : (rem ? " rem" : "")) + (isTod ? " tod" : "") + (isSel ? " sel" : "");
+      el.innerHTML = `<span class="jn">${isBday ? "🎂" : fa(d)}</span>${cfg.showG ? `<span class="gn" dir="ltr">${toLatDigits(g.gd)}</span>` : ""}<div class="dots">${hasHolEv ? '<span class="dot hol-ev"></span>' : (hasRemEv ? '<span class="dot rem-ev"></span>' : (evs.length ? '<span class="dot"></span>' : ""))}${hasNote ? '<span class="dot note"></span>' : ""}</div>`;
       el.onclick = () => { sel = { jy: jyActive, jm: vm, jd: d }; render(); };
       box.appendChild(el);
     }
@@ -7225,8 +7249,8 @@ function render(){
   try { if (typeof renderHappyReminderAndCelebration === "function") renderHappyReminderAndCelebration(sel.jy, sel.jm, sel.jd); } catch (e) {}
   updateOpenNotesBadge();
   const hasEmgBox = !!(document.getElementById("emergencyHolBox") && document.getElementById("emergencyHolBox").style.display !== "none");
-  const displaySevs = hasEmgBox ? sevs.filter(e => !String(e[0] || "").trim().startsWith("🚨")) : sevs;
-  let evHtml = displaySevs.map(e => `<div class="ev ${e[1] ? 'hol' : ''}">• ${esc(e[0])}</div>`).join("");
+  const displaySevs = hasEmgBox ? sevs.filter(e => !(e[1] === 2 || String(e[0] || "").trim().startsWith("🚨") || String(e[0] || "").trim().startsWith("💻"))) : sevs;
+  let evHtml = displaySevs.map(e => `<div class="ev ${e[1] === 1 ? 'hol' : (e[1] === 2 ? 'rem' : '')}">• ${esc(e[0])}</div>`).join("");
   if (typeof getPersonalCalEventsForGDate === "function") {
     const pEvs = getPersonalCalEventsForGDate(sg.gy, sg.gm, sg.gd);
     if (pEvs.length) {
@@ -7257,17 +7281,18 @@ function render(){
   mList.forEach(x => {
     const gk = `${x.j.jy}-${x.j.jm}-${x.j.jd}`;
     if (!grpMap.has(gk)) {
-      const obj = { label: x.label, j: x.j, titles: [x.t], h: !!x.h };
+      const obj = { label: x.label, j: x.j, titles: [x.t], h: !!x.h, r: !!x.r };
       grpMap.set(gk, obj);
       groupedMList.push(obj);
     } else {
       const obj = grpMap.get(gk);
       if (!isDupEvTitle(obj.titles, x.t)) obj.titles.push(x.t);
       if (x.h) obj.h = true;
+      if (x.r) obj.r = true;
     }
   });
   mBox.innerHTML = groupedMList.length
-    ? groupedMList.map(x => `<div class="m-ev ${x.h ? 'hol' : ''}" onclick="sel={jy:${x.j.jy},jm:${x.j.jm},jd:${x.j.jd}};render()"><span class="badge">${x.label}</span><span style="line-height:1.65">${x.titles.map(t => esc(t)).join(' <span style="opacity:.45">•</span> ')}</span></div>`).join("")
+    ? groupedMList.map(x => `<div class="m-ev ${x.h ? 'hol' : (x.r ? 'rem' : '')}" onclick="sel={jy:${x.j.jy},jm:${x.j.jm},jd:${x.j.jd}};render()"><span class="badge">${x.label}</span><span style="line-height:1.65">${x.titles.map(t => esc(t)).join(' <span style="opacity:.45">•</span> ')}</span></div>`).join("")
     : `<div style="font-size:12px;opacity:.6;padding-top:4px">${tr("مناسبتی ثبت نشده است","بۆنەیەک تۆمار نەکراوە","No events this month")}</div>`;
 }
 
@@ -7350,7 +7375,7 @@ function calcDateDiff() {
       const jdObj = d2j(j);
       const wd = wDay(jdObj.jy, jdObj.jm, jdObj.jd);
       const evs = (typeof getEv === "function") ? getEv(jdObj.jy, jdObj.jm, jdObj.jd) : [];
-      const isOff = wknds.includes(wd) || evs.some(e => e && e[1]);
+      const isOff = wknds.includes(wd) || evs.some(e => e && e[1] === 1);
       if (isOff) offDays++; else workDays++;
     }
   } else {
@@ -9434,6 +9459,7 @@ function syncWidgetCalendarToNative() {
   try {
     const isGreg = (cfg.calType === "gregorian" || cfg.lang === "en");
     const holidays = [];
+    const remotes = [];
     const events = [];
     const noteDays = [];
     const yearsToSync = isGreg ? [tod.gy - 1, tod.gy, tod.gy + 1] : [tod.jy - 1, tod.jy, tod.jy + 1];
@@ -9446,12 +9472,14 @@ function syncWidgetCalendarToNative() {
         for (let gd = 1; gd <= dim; gd++) {
           const j = toJ(y, gm, gd);
           const evs = getEv(j.jy, j.jm, j.jd) || [];
-          const hasHol = evs.some(e => !!e[1]);
+          const hasHol = evs.some(e => e[1] === 1);
+          const hasRem = !hasHol && evs.some(e => e[1] === 2);
           const hasEv = evs.length > 0;
           const dk = dayKey(j.jy, j.jm, j.jd);
           const hasNote = Array.isArray(notes[dk]) && notes[dk].length > 0;
           const key = `${y}-${gm}-${gd}`;
           if (hasHol) holidays.push(key);
+          if (hasRem) remotes.push(key);
           if (hasEv) events.push(key);
           if (hasNote) noteDays.push(key);
         }
@@ -9462,12 +9490,14 @@ function syncWidgetCalendarToNative() {
         const dim = mLen(y, jm);
         for (let jd = 1; jd <= dim; jd++) {
           const evs = getEv(y, jm, jd) || [];
-          const hasHol = evs.some(e => !!e[1]);
+          const hasHol = evs.some(e => e[1] === 1);
+          const hasRem = !hasHol && evs.some(e => e[1] === 2);
           const hasEv = evs.length > 0;
           const dk = dayKey(y, jm, jd);
           const hasNote = Array.isArray(notes[dk]) && notes[dk].length > 0;
           const key = `${y}-${jm}-${jd}`;
           if (hasHol) holidays.push(key);
+          if (hasRem) remotes.push(key);
           if (hasEv) events.push(key);
           if (hasNote) noteDays.push(key);
         }
@@ -9479,6 +9509,7 @@ function syncWidgetCalendarToNative() {
       firstDay: Number(cfg.firstDay || 0),
       weekends: Array.isArray(cfg.weekends) ? cfg.weekends : [6],
       holidays,
+      remotes,
       events,
       notes: noteDays
     });

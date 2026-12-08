@@ -597,7 +597,7 @@
           for (const ev of evs) {
             const t = String(ev?.[0] || "");
             if (t.toLowerCase().includes(term)) {
-              hits.push({ type: ev[1] ? tr("تعطیل رسمی", "پشوو", "Holiday") : tr("مناسبت", "بۆنە", "Event"), title: t, sub: `${fa(curY)}/${fa(m)}/${fa(d)}`, jy: curY, jm: m, jd: d });
+              hits.push({ type: ev[1] === 1 ? tr("تعطیل رسمی", "پشوو", "Holiday") : (ev[1] === 2 ? tr("غیرحضوری", "ئۆنلاین", "Remote") : tr("مناسبت", "بۆنە", "Event")), title: t, sub: `${fa(curY)}/${fa(m)}/${fa(d)}`, jy: curY, jm: m, jd: d });
               if (hits.length >= 40) break;
             }
           }

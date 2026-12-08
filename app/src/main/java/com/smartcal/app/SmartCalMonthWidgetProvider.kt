@@ -95,6 +95,7 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
             val firstDay: Int,
             val weekends: Set<Int>,
             val holidays: Set<String>,
+            val remotes: Set<String>,
             val events: Set<String>,
             val notes: Set<String>
         )
@@ -103,7 +104,7 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
             val defaultFirst = if (isGreg) 1 else 0 // 1=Sun for Greg, 0=Sat for Jalali/Kurdish
             val defaultWknds = if (isGreg) setOf(1) else setOf(6) // 1=Sun, 6=Fri
             val raw = context.getSharedPreferences(SmartCalWidgetProvider.PREFS, Context.MODE_PRIVATE)
-                .getString(KEY_CAL_SYNC_JSON, null) ?: return SyncedCalData(defaultFirst, defaultWknds, emptySet(), emptySet(), emptySet())
+                .getString(KEY_CAL_SYNC_JSON, null) ?: return SyncedCalData(defaultFirst, defaultWknds, emptySet(), emptySet(), emptySet(), emptySet())
 
             return try {
                 val obj = JSONObject(raw)
@@ -121,9 +122,9 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
                     for (i in 0 until arr.length()) out.add(arr.optString(i))
                     return out
                 }
-                SyncedCalData(fd, wkSet, toSet("holidays"), toSet("events"), toSet("notes"))
+                SyncedCalData(fd, wkSet, toSet("holidays"), toSet("remotes"), toSet("events"), toSet("notes"))
             } catch (_: Exception) {
-                SyncedCalData(defaultFirst, defaultWknds, emptySet(), emptySet(), emptySet())
+                SyncedCalData(defaultFirst, defaultWknds, emptySet(), emptySet(), emptySet(), emptySet())
             }
         }
 
@@ -136,6 +137,7 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
             todayDay: Int,
             weekendCols: Set<Int>,
             holidayDays: Set<Int>,
+            remoteDays: Set<Int>,
             eventDays: Set<Int>,
             noteDays: Set<Int>,
             useFaDigits: Boolean,
@@ -216,6 +218,8 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
 
                 val isToday = (d == todayDay)
                 val isHoliday = holidayDays.contains(d) || weekendCols.contains(c)
+                val isRemote = !isHoliday && remoteDays.contains(d)
+                val remoteColor = if (Color.red(palette.txtPri) > 180) Color.parseColor("#FBBF24") else Color.parseColor("#D97706")
                 val hasEvent = eventDays.contains(d)
                 val hasNote = noteDays.contains(d)
 
@@ -229,17 +233,25 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
                         canvas.drawCircle(cx, cy + circleRadius * 0.62f, dotRadius * 0.85f, whiteDot)
                     }
                 } else {
-                    dayPaint.color = if (isHoliday) palette.weekend else palette.txtPri
+                    dayPaint.color = when {
+                        isHoliday -> palette.weekend
+                        isRemote -> remoteColor
+                        else -> palette.txtPri
+                    }
                     dayPaint.getTextBounds(numStr, 0, numStr.length, bounds)
                     val textOffsetY = if (hasEvent || hasNote) -dotRadius * 0.7f else 0f
                     canvas.drawText(numStr, cx, cy + textOffsetY - bounds.exactCenterY(), dayPaint)
 
                     val dotY = cy + (cellMin * 0.34f)
+                    eventDotPaint.color = when {
+                        isHoliday -> palette.weekend
+                        isRemote -> remoteColor
+                        else -> palette.accent
+                    }
                     if (hasEvent && hasNote) {
                         canvas.drawCircle(cx - dotRadius * 1.4f, dotY, dotRadius, eventDotPaint)
                         canvas.drawCircle(cx + dotRadius * 1.4f, dotY, dotRadius, noteDotPaint)
                     } else if (hasEvent) {
-                        eventDotPaint.color = if (isHoliday) palette.weekend else palette.accent
                         canvas.drawCircle(cx, dotY, dotRadius, eventDotPaint)
                     } else if (hasNote) {
                         canvas.drawCircle(cx, dotY, dotRadius, noteDotPaint)
@@ -333,11 +345,13 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
             }
 
             val holidayDays = mutableSetOf<Int>()
+            val remoteDays = mutableSetOf<Int>()
             val eventDays = mutableSetOf<Int>()
             val noteDays = mutableSetOf<Int>()
             for (d in 1..daysInMonth) {
                 val key = "$targetYear-$targetMonth-$d"
                 if (synced.holidays.contains(key)) holidayDays.add(d)
+                if (synced.remotes.contains(key)) remoteDays.add(d)
                 if (synced.events.contains(key)) eventDays.add(d)
                 if (synced.notes.contains(key)) noteDays.add(d)
             }
@@ -359,7 +373,7 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
 
             val gridBmp = renderMonthGridBitmap(
                 palette, headers, isRtl, startCol, daysInMonth, todayDay,
-                weekendCols, holidayDays, eventDays, noteDays, useFaDigits,
+                weekendCols, holidayDays, remoteDays, eventDays, noteDays, useFaDigits,
                 canvasW, canvasH
             )
             views.setImageViewBitmap(R.id.monthGridImage, gridBmp)

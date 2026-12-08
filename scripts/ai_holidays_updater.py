@@ -898,16 +898,22 @@ def main():
             dkey = norm_j_key(item.get("date", ""))
             if not dkey:
                 continue
+            raw_title = str(item.get("title", "تعطیلی اضطراری")).strip()
+            raw_scope = item.get("scope", "all") if item.get("scope") in ("all", "offices", "schools") else "all"
+            title_norm = norm_fa_text(raw_title)
+            is_remote_only = (raw_scope == "schools") or (
+                bool(re.search(r"غیرحضوری|مجازی|دورکاری", title_norm)) and ("تعطیل" not in title_norm)
+            )
             entry = {
-                "title": str(item.get("title", "تعطیلی اضطراری")).strip(),
+                "title": raw_title,
                 "reason": str(item.get("reason", "")).strip(),
-                "scope": item.get("scope", "all") if item.get("scope") in ("all", "offices", "schools") else "all",
+                "scope": raw_scope,
                 "cities": [
                     ("تهران" if norm_fa_text(c) in ("پایتخت", "استان تهران", "شهر تهران") else re.sub(r"^استان\s+", "", norm_fa_text(c)))
                     for c in (item.get("cities") if isinstance(item.get("cities"), list) and item.get("cities") else ["سراسری"])
                     if norm_fa_text(c)
                 ] or ["سراسری"],
-                "isHoliday": bool(item.get("isHoliday", True)),
+                "isHoliday": False if is_remote_only else bool(item.get("isHoliday", True)),
                 "source": str(item.get("source", "خبرگزاری رسمی")).strip(),
             }
             cur_list = emg.setdefault(dkey, [])

@@ -124,12 +124,12 @@
 
 :root{
   --bg:#F4F6FA;--card:#FFFFFF;--sub:#EBF0F7;--pri:#1B6EF3;--pri-bg:rgba(27,110,243,0.14);--onpri:#FFFFFF;
-  --txt:#111827;--sec:#5B6475;--hol:#DC2626;--holbg:#FEE2E2;--grn:#059669;--brd:rgba(0,0,0,0.08);--rad:22px;
+  --txt:#111827;--sec:#5B6475;--hol:#DC2626;--holbg:#FEE2E2;--rem:#D97706;--rembg:rgba(245,158,11,0.16);--grn:#059669;--brd:rgba(0,0,0,0.08);--rad:22px;
   --shadow:0 4px 18px rgba(0,0,0,0.035);
 }
 [data-theme=dark]{
   --bg:#0C0F14;--card:#151A23;--sub:#1E2532;--pri:#6EA8FF;--pri-bg:rgba(110,168,255,0.16);--onpri:#061836;
-  --txt:#F3F4F6;--sec:#9CA3AF;--hol:#F87171;--holbg:rgba(248,113,113,0.15);--grn:#34D399;--brd:rgba(255,255,255,0.08);
+  --txt:#F3F4F6;--sec:#9CA3AF;--hol:#F87171;--holbg:rgba(248,113,113,0.15);--rem:#FBBF24;--rembg:rgba(251,191,36,0.16);--grn:#34D399;--brd:rgba(255,255,255,0.08);
   --shadow:0 6px 22px rgba(0,0,0,0.28);
 }
 
@@ -162,6 +162,7 @@
 [data-ui="minimal"] .w-card{background:var(--card)}
 [data-ui="minimal"] .day{border-radius:6px;border:1px solid var(--brd)}
 [data-ui="minimal"] .day.hol{background:transparent;border-color:var(--hol)}
+[data-ui="minimal"] .day.rem{background:transparent;border-color:var(--rem)}
 [data-ui="minimal"] .day.tod{border-width:2px;border-color:var(--pri)}
 [data-ui="minimal"] .ibtn,[data-ui="minimal"] .tag,[data-ui="minimal"] .mkt-row,[data-ui="minimal"] .note-item{border-radius:7px}
 
@@ -271,6 +272,7 @@ body{background:var(--bg);background-attachment:fixed;color:var(--txt);padding:c
 .yr-mini{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center;font-size:8px}
 .yr-d{padding:1.5px 0;border-radius:3px}
 .yr-d.hol{color:var(--hol);font-weight:700}
+.yr-d.rem{color:var(--rem);font-weight:700}
 .yr-d.tod{background:var(--pri);color:var(--onpri);font-weight:700}
 
 /* Calendar Grid */
@@ -282,6 +284,7 @@ body{background:var(--bg);background-attachment:fixed;color:var(--txt);padding:c
 .day{min-height:42px;min-width:0;padding:3px 1px 6px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border:1.5px solid transparent;position:relative;transition:transform .12s,background .15s}
 .day:active{transform:scale(.92)}
 .day.hol{background:var(--holbg);color:var(--hol)}
+.day.rem{background:var(--rembg);color:var(--rem)}
 .day.tod{border-color:var(--pri)}
 .day.sel{background:var(--pri)!important;color:var(--onpri)!important}
 .jn{font-size:14px;font-weight:700;line-height:1.1}
@@ -289,21 +292,25 @@ body{background:var(--bg);background-attachment:fixed;color:var(--txt);padding:c
 .dots{display:flex;gap:2.5px;position:absolute;bottom:3px}
 .dot{width:4px;height:4px;border-radius:50%;background:var(--pri)}
 .dot.hol-ev{background:var(--hol)}
+.dot.rem-ev{background:var(--rem)}
 .dot.note{background:var(--grn)}
-.day.sel .dot,.day.sel .dot.hol-ev,.day.sel .dot.note{background:var(--onpri)}
+.day.sel .dot,.day.sel .dot.hol-ev,.day.sel .dot.rem-ev,.day.sel .dot.note{background:var(--onpri)}
 
 /* Details, Notes & Events */
 .sub-dates{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--sec);margin-top:4px}
 .tag{background:var(--sub);padding:3px 8px;border-radius:8px}
 .ev{padding:7px 0;font-size:13px;border-top:1px solid var(--brd);margin-top:6px}
 .ev.hol{color:var(--hol);font-weight:700}
+.ev.rem{color:var(--rem);font-weight:700}
 .note-box{margin-top:10px;padding-top:10px;border-top:1px dashed var(--brd);display:flex;flex-direction:column;gap:8px}
 .note-row{display:flex;gap:6px}
 .note-item{display:flex;justify-content:space-between;align-items:center;background:var(--sub);padding:8px 10px;border-radius:12px;font-size:12px}
 .m-ev{display:flex;align-items:center;gap:8px;padding:7px 4px;border-top:1px solid var(--brd);font-size:13px;cursor:pointer}
 .m-ev.hol{color:var(--hol);font-weight:700}
+.m-ev.rem{color:var(--rem);font-weight:700}
 .badge{min-width:26px;height:26px;border-radius:8px;background:var(--sub);display:grid;place-items:center;font-weight:700;font-size:12px}
 .m-ev.hol .badge{background:var(--holbg)}
+.m-ev.rem .badge{background:var(--rembg);color:var(--rem)}
 
 /* Market Prices */
 .mkt-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
