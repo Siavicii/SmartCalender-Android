@@ -128,43 +128,59 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
     <!-- Birthday Global Surprise Banner (Shown on user's birthday) -->
     <div id="calBdayBanner" style="display:none"></div>
 
-    <!-- Redesigned Weather + AQI + Weather Change Notification -->
+    <!-- Redesigned Expandable Weather + AQI Card -->
     <div class="w-card" id="weatherCard" data-reorder-group="cal" data-reorder-item="weatherCard">
-      <div class="w-top">
+      <div class="w-top w-summary-hit" onclick="toggleWeatherDetails()" role="button" tabindex="0" aria-expanded="false" aria-controls="wDetailsWrap" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleWeatherDetails();}">
         <div class="w-main" style="min-width:0">
           <div class="w-ico-wrap" id="wIcon">⛅</div>
-          <div style="min-width:0">
-            <div class="w-city-row" style="flex-wrap:wrap">
-              <b id="wCity" style="font-size:14.5px;white-space:nowrap">تهران</b>
-              <button class="w-city-btn" id="autoLocBtn" onclick="detectUserLocation(true)" title="تشخیص موقعیت دقیق محله با GPS">🎯 مکان من</button>
-              <button class="w-city-btn" onclick="openCityModal()">📍 شهر</button>
-              <button class="w-city-btn" id="wNotifBtn" onclick="toggleWeatherNotif()" title="اعلان تغییر وضعیت جوی">🔕 هشدار</button>
+          <div class="w-title-col" style="min-width:0">
+            <div class="w-city-row">
+              <b id="wCity" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">تهران</b>
             </div>
-            <div class="w-loc-sub" id="wLocSub" style="display:none"></div>
             <div class="w-desc" id="wDesc">در حال دریافت وضعیت هوا...</div>
-            <div class="w-meta"><span id="wWind">💨 --</span><span>•</span><span id="wUpd">کش آفلاین</span></div>
           </div>
         </div>
-        <div style="text-align:left;flex-shrink:0">
+        <div class="w-temp-col">
           <div class="w-temp" id="wTemp">--°</div>
-          <div style="font-size:10px;color:var(--sec);margin-top:2px;white-space:nowrap" id="wHiLo">--° / --°</div>
+          <div class="w-hilo" id="wHiLo">--° / --°</div>
         </div>
       </div>
-      <!-- Hyper-Local Microclimate Metrics Strip -->
-      <div class="w-metrics" id="wMetrics" style="display:none">
-        <div class="w-met"><span>🌡️ دمای حسی</span><b id="wFeelsVal">--°</b></div>
-        <div class="w-met"><span>💧 رطوبت</span><b id="wHumVal">--٪</b></div>
-        <div class="w-met"><span>🌧️ احتمال بارش</span><b id="wRainVal">--٪</b></div>
-        <div class="w-met"><span>☀️ اشعه UV</span><b id="wUvVal">--</b></div>
-      </div>
-      <!-- Air Quality Index (AQI) Bar -->
-      <div id="aqiBar" style="margin-top:9px;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid var(--brd);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px">
+      <!-- Air Quality Index (AQI) Bar (Always visible in compact & expanded states) -->
+      <div id="aqiBar" onclick="toggleWeatherDetails()" style="cursor:pointer;margin-top:9px;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid var(--brd);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px">
         <div id="aqiLabel" style="display:flex;flex-direction:column;gap:2px;min-width:0">
           <span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap">🌿 <span style="unicode-bidi:isolate">شاخص کیفیت هوا <span dir="ltr" style="unicode-bidi:isolate">(AQI)</span>:</span> <b id="aqiVal" style="unicode-bidi:isolate">--</b></span>
         </div>
-        <span id="aqiStatus" class="tag" style="font-weight:700">در حال بررسی...</span>
+        <span id="aqiStatus" class="tag" style="font-weight:700;flex-shrink:0">در حال بررسی...</span>
       </div>
-      <div class="w-days" id="wForecast"></div>
+      <!-- Expandable Details Drawer (Collapsed by default) -->
+      <div class="w-details-wrap" id="wDetailsWrap" aria-hidden="true">
+        <div class="w-details-inner">
+          <!-- Tidy Single-Row Action Bar -->
+          <div class="w-actions-bar">
+            <button type="button" class="w-city-btn" id="autoLocBtn" onclick="event.stopPropagation();detectUserLocation(true)" title="تشخیص موقعیت دقیق محله با GPS">🎯 مکان من</button>
+            <button type="button" class="w-city-btn" id="openCityBtn" onclick="event.stopPropagation();openCityModal()">📍 شهر</button>
+            <button type="button" class="w-city-btn" id="wNotifBtn" onclick="event.stopPropagation();toggleWeatherNotif()" title="اعلان تغییر وضعیت جوی">🔕 هشدار</button>
+          </div>
+          <!-- Organized Location, GPS, Elevation, Wind & Update Strip -->
+          <div class="w-info-box">
+            <div class="w-loc-sub" id="wLocSub" style="display:none"></div>
+            <div class="w-meta"><span id="wWind">💨 --</span><span class="w-meta-sep">•</span><span id="wUpd">کش آفلاین</span></div>
+          </div>
+          <!-- Hyper-Local Microclimate Metrics Strip -->
+          <div class="w-metrics" id="wMetrics" style="display:none">
+            <div class="w-met"><span>🌡️ دمای حسی</span><b id="wFeelsVal">--°</b></div>
+            <div class="w-met"><span>💧 رطوبت</span><b id="wHumVal">--٪</b></div>
+            <div class="w-met"><span>🌧️ احتمال بارش</span><b id="wRainVal">--٪</b></div>
+            <div class="w-met"><span>☀️ اشعه UV</span><b id="wUvVal">--</b></div>
+          </div>
+          <div class="w-days" id="wForecast"></div>
+        </div>
+      </div>
+      <!-- Clean Expand / Collapse Pill Footer -->
+      <button type="button" class="w-expand-btn" id="wExpandBtn" onclick="toggleWeatherDetails(event)" aria-expanded="false" aria-controls="wDetailsWrap">
+        <span id="wExpandLabel">جزئیات بیشتر و پیش‌بینی</span>
+        <svg class="w-expand-chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
     </div>
 
     <!-- Optional Prayer Times Card (v74) -->

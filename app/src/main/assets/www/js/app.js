@@ -2729,9 +2729,9 @@ function applyLanguageUI() {
 
   // Weather Bar Buttons
   setTxt("#autoLocBtn", "🎯 مکان من", "🎯 شوێنی من", "🎯 My Location");
-  const cityBtns = document.querySelectorAll("#weatherCard .w-city-btn");
-  if (cityBtns[1]) cityBtns[1].textContent = tr("📍 شهر", "📍 شار", "📍 City");
+  setTxt("#openCityBtn", "📍 شهر", "📍 شار", "📍 City");
   updateNotifBtnUI();
+  if (typeof updateWeatherExpandUI === "function") updateWeatherExpandUI();
 
   const evCard = document.querySelectorAll("#view-cal .card")[2];
   if (evCard) {
@@ -4236,6 +4236,33 @@ function getWeatherCacheSuffix(lat, lon, cityName) {
   return String(cityName || "تهران");
 }
 
+function updateWeatherExpandUI() {
+  const card = document.getElementById("weatherCard");
+  if (!card) return;
+  const isOpen = card.classList.contains("expanded");
+  const btn = document.getElementById("wExpandBtn");
+  const lbl = document.getElementById("wExpandLabel");
+  const wrap = document.getElementById("wDetailsWrap");
+  const hit = card.querySelector(".w-summary-hit");
+  if (btn) btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  if (hit) hit.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  if (wrap) wrap.setAttribute("aria-hidden", isOpen ? "false" : "true");
+  if (lbl) {
+    lbl.textContent = isOpen
+      ? tr("بستن جزئیات", "داخستنی وردەکاری", "Hide details")
+      : tr("جزئیات بیشتر و پیش‌بینی", "وردەکاری و پێشبینی زیاتر", "More details & forecast");
+  }
+}
+
+function toggleWeatherDetails(ev) {
+  if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+  if (document.body.classList.contains("layout-edit-mode")) return;
+  const card = document.getElementById("weatherCard");
+  if (!card) return;
+  card.classList.toggle("expanded");
+  updateWeatherExpandUI();
+}
+
 function renderWeatherData(data,cityName,isCached=false){
   if(data) { lastWeatherDataObj = data; lastWeatherCityName = cityName; }
   const ex = (cfg && cfg.exactLoc && typeof cfg.exactLoc === "object") ? cfg.exactLoc : null;
@@ -4248,19 +4275,19 @@ function renderWeatherData(data,cityName,isCached=false){
     const parts = [];
     if (ex) {
       const hierarchy = [ex.district, (ex.city && ex.city !== ex.area) ? ex.city : ""].filter(Boolean);
-      if (hierarchy.length) parts.push(`<span>${esc(hierarchy.join("، "))}</span>`);
+      if (hierarchy.length) parts.push(`<span class="w-loc-chip">📍 ${esc(hierarchy.join("، "))}</span>`);
       if (ex.source === "gps") {
         const accStr = (ex.accuracyM && ex.accuracyM <= 999) ? ` (±${fa(ex.accuracyM)}${tr("م", "م", "m")})` : "";
         parts.push(`<span class="w-loc-badge">📡 ${tr("موقعیت دقیق GPS", "شوێنی وردی GPS", "Exact GPS")}${accStr}</span>`);
       } else {
-        parts.push(`<span class="w-loc-badge" style="opacity:.8">🌐 ${tr("موقعیت تقریبی IP", "شوێنی IP", "Approx. IP")}</span>`);
+        parts.push(`<span class="w-loc-badge" style="opacity:.82">🌐 ${tr("موقعیت تقریبی IP", "شوێنی IP", "Approx. IP")}</span>`);
       }
     }
     if (data && isFinite(Number(data.elevation)) && Number(data.elevation) > 0) {
-      parts.push(`<span style="color:var(--sec);font-weight:500">🏔️ ${tr("ارتفاع", "بەرزی", "Elev.")} ${fa(Math.round(Number(data.elevation)))}${tr("م", "م", "m")}</span>`);
+      parts.push(`<span class="w-loc-chip">🏔️ ${tr("ارتفاع", "بەرزی", "Elev.")} ${fa(Math.round(Number(data.elevation)))}${tr("م", "م", "m")}</span>`);
     }
     if (parts.length) {
-      subEl.innerHTML = parts.join(`<span style="opacity:.45">•</span>`);
+      subEl.innerHTML = parts.join("");
       subEl.style.display = "flex";
     } else {
       subEl.style.display = "none";
