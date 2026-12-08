@@ -20,7 +20,7 @@ android {
     signingConfigs {
         create("release") {
             val ksFile = file("smartcal-release.jks")
-            if (ksFile.exists()) {
+            if (ksFile.exists() && !System.getenv("KEYSTORE_PASSWORD").isNullOrBlank()) {
                 storeFile = ksFile
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("KEY_ALIAS")
@@ -37,8 +37,15 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            if (file("smartcal-release.jks").exists()) {
-                signingConfig = signingConfigs.getByName("release")
+            val ksFile = file("smartcal-release.jks")
+            val hasReleaseSigning = ksFile.exists() &&
+                !System.getenv("KEYSTORE_PASSWORD").isNullOrBlank() &&
+                !System.getenv("KEY_ALIAS").isNullOrBlank() &&
+                !System.getenv("KEY_PASSWORD").isNullOrBlank()
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
