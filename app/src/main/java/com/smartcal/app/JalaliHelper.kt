@@ -71,8 +71,16 @@ object JalaliHelper {
     fun isJalaliLeap(jy: Int): Boolean {
         val g1 = jalaliToGregorian(jy, 12, 29)
         val g2 = jalaliToGregorian(jy + 1, 1, 1)
-        val c1 = Calendar.getInstance().apply { set(g1.year, g1.month - 1, g1.day, 12, 0, 0) }
-        val c2 = Calendar.getInstance().apply { set(g2.year, g2.month - 1, g2.day, 12, 0, 0) }
+        // Use UTC to avoid 23/25-hour local days at daylight-saving transitions.
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        val c1 = Calendar.getInstance(utc).apply {
+            clear()
+            set(g1.year, g1.month - 1, g1.day, 12, 0, 0)
+        }
+        val c2 = Calendar.getInstance(utc).apply {
+            clear()
+            set(g2.year, g2.month - 1, g2.day, 12, 0, 0)
+        }
         val diffDays = ((c2.timeInMillis - c1.timeInMillis) / 86400000L).toInt()
         return diffDays >= 2
     }

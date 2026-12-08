@@ -103,68 +103,72 @@ object IconUpdater {
     }
 
     fun updateTodayIcon(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val calType = prefs.getString(KEY_CAL_TYPE, "jalali") ?: "jalali"
-        val lang = prefs.getString(KEY_LANG, "fa") ?: "fa"
+        try {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val calType = prefs.getString(KEY_CAL_TYPE, "jalali") ?: "jalali"
+            val lang = prefs.getString(KEY_LANG, "fa") ?: "fa"
 
-        val cal = Calendar.getInstance()
-        val gy = cal.get(Calendar.YEAR)
-        val gm = cal.get(Calendar.MONTH) + 1
-        val gd = cal.get(Calendar.DAY_OF_MONTH)
-        val jalali = JalaliHelper.gregorianToJalali(gy, gm, gd)
+            val cal = Calendar.getInstance()
+            val gy = cal.get(Calendar.YEAR)
+            val gm = cal.get(Calendar.MONTH) + 1
+            val gd = cal.get(Calendar.DAY_OF_MONTH)
+            val jalali = JalaliHelper.gregorianToJalali(gy, gm, gd)
 
-        val targetAlias = when {
-            calType == "gregorian" || lang == "en" -> {
-                val gMax = intArrayOf(31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[(gm - 1).coerceIn(0, 11)]
-                ".GM${gm.coerceIn(1, 12)}D${gd.coerceIn(1, gMax)}"
+            val targetAlias = when {
+                calType == "gregorian" || lang == "en" -> {
+                    val gMax = intArrayOf(31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[(gm - 1).coerceIn(0, 11)]
+                    ".GM${gm.coerceIn(1, 12)}D${gd.coerceIn(1, gMax)}"
+                }
+                calType == "kurdish" || lang == "ku" -> {
+                    val jm = jalali.month.coerceIn(1, 12)
+                    val maxD = if (jm <= 6) 31 else 30
+                    ".KM${jm}D${jalali.day.coerceIn(1, maxD)}"
+                }
+                else -> {
+                    val jm = jalali.month.coerceIn(1, 12)
+                    val maxD = if (jm <= 6) 31 else 30
+                    ".M${jm}D${jalali.day.coerceIn(1, maxD)}"
+                }
             }
-            calType == "kurdish" || lang == "ku" -> {
-                val jm = jalali.month.coerceIn(1, 12)
-                val maxD = if (jm <= 6) 31 else 30
-                ".KM${jm}D${jalali.day.coerceIn(1, maxD)}"
-            }
-            else -> {
-                val jm = jalali.month.coerceIn(1, 12)
-                val maxD = if (jm <= 6) 31 else 30
-                ".M${jm}D${jalali.day.coerceIn(1, maxD)}"
-            }
-        }
 
-        val lastAlias = prefs.getString(KEY_LAST_ALIAS, DEFAULT_ALIAS) ?: DEFAULT_ALIAS
+            val lastAlias = prefs.getString(KEY_LAST_ALIAS, DEFAULT_ALIAS) ?: DEFAULT_ALIAS
 
-        if (lastAlias != targetAlias) {
-            val pm = context.packageManager
-            val pkg = context.packageName
+            if (lastAlias != targetAlias) {
+                val pm = context.packageManager
+                val pkg = context.packageName
 
-            try {
-                pm.setComponentEnabledSetting(
-                    ComponentName(pkg, "$pkg$targetAlias"),
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP
-                )
-            } catch (_: Exception) {}
-
-            try {
-                pm.setComponentEnabledSetting(
-                    ComponentName(pkg, "$pkg$lastAlias"),
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    PackageManager.DONT_KILL_APP
-                )
-            } catch (_: Exception) {}
-
-            if (lastAlias != DEFAULT_ALIAS && targetAlias != DEFAULT_ALIAS) {
                 try {
                     pm.setComponentEnabledSetting(
-                        ComponentName(pkg, "$pkg$DEFAULT_ALIAS"),
+                        ComponentName(pkg, "$pkg$targetAlias"),
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                        PackageManager.DONT_KILL_APP
+                    )
+                } catch (_: Exception) {}
+
+                try {
+                    pm.setComponentEnabledSetting(
+                        ComponentName(pkg, "$pkg$lastAlias"),
                         PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                         PackageManager.DONT_KILL_APP
                     )
                 } catch (_: Exception) {}
-            }
 
-            prefs.edit().putString(KEY_LAST_ALIAS, targetAlias).apply()
+                if (lastAlias != DEFAULT_ALIAS && targetAlias != DEFAULT_ALIAS) {
+                    try {
+                        pm.setComponentEnabledSetting(
+                            ComponentName(pkg, "$pkg$DEFAULT_ALIAS"),
+                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                            PackageManager.DONT_KILL_APP
+                        )
+                    } catch (_: Exception) {}
+                }
+
+                prefs.edit().putString(KEY_LAST_ALIAS, targetAlias).apply()
+            }
+            scheduleNextMidnight(context)
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
-        scheduleNextMidnight(context)
     }
 
     fun refreshStatusDateNotificationIfEnabled(context: Context) {
@@ -225,7 +229,8 @@ object IconUpdater {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val dayIcon = IconCompat.createWithBitmap(createDayNumberBitmap(dayNum))
+            val dayBitmap = createDayNumberBitmap(dayNum)
+            val dayIcon = IconCompat.createWithBitmap(dayBitmap)
             val notif = NotificationCompat.Builder(context, STATUS_CHANNEL_ID)
                 .setSmallIcon(dayIcon)
                 .setContentTitle(title)
@@ -281,7 +286,7 @@ object IconUpdater {
         return bmp
     }
 
-    private fun createDayNumberBitmap(dayText: String): Bitmap {
+    fun createDayNumberBitmap(dayText: String): Bitmap {
         val size = 96
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)

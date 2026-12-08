@@ -313,8 +313,8 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
                 useFaDigits = false
             } else {
                 val totalMonths = (curJ.year * 12) + (curJ.month - 1) + monthOffset
-                targetYear = totalMonths / 12
-                targetMonth = (totalMonths % 12) + 1
+                targetYear = Math.floorDiv(totalMonths, 12)
+                targetMonth = Math.floorMod(totalMonths, 12) + 1
                 val firstG = JalaliHelper.jalaliToGregorian(targetYear, targetMonth, 1)
                 val firstCal = Calendar.getInstance().apply { set(firstG.year, firstG.month - 1, firstG.day) }
                 val dow = firstCal.get(Calendar.DAY_OF_WEEK)

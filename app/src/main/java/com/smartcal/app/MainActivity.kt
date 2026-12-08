@@ -1,6 +1,7 @@
 package com.smartcal.app
 
 import android.Manifest
+import android.app.AlarmManager
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -347,20 +348,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestEssentialPermissionsIfNeeded() {
-        val needed = mutableListOf<String>()
+        val missing = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
             ) {
-                needed.add(Manifest.permission.POST_NOTIFICATIONS)
+                missing.add(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED
         ) {
-            needed.add(Manifest.permission.RECORD_AUDIO)
+            missing.add(Manifest.permission.RECORD_AUDIO)
         }
-        // Permissions (microphone, notifications, location, calendar) are requested on-demand only.
+        if (missing.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, missing.toTypedArray(), 100)
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -370,48 +373,72 @@ class MainActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         isRequestingPermission = false
-        if (requestCode == 1004) {
-            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
-            runOnUiThread {
-                webView.evaluateJavascript("window.onNativeCalendarPermissionResult && window.onNativeCalendarPermissionResult($granted);", null)
-            }
-        }
-        if (requestCode == 1012) {
-            val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
-            runOnUiThread {
-                try {
-                    webView.evaluateJavascript("window.onNativeLocationPermissionResult && window.onNativeLocationPermissionResult($granted);", null)
-                } catch (_: Exception) {}
-            }
-        }
-        if (requestCode == REQ_PERM_VOICE_MIC) {
-            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
-            val targetId = pendingSpeechTargetId
-            val langCode = pendingSpeechLang
-            if (granted && targetId.isNotEmpty()) {
-                launchVoiceRecognizer(targetId, langCode)
-            } else {
+        
+        // Check for empty results to prevent crashes
+        if (grantResults.isEmpty()) {
+            if (requestCode == REQ_PERM_VOICE_MIC) {
                 pendingSpeechTargetId = ""
                 runOnUiThread {
                     try {
-                        webView.evaluateJavascript("if(typeof onNativeVoiceError==='function')onNativeVoiceError('permission_denied');", null)
+                        if (this::webView.isInitialized) {
+                            webView.evaluateJavascript("if(typeof onNativeVoiceError==='function')onNativeVoiceError('permission_denied');", null)
+                        }
                     } catch (_: Exception) {}
                 }
             }
             return
         }
-        if (requestCode == REQ_PERM_WEB_AUDIO) {
-            val req = pendingWebPermRequest
-            pendingWebPermRequest = null
-            if (req != null) {
-                val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+        
+        when (requestCode) {
+            1004 -> {
+                val granted = grantResults[0] == PackageManager.PERMISSION_GRANTED
                 runOnUiThread {
                     try {
-                        if (granted) req.grant(req.resources) else req.deny()
+                        if (this::webView.isInitialized) {
+                            webView.evaluateJavascript("window.onNativeCalendarPermissionResult && window.onNativeCalendarPermissionResult($granted);", null)
+                        }
                     } catch (_: Exception) {}
                 }
             }
-            return
+            1012 -> {
+                val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+                runOnUiThread {
+                    try {
+                        if (this::webView.isInitialized) {
+                            webView.evaluateJavascript("window.onNativeLocationPermissionResult && window.onNativeLocationPermissionResult($granted);", null)
+                        }
+                    } catch (_: Exception) {}
+                }
+            }
+            REQ_PERM_VOICE_MIC -> {
+                val granted = grantResults[0] == PackageManager.PERMISSION_GRANTED
+                val targetId = pendingSpeechTargetId
+                val langCode = pendingSpeechLang
+                if (granted && targetId.isNotEmpty()) {
+                    launchVoiceRecognizer(targetId, langCode)
+                } else {
+                    pendingSpeechTargetId = ""
+                    runOnUiThread {
+                        try {
+                            if (this::webView.isInitialized) {
+                                webView.evaluateJavascript("if(typeof onNativeVoiceError==='function')onNativeVoiceError('permission_denied');", null)
+                            }
+                        } catch (_: Exception) {}
+                    }
+                }
+            }
+            REQ_PERM_WEB_AUDIO -> {
+                val req = pendingWebPermRequest
+                pendingWebPermRequest = null
+                if (req != null) {
+                    val granted = grantResults[0] == PackageManager.PERMISSION_GRANTED
+                    runOnUiThread {
+                        try {
+                            if (granted) req.grant(req.resources) else req.deny()
+                        } catch (_: Exception) {}
+                    }
+                }
+            }
         }
     }
 
@@ -503,29 +530,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun createDayNumberBitmap(dayText: String): Bitmap {
-        val size = 96
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-            isFakeBoldText = false
-            style = Paint.Style.FILL
-            textSize = 100f
-        }
-        val bounds = Rect()
-        paint.getTextBounds(dayText, 0, dayText.length, bounds)
-        val target = size * 0.88f
-        val scale = minOf(
-            target / bounds.width().coerceAtLeast(1),
-            target / bounds.height().coerceAtLeast(1)
-        )
-        paint.textSize = paint.textSize * scale
-        paint.getTextBounds(dayText, 0, dayText.length, bounds)
-        val x = size / 2f - bounds.exactCenterX()
-        val y = size / 2f - bounds.exactCenterY()
-        canvas.drawText(dayText, x, y, paint)
-        return bmp
+        // Delegate to IconUpdater to avoid code duplication
+        return IconUpdater.createDayNumberBitmap(dayText)
     }
 
 
@@ -654,6 +660,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun openExternalUrl(url: String) {
+            if (!url.startsWith("http://") && !url.startsWith("https://")) return
             runOnUiThread {
                 try {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
@@ -733,7 +740,8 @@ class MainActivity : AppCompatActivity() {
                     launchIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
-                val dayIcon = IconCompat.createWithBitmap(createDayNumberBitmap(dayNum))
+                val dayBitmap = createDayNumberBitmap(dayNum)
+                val dayIcon = IconCompat.createWithBitmap(dayBitmap)
                 val notif = NotificationCompat.Builder(this@MainActivity, CHANNEL_ID)
                     .setSmallIcon(dayIcon)
                     .setContentTitle(title)
@@ -851,6 +859,21 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun scheduleNativeAlarm(triggerMs: Long, title: String, body: String, reqCode: Int) {
             AlarmReceiver.scheduleAlarm(this@MainActivity, triggerMs, title, body, reqCode, persist = true)
+        }
+
+        @JavascriptInterface
+        fun cancelNativeAlarm(reqCode: Int) {
+            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val alarmIntent = Intent(this@MainActivity, AlarmReceiver::class.java)
+            val pendingIntent = PendingIntent.getBroadcast(
+                this@MainActivity, reqCode, alarmIntent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+            )
+            if (pendingIntent != null) {
+                alarmManager.cancel(pendingIntent)
+                pendingIntent.cancel()
+            }
+            AlarmReceiver.removeSavedAlarm(this@MainActivity, reqCode)
         }
 
 
@@ -1228,6 +1251,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun fetchUrlNativeAsync(reqId: String, urlString: String) {
+            if (!urlString.startsWith("http://") && !urlString.startsWith("https://")) return
             networkExecutor.execute {
                 var conn: HttpURLConnection? = null
                 val result = try {
