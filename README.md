@@ -1,6 +1,6 @@
 # 📅 Smart Cal — تقویم هوشمند جامع (نسخه اندروید)
 
-![Version](https://img.shields.io/badge/Version-72-1B6EF3?style=for-the-badge)
+![Version](https://img.shields.io/badge/Version-80-1B6EF3?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Languages](https://img.shields.io/badge/Languages-FA--KU--EN-8B5CF6?style=for-the-badge)
 ![UI](https://img.shields.io/badge/UI-120Hz_Fluid-EC4899?style=for-the-badge)
