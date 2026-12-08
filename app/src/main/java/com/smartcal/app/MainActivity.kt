@@ -64,7 +64,12 @@ import android.content.ContentValues
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
+import dagger.hilt.android.AndroidEntryPoint
+import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView

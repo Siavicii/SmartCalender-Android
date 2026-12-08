@@ -3,6 +3,7 @@ package com.smartcal.app.services
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.smartcal.app.di.IoDispatcher
 import com.smartcal.app.utils.AppLogger
 import org.json.JSONArray
 import org.json.JSONObject
