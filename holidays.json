@@ -224,6 +224,16 @@
         ],
         "isHoliday": false,
         "source": "تابناک"
+      },
+      {
+        "title": "دورکاری دستگاه‌های اجرایی استان اردبیل",
+        "reason": "مدیریت شبکه انرژی",
+        "scope": "offices",
+        "cities": [
+          "اردبیل"
+        ],
+        "isHoliday": false,
+        "source": "خبرگزاری مهر"
       }
     ]
   },
