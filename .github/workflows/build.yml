@@ -3,6 +3,11 @@ name: Build & Release APK
 on:
   push:
     branches: [ "main", "master" ]
+    paths-ignore:
+      - 'holidays.json'
+      - 'daily_fal.json'
+      - 'app/src/main/assets/www/holidays.json'
+      - 'app/src/main/assets/www/daily_fal.json'
     tags:
       - 'v*'
   workflow_dispatch:

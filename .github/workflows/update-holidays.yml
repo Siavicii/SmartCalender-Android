@@ -1,0 +1,44 @@
+name: Update Emergency Holidays (AI)
+
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-holidays
+  cancel-in-progress: false
+
+jobs:
+  update-holidays:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run AI Holidays & Emergency Closures Updater
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: python3 scripts/ai_holidays_updater.py
+
+      - name: Commit & Push Updated holidays.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f holidays.json app/src/main/assets/www/holidays.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update holidays & emergency closures [skip ci]"
+            git pull --rebase
+            git push
+          else
+            echo "No holiday changes to commit."
+          fi
