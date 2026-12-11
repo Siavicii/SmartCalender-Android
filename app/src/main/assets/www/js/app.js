@@ -11,7 +11,7 @@ function safeStorageJson(key, fallback) {
 
 // Self-healing cache & Service Worker updater
 (function(){
-  const VER = "v81.0";
+  const VER = "v81.1";
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
       localStorage.setItem("smartcal_sw_ver", VER);
@@ -392,8 +392,8 @@ function mergeHolidaysPayloads(docs, existingCache = null) {
     pushEmgMap(d.emergency);
   }
 
-  // Never let an empty local ./holidays.json or offline fallback wipe existing cached emergency holidays!
-  if (Object.keys(mergedEmg).length === 0 && existingCache && existingCache.emergency) {
+  // Always preserve past & existing cached emergency/remote days so historical closures never disappear
+  if (existingCache && existingCache.emergency) {
     pushEmgMap(existingCache.emergency);
   }
 
@@ -543,6 +543,92 @@ function getEmergencyHolidaysForDay(jy, jm, jd) {
   }
   return deduped;
 }
+function trEmergencyText(raw) {
+  const s = String(raw || "").trim();
+  const l = (typeof cfg !== "undefined" && cfg && cfg.lang) || "fa";
+  if (!s || l === "fa") return s;
+  let out = s.replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim();
+  if (l === "ku") {
+    const kuPairs = [
+      [/غیر\s*حضوری شدن مدارس ابتدایی/g, "ئۆنلاینبوونی قوتابخانە سەرەتاییەکان"],
+      [/غیر\s*حضوری شدن مدارس/g, "ئۆنلاینبوونی قوتابخانەکان"],
+      [/تعطیلی ادارات و مراکز دولتی سراسری کشور/g, "پشووی فەرمانگە و ناوەندە حکومییەکان لە سەرتاسەری وڵات"],
+      [/تعطیلی ادارات و مراکز دولتی/g, "پشووی فەرمانگە و ناوەندە حکومییەکان"],
+      [/تعطیلی ادارات و مدارس/g, "پشووی فەرمانگە و قوتابخانەکان"],
+      [/تعطیلی مدارس و دانشگاه\s*ها/g, "پشووی قوتابخانە و زانکۆکان"],
+      [/تعطیلی مدارس/g, "پشووی قوتابخانەکان"],
+      [/تعطیلی ادارات/g, "پشووی فەرمانگەکان"],
+      [/تعطیلی اضطراری/g, "پشووی نائاسایی"],
+      [/دورکاری ادارات/g, "دوورکاریی فەرمانگەکان"],
+      [/غیر\s*حضوری شدن/g, "ئۆنلاینبوونی"],
+      [/مجازی شدن/g, "ئۆنلاینبوونی"],
+      [/پیشگیری از گسترش بیماری آنفلوانزا|پیشگیری از گسترش بیماری آنفولانزا|پیشگیری از شیوع آنفلوانزا|پیشگیری از شیوع آنفولانزا/g, "بۆ ڕێگریکردن لە بڵاوبوونەوەی ئەنفلۆنزا"],
+      [/شکستن چرخه انتقال بیماری آنفلوانزا|شکستن چرخه انتقال بیماری آنفولانزا|شکستن زنجیره انتقال آنفلوانزا|شکستن زنجیره انتقال آنفولانزا/g, "بۆ شکاندنی زنجیرەی گواستنەوەی ئەنفلۆنزا"],
+      [/آلودگی شدید هوا/g, "پیسبوونی زۆری هەوا"],
+      [/آلودگی هوا/g, "پیسبوونی هەوا"],
+      [/برودت هوا/g, "ساردیی کەشوهەوا"],
+      [/بارش برف/g, "بەفربارین"],
+      [/صرفه\s*جویی در مصرف انرژی/g, "دەستگرتن بە وزەدا"],
+      [/مدارس ابتدایی/g, "قوتابخانە سەرەتاییەکان"],
+      [/مدارس/g, "قوتابخانەکان"],
+      [/دانشگاه\s*ها/g, "زانکۆکان"],
+      [/ادارات/g, "فەرمانگەکان"],
+      [/شهر تهران/g, "شاری تاران"],
+      [/استان تهران/g, "پارێزگای تاران"],
+      [/تهران/g, "تاران"],
+      [/سراسری کشور|سراسری|کل کشور/g, "سەرتاسەری"],
+      [/ایرنا/g, "ئیرنا"],
+      [/ایسنا/g, "ئیسنا"],
+      [/تابناک/g, "تابناک"],
+      [/تسنیم/g, "تەسنیم"],
+      [/خبرگزاری مهر|مهر/g, "مێهر"],
+      [/خبرآنلاین/g, "خەبەرئۆنلاین"],
+      [/خبرگزاری رسمی/g, "ئاژانسی فەرمی"],
+      [/ و /g, " و "]
+    ];
+    for (const [re, rep] of kuPairs) out = out.replace(re, rep);
+    return out;
+  }
+  if (l === "en") {
+    const enPairs = [
+      [/غیر\s*حضوری شدن مدارس ابتدایی/g, "Elementary schools online"],
+      [/غیر\s*حضوری شدن مدارس/g, "Schools online"],
+      [/تعطیلی ادارات و مراکز دولتی سراسری کشور/g, "Nationwide closure of government offices"],
+      [/تعطیلی ادارات و مراکز دولتی/g, "Closure of government offices"],
+      [/تعطیلی ادارات و مدارس/g, "Closure of offices & schools"],
+      [/تعطیلی مدارس و دانشگاه\s*ها/g, "Closure of schools & universities"],
+      [/تعطیلی مدارس/g, "School closure"],
+      [/تعطیلی ادارات/g, "Government offices closed"],
+      [/تعطیلی اضطراری/g, "Emergency closure"],
+      [/دورکاری ادارات/g, "Remote work for offices"],
+      [/غیر\s*حضوری شدن/g, "Online classes:"],
+      [/مجازی شدن/g, "Online classes:"],
+      [/پیشگیری از گسترش بیماری آنفلوانزا|پیشگیری از گسترش بیماری آنفولانزا|پیشگیری از شیوع آنفلوانزا|پیشگیری از شیوع آنفولانزا/g, "Preventing influenza spread"],
+      [/شکستن چرخه انتقال بیماری آنفلوانزا|شکستن چرخه انتقال بیماری آنفولانزا|شکستن زنجیره انتقال آنفلوانزا|شکستن زنجیره انتقال آنفولانزا/g, "Breaking influenza transmission chain"],
+      [/آلودگی شدید هوا/g, "Severe air pollution"],
+      [/آلودگی هوا/g, "Air pollution"],
+      [/برودت هوا/g, "Cold weather"],
+      [/بارش برف/g, "Heavy snowfall"],
+      [/صرفه\s*جویی در مصرف انرژی/g, "Energy conservation"],
+      [/شهر تهران/g, "Tehran"],
+      [/استان تهران/g, "Tehran Province"],
+      [/تهران/g, "Tehran"],
+      [/سراسری کشور|سراسری|کل کشور/g, "Nationwide"],
+      [/ایرنا/g, "IRNA"],
+      [/ایسنا/g, "ISNA"],
+      [/تابناک/g, "Tabnak"],
+      [/تسنیم/g, "Tasnim"],
+      [/خبرگزاری مهر|مهر/g, "Mehr News"],
+      [/خبرآنلاین/g, "Khabaronline"],
+      [/خبرگزاری رسمی/g, "Official News"],
+      [/ و /g, " & "]
+    ];
+    for (const [re, rep] of enPairs) out = out.replace(re, rep);
+    return out;
+  }
+  return s;
+}
+
 function isFullHolidayEmergency(it) {
   if (!it || typeof it !== "object") return false;
   if (it.isHoliday === false) return false;
@@ -582,14 +668,14 @@ function renderTopEmergencyBannerApp() {
     const scopeLbl = !isFull
       ? (it.scope === "offices" ? tr("دورکاری / غیرحضوری", "دوورکاری / ئۆنلاین", "Remote Work") : tr("مدارس / غیرحضوری", "قوتابخانەکان / ئۆنلاین", "Remote / Online"))
       : (it.scope === "offices" ? tr("تعطیلی ادارات", "فەرمانگەکان", "Offices Closed") : tr("تعطیلی اضطراری", "پشووی نائاسایی", "Emergency Holiday"));
-    const citiesStr = Array.isArray(it.cities) && it.cities.length ? it.cities.join("، ") : tr("سراسری", "سەرتاسەری", "Nationwide");
-    const subTxt = [it.reason, `📍 ${citiesStr}`, it.source ? `🤖 ${it.source}` : ""].filter(Boolean).join(" • ");
+    const citiesStr = Array.isArray(it.cities) && it.cities.length ? it.cities.map(c => trEmergencyText(trCity(c))).join(cfg.lang === "en" ? ", " : "، ") : tr("سراسری", "سەرتاسەری", "Nationwide");
+    const subTxt = [it.reason ? trEmergencyText(it.reason) : "", `📍 ${citiesStr}`, it.source ? `🤖 ${trEmergencyText(it.source)}` : ""].filter(Boolean).join(" • ");
     return `
       <div class="top-emg-row">
         <div class="top-emg-main" onclick="sel={jy:${en.j.jy},jm:${en.j.jm},jd:${en.j.jd}};if(typeof syncViewToCalType==='function')syncViewToCalType(cfg.calType||'jalali');render();document.getElementById('dayDetailCard')?.scrollIntoView({behavior:'smooth',block:'nearest'});">
           <span style="font-size:18px;line-height:1">${isFull ? "🚨" : "💻"}</span>
           <div style="min-width:0;flex:1">
-            <div class="emg-title">${esc(en.dayLbl)}: ${esc(it.title)}${en.items.length > 1 ? ` (+${fa(en.items.length - 1)})` : ""}</div>
+            <div class="emg-title">${esc(en.dayLbl)}: ${esc(trEmergencyText(it.title))}${en.items.length > 1 ? ` (+${fa(en.items.length - 1)})` : ""}</div>
             <div class="emg-reason" style="font-size:10.5px;opacity:.9">${esc(subTxt)}</div>
           </div>
         </div>
@@ -624,15 +710,15 @@ function renderEmergencyHolidayBox(jy, jm, jd) {
     const scopeLbl = !isFull
       ? (it.scope === "offices" ? tr("دورکاری / غیرحضوری", "دوورکاری / ئۆنلاین", "Remote Work") : tr("مدارس / غیرحضوری", "قوتابخانەکان / ئۆنلاین", "Remote / Online"))
       : (it.scope === "offices" ? tr("ادارات و دستگاه‌ها", "فەرمانگەکان", "Offices Closed") : tr("تعطیلی اضطراری رسمی", "پشووی نائاسایی", "Emergency Holiday"));
-    const citiesStr = Array.isArray(it.cities) && it.cities.length ? it.cities.join("، ") : "سراسری";
-    const srcStr = it.source ? ` • ${esc(it.source)}` : "";
+    const citiesStr = Array.isArray(it.cities) && it.cities.length ? it.cities.map(c => trEmergencyText(trCity(c))).join(cfg.lang === "en" ? ", " : "، ") : tr("سراسری", "سەرتاسەری", "Nationwide");
+    const srcStr = it.source ? ` • ${esc(trEmergencyText(it.source))}` : "";
     const reasonLbl = isFull ? tr("علت تعطیلی:", "هۆکار:", "Reason:") : tr("علت غیرحضوری:", "هۆکار:", "Reason:");
     return `
       <div class="emg-head">
-        <span class="emg-title">${isFull ? "🚨" : "💻"} ${esc(it.title)}</span>
+        <span class="emg-title">${isFull ? "🚨" : "💻"} ${esc(trEmergencyText(it.title))}</span>
         <span class="tag" style="font-size:10px;font-weight:800">${scopeLbl}</span>
       </div>
-      ${it.reason ? `<div class="emg-reason"><b>${reasonLbl}</b> ${esc(it.reason)}</div>` : ""}
+      ${it.reason ? `<div class="emg-reason"><b>${reasonLbl}</b> ${esc(trEmergencyText(it.reason))}</div>` : ""}
       <div class="emg-meta">
         <span>📍 ${tr("محدوده:", "ناوچە:", "Area:")} ${esc(citiesStr)}</span>
         <span>🤖 ${tr("بروزرسانی هوشمند", "نوێکردنەوەی زیرەک", "AI Sync")}${srcStr}</span>
@@ -1118,7 +1204,8 @@ function getEv(y,m,d){
       const isFull = isFullHolidayEmergency(it);
       const isH = isFull ? 1 : 2;
       const ico = isFull ? "🚨" : "💻";
-      const lbl = it.reason ? `${ico} ${it.title} (${it.reason})` : `${ico} ${it.title}`;
+      const tTr = trEmergencyText(it.title), rTr = it.reason ? trEmergencyText(it.reason) : "";
+      const lbl = rTr ? `${ico} ${tTr} (${rTr})` : `${ico} ${tTr}`;
       if (!r.some(ex => ex[0] === lbl)) r.push([lbl, isH]);
     });
   }
@@ -1527,13 +1614,29 @@ async function resolveHyperLocalPlace(lat, lon, fallbackCity = "") {
 
   let area = "", district = "", city = "", province = "";
 
+  const isGenericZoneName = (s) => {
+    const t = cleanGeoLabel(s);
+    if (!t) return true;
+    return /^(?:ناحیه|بخش|حوزه|زون|zone|sector|nahiyeh)\s*[۰-۹٠-٩0-9]+$/i.test(t);
+  };
+  const pickMeaningful = (cands) => {
+    for (const raw of cands) {
+      const cl = cleanGeoLabel(raw);
+      if (cl && !isGenericZoneName(cl)) return cl;
+    }
+    return "";
+  };
+
   if (nomRes && nomRes.address && typeof nomRes.address === "object") {
     const a = nomRes.address;
-    area = cleanGeoLabel(
-      a.neighbourhood || a.quarter || a.suburb || a.residential ||
-      a.village || a.hamlet || a.town || a.city_district || a.borough || ""
-    );
-    district = cleanGeoLabel(a.city_district || a.borough || (a.suburb && cleanGeoLabel(a.suburb) !== area ? a.suburb : "") || "");
+    area = pickMeaningful([
+      a.neighbourhood, a.quarter, a.residential, a.village, a.hamlet,
+      a.suburb, a.town, a.city_district, a.borough
+    ]);
+    district = pickMeaningful([
+      a.city_district, a.borough,
+      (a.suburb && cleanGeoLabel(a.suburb) !== area ? a.suburb : "")
+    ]);
     city = cleanGeoLabel(a.city || a.town || a.municipality || a.county || a.state_district || "");
     province = cleanGeoLabel(a.state || a.province || "");
   }
@@ -1542,19 +1645,25 @@ async function resolveHyperLocalPlace(lat, lon, fallbackCity = "") {
     const bLoc = cleanGeoLabel(bdcRes.locality || "");
     const bCity = cleanGeoLabel(bdcRes.city || "");
     const bProv = cleanGeoLabel(bdcRes.principalSubdivision || "");
-    if (!area && bLoc) area = bLoc;
+    if ((!area || isGenericZoneName(area)) && bLoc && !isGenericZoneName(bLoc)) area = bLoc;
     if (!city && bCity) city = bCity;
     if (!province && bProv) province = bProv;
     // Check BigDataCloud informative administrative levels for district/neighborhood
-    if ((!area || area === city) && Array.isArray(bdcRes.localityInfo?.administrative)) {
-      const fineAdmin = bdcRes.localityInfo.administrative
+    if ((!area || area === city || isGenericZoneName(area)) && Array.isArray(bdcRes.localityInfo?.administrative)) {
+      const fineAdmins = bdcRes.localityInfo.administrative
         .filter(x => x && x.name && Number(x.adminLevel) >= 8)
-        .sort((x, y) => Number(y.adminLevel) - Number(x.adminLevel))[0];
-      if (fineAdmin && fineAdmin.name) {
-        const cand = cleanGeoLabel(fineAdmin.name);
-        if (cand && cand !== city) area = cand;
+        .sort((x, y) => Number(y.adminLevel) - Number(x.adminLevel));
+      for (const faItem of fineAdmins) {
+        const cand = cleanGeoLabel(faItem.name);
+        if (cand && cand !== city && !isGenericZoneName(cand)) {
+          area = cand;
+          break;
+        }
       }
     }
+  }
+  if ((!area || isGenericZoneName(area)) && district && !isGenericZoneName(district)) {
+    area = district;
   }
 
   if (!city) city = cleanGeoLabel(fallbackCity) || area || tr("مکان فعلی", "شوێنی ئێستا", "Current Location");
@@ -2795,7 +2904,16 @@ function applyLanguageUI() {
 
   // Top Bar & Calendar Controls
   setTxt("#topStyleBtn span", "طراحی", "دیزاین", "Style");
-  setTxt("#openJumpDate span", "تاریخ", "ڕێکەوت", "Date");
+  setTxt("#topToolsTxt", "ابزارها ▾", "ئامرازەکان ▾", "Tools ▾");
+  setTxt("#openJumpDate span", "پرش به تاریخ", "چوون بۆ ڕێکەوت", "Jump to Date");
+  setTxt("#quickAddDayNoteBtn", "➕ یادداشت", "➕ تێبینی", "➕ Note");
+  setTxt("#legHolTxt", "تعطیل", "پشوو", "Holiday");
+  setTxt("#legRemTxt", "غیرحضوری", "ئۆنلاین", "Remote");
+  setTxt("#legNoteTxt", "یادداشت", "تێبینی", "Note");
+  setTxt("#legEvTxt", "مناسبت", "بۆنە", "Event");
+  setTxt("#setAccGenTitle", "📅 عمومی، تقویم و مکان", "📅 گشتی، ڕۆژژمێر و شوێن", "📅 General, Calendar & City");
+  setTxt("#setAccNotifTitle", "🔔 اعلان نوار وضعیت و نمایش", "🔔 ئاگادارکردنەوەی سەرەوە", "🔔 Status Bar Notification");
+  setTxt("#setAccAdvTitle", "⚙️ ابزارهای پیشرفته، پشتیبان‌گیری و API", "⚙️ پێشکەوتوو، پاڵپشتی و API", "⚙️ Advanced, Backup & API");
   if (typeof syncQuickDayNightUI === "function") syncQuickDayNightUI();
   if (typeof updateCycleCalTypeBtnUI === "function") updateCycleCalTypeBtnUI();
     setTxt("#openConv span", "مبدل و فاصله", "گۆڕەر و ماوە", "Convert & Diff");
@@ -2808,9 +2926,16 @@ function applyLanguageUI() {
   const isFs = card && card.classList.contains("fullscreen");
   setTxt("#fsBtn", isFs ? "✕ خروج از تمام‌صفحه" : "⛶ تمام‌صفحه", isFs ? "✕ دەرچوون لە پڕشاشە" : "⛶ پڕشاشە", isFs ? "✕ Exit Fullscreen" : "⛶ Fullscreen");
 
-  // Weather Bar Buttons
+  // Weather Bar Buttons & Microclimate Metric Labels
   setTxt("#autoLocBtn", "🎯 مکان من", "🎯 شوێنی من", "🎯 My Location");
   setTxt("#openCityBtn", "📍 شهر", "📍 شار", "📍 City");
+  const wMetSpans = document.querySelectorAll("#wMetrics .w-met > span");
+  if (wMetSpans.length >= 4) {
+    wMetSpans[0].textContent = tr("🌡️ دمای حسی", "🌡️ هەستپێکراو", "🌡️ Feels like");
+    wMetSpans[1].textContent = tr("💧 رطوبت", "💧 شێ", "💧 Humidity");
+    wMetSpans[2].textContent = tr("🌧️ احتمال بارش", "🌧️ ئەگەری باران", "🌧️ Rain");
+    wMetSpans[3].textContent = tr("☀️ اشعه UV", "☀️ تیشکی UV", "☀️ UV Index");
+  }
   updateNotifBtnUI();
   if (typeof updateWeatherExpandUI === "function") updateWeatherExpandUI();
 
@@ -4342,7 +4467,8 @@ function toggleWeatherDetails(ev) {
 function renderWeatherData(data,cityName,isCached=false){
   if(data) { lastWeatherDataObj = data; lastWeatherCityName = cityName; }
   const ex = (cfg && cfg.exactLoc && typeof cfg.exactLoc === "object") ? cfg.exactLoc : null;
-  const primaryTitle = (ex && ex.area) ? ex.area : trCity(cityName);
+  const isBadArea = (s) => /^(?:ناحیه|بخش|حوزه|زون|zone|sector)\s*[۰-۹٠-٩0-9]+$/i.test(String(s || "").trim());
+  const primaryTitle = (ex && ex.area && !isBadArea(ex.area)) ? ex.area : ((ex && ex.district && !isBadArea(ex.district)) ? ex.district : trCity(cityName));
   const wCityEl = document.getElementById("wCity");
   if (wCityEl) wCityEl.textContent = primaryTitle;
 
@@ -4434,7 +4560,8 @@ function renderWeatherData(data,cityName,isCached=false){
 
   const nowT = new Date();
   const timeStr = fa(String(nowT.getHours()).padStart(2,"0"))+":"+fa(String(nowT.getMinutes()).padStart(2,"0"));
-  document.getElementById("wUpd").textContent=isCached?tr("در حال بروزرسانی زنده...","نوێکردنەوەی زیندوو...","Updating live..."):(tr("بروزرسانی ","نوێکرایەوە ","Updated ")+timeStr);
+  const isOfflineNow = (typeof navigator !== "undefined" && navigator.onLine === false);
+  document.getElementById("wUpd").textContent=isCached?(isOfflineNow?tr("آفلاین • آخرین داده ذخیره‌شده","ئۆفلاین • دوایین داتا","Offline • Last saved"):tr("در حال بروزرسانی زنده...","نوێکردنەوەی زیندوو...","Updating live...")):(tr("بروزرسانی ","نوێکرایەوە ","Updated ")+timeStr);
   if(!isCached) updatePersistentStatusDate(false);
 
   const dBox=document.getElementById("wForecast");dBox.innerHTML="";
@@ -4511,6 +4638,7 @@ async function fetchWeather(force=false){
     }
   }catch(e){
     if(!cached) document.getElementById("wDesc").textContent=tr("حالت آفلاین • در انتظار اتصال اینترنت","دۆخی ئۆفلاین • چاوەڕوانی ئینتەرنێت","Offline mode • Waiting for connection");
+    else { const uEl = document.getElementById("wUpd"); if (uEl) uEl.textContent = tr("آفلاین • آخرین داده ذخیره‌شده", "ئۆفلاین • دوایین داتا", "Offline • Cached"); }
   }finally{
     weatherFetching = false;
   }
@@ -4940,6 +5068,12 @@ async function fetchMarket(manual = false) {
 
   mktFetching = true;
   if (btn) { btn.disabled = true; btn.innerHTML = tr("⏳ در حال دریافت...", "⏳ وەرگرتن...", "⏳ Fetching..."); btn.style.opacity = "0.75"; }
+  if (typeof navigator !== "undefined" && navigator.onLine === false && hasValidCache) {
+    if (updEl) updEl.textContent = tr("آفلاین • آخرین نرخ ذخیره‌شده (" + String(cached.time || "").split(" (")[0] + ")", "ئۆفلاین • دوایین نرخی تۆمارکراو", "Offline • Last saved rates");
+    mktFetching = false;
+    if (btn) { btn.disabled = false; btn.innerHTML = tr("🔄 بروزرسانی", "🔄 نوێکردنەوە", "🔄 Refresh"); btn.style.opacity = "1"; }
+    return;
+  }
   if (updEl) updEl.textContent = tr("🔄 در حال استعلام نرخ لحظه‌ای طلا، سکه و ارز...", "🔄 وەرگرتنی نرخی زیندووی زێڕ و دراو...", "🔄 Fetching live gold, coin & FX rates...");
 
   const bust = String(Date.now());
@@ -5928,6 +6062,14 @@ function resetNoteAlarm(k, idx) {
   if (!notes[k] || !notes[k][idx]) return;
   const n = normNote(notes[k][idx]);
   n.fired = !n.fired;
+  if (n.fired) {
+    cancelNoteObjAlarm(k, n);
+  } else if (n.tm && !n.done) {
+    const parts = String(k).split("-").map(Number);
+    if (parts.length === 3) {
+      n.alarmId = scheduleNativeAndroidAlarm(parts[0], parts[1], parts[2], n.tm, `⏰ یادآور ${n.cat || "شخصی"}`, n.t);
+    }
+  }
   notes[k][idx] = n;
   localStorage.setItem("cal_notes_v4", JSON.stringify(notes));
   renderAllNotes();
@@ -5939,8 +6081,10 @@ function toggleNoteDone(k,idx){
   const n=normNote(notes[k][idx]);
   n.done=!n.done;
   if (n.done) {
+    n.fired = true;
     cancelNoteObjAlarm(k, n);
   } else if (n.tm) {
+    n.fired = false;
     const parts = String(k).split("-").map(Number);
     if (parts.length === 3) {
       n.alarmId = scheduleNativeAndroidAlarm(parts[0], parts[1], parts[2], n.tm, `⏰ یادآور ${n.cat || "شخصی"}`, n.t);
@@ -6339,7 +6483,7 @@ setInterval(()=>{
   if(notes[tk]){
     notes[tk]=notes[tk].map(raw=>{
       const n=normNote(raw);
-      if(n.tm===hhmm && !n.fired){
+      if(n.tm===hhmm && !n.fired && !n.done){
         triggerScheduledAlarm("یادآور یادداشت روزانه ("+fa(hhmm)+")",n.t);
         n.fired=true;changedNotes=true;
       }
@@ -7365,6 +7509,7 @@ function render(){
   try { if (typeof renderEmergencyHolidayBox === "function") renderEmergencyHolidayBox(sel.jy, sel.jm, sel.jd); if (typeof renderTopEmergencyBannerApp === "function") renderTopEmergencyBannerApp(); } catch (e) {}
   try { if (typeof renderHappyReminderAndCelebration === "function") renderHappyReminderAndCelebration(sel.jy, sel.jm, sel.jd); } catch (e) {}
   updateOpenNotesBadge();
+  try { if (typeof renderTodayBriefingBar === "function") renderTodayBriefingBar(); } catch (e) {}
   const hasEmgBox = !!(document.getElementById("emergencyHolBox") && document.getElementById("emergencyHolBox").style.display !== "none");
   const displaySevs = hasEmgBox ? sevs.filter(e => !(e[1] === 2 || String(e[0] || "").trim().startsWith("🚨") || String(e[0] || "").trim().startsWith("💻"))) : sevs;
   let evHtml = displaySevs.map(e => `<div class="ev ${e[1] === 1 ? 'hol' : (e[1] === 2 ? 'rem' : '')}">• ${esc(e[0])}</div>`).join("");
@@ -7593,7 +7738,7 @@ const openStyleFn = () => {
   if (sm) sm.classList.add("open");
 };
 document.querySelectorAll("#topStyleBtn").forEach(btn => { if (btn) btn.onclick = openStyleFn; });
-document.getElementById("openConv").onclick=()=>{initConvInputs();pushModalState();document.getElementById("convModal").classList.add("open")};
+document.getElementById("openConv").onclick=()=>{if(typeof closeTopToolsMenu==="function")closeTopToolsMenu();initConvInputs();pushModalState();document.getElementById("convModal").classList.add("open")};
 document.getElementById("openSet").onclick=()=>{pushModalState();document.getElementById("setModal").classList.add("open")};
 function animateCalSurface(kind) {
   const target = document.getElementById(calMode === "year" ? "yearWrap" : "monthWrap");
@@ -9983,7 +10128,7 @@ setTimeout(() => { try { applySavedCardOrders(); } catch (e) {} }, 60);
 
 
 // ====== IN-APP SMART UPDATE NOTIFIER (v70.3) ======
-const APP_CURRENT_VER = "81.0";
+const APP_CURRENT_VER = "81.1";
 let _pendingUpdateInfo = null;
 
 function cmpSemVer(a, b) {
@@ -10217,3 +10362,72 @@ setTimeout(() => {
     if (ov) ov.classList.add("open");
   } catch (e) {}
 }, 4000);
+
+
+// =========================================================================
+// v81.1 UX: TOP TOOLS DROPDOWN, TODAY BRIEFING & WIDGET DEEP-LINK
+// =========================================================================
+function toggleTopToolsMenu(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const menu = document.getElementById("topToolsMenu");
+  if (menu) menu.classList.toggle("open");
+}
+function closeTopToolsMenu() {
+  const menu = document.getElementById("topToolsMenu");
+  if (menu) menu.classList.remove("open");
+}
+document.addEventListener("click", (e) => {
+  if (!e.target || !e.target.closest || !e.target.closest(".top-tools-wrap")) {
+    closeTopToolsMenu();
+  }
+});
+
+let _briefingDismissedDay = "";
+function dismissTodayBriefing() {
+  _briefingDismissedDay = dayKey(tod.jy, tod.jm, tod.jd);
+  const el = document.getElementById("todayBriefingBar");
+  if (el) el.style.display = "none";
+}
+
+function renderTodayBriefingBar() {
+  const bar = document.getElementById("todayBriefingBar");
+  if (!bar) return;
+  const todayK = dayKey(tod.jy, tod.jm, tod.jd);
+  if (_briefingDismissedDay === todayK) { bar.style.display = "none"; return; }
+  const chips = [];
+  const todayNotes = (notes[todayK] || []).map(normNote).filter(n => !n.done);
+  if (todayNotes.length > 0) {
+    chips.push(`<span class="briefing-chip pri" onclick="switchTab('notes')">📝 ${fa(todayNotes.length)} ${tr("یادداشت باز امروز", "تێبینی کراوەی ئەمڕۆ", "open note(s) today")}</span>`);
+  }
+  try {
+    const recList = safeStorageJson("smartcal_recurring_v74", []);
+    if (Array.isArray(recList) && recList.length) {
+      const dueSoon = recList.filter(r => {
+        const d = Number(r.day || 0);
+        return d === tod.jd || d === tod.jd + 1;
+      });
+      if (dueSoon.length) {
+        chips.push(`<span class="briefing-chip warn" onclick="switchTab('notes')">🔁 ${fa(dueSoon.length)} ${tr("قسط/یادآور نزدیک", "قست/یادخەرەوەی نزیک", "bill(s) due soon")}</span>`);
+      }
+    }
+  } catch (e) {}
+  if (!chips.length) {
+    bar.style.display = "none";
+    bar.innerHTML = "";
+    return;
+  }
+  bar.innerHTML = `<div class="briefing-items">${chips.join("")}</div><button type="button" class="briefing-close" onclick="dismissTodayBriefing()" title="${tr("بستن", "داخستن", "Dismiss")}">✕</button>`;
+  bar.style.display = "flex";
+}
+
+window.onNativeWidgetOpenAction = function(actionName) {
+  if (actionName === "open_today_details") {
+    sel = { ...tod };
+    if (typeof syncViewToCalType === "function") syncViewToCalType(cfg.calType || "jalali");
+    switchTab("cal");
+    render();
+    setTimeout(() => {
+      document.getElementById("dayDetailCard")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 220);
+  }
+};

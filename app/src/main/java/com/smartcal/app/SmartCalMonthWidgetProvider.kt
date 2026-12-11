@@ -389,6 +389,7 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
 
             val openIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("widget_action", "open_today_details")
             }
             val openPi = PendingIntent.getActivity(
                 context, 6474, openIntent,

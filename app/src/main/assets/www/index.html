@@ -84,21 +84,29 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <span id="todBtnTxt">امروز</span>
     </div>
     <div class="actions">
-      <button class="ibtn" id="topStyleBtn" title="انتخاب سبک طراحی">
-        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0 0 20 2.5 2.5 0 0 0 2.5-2.5c0-.6-.2-1.2-.6-1.6-.4-.4-.6-1-.6-1.6a2.5 2.5 0 0 1 2.5-2.5H16a6 6 0 0 0 6-6c0-5.5-4.5-9.8-10-9.8z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1" fill="currentColor"/></svg>
-        <span>طراحی</span>
-      </button>
       <button class="ibtn" id="openGlobalSearch" onclick="openGlobalSearchModal()" title="جستجوی سراسری در یادداشت‌ها، اقساط و تعطیلات">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <span id="openGlobalSearchTxt">جستجو</span>
       </button>
-      <button class="ibtn" id="openJumpDate" onclick="openJumpDateModal()" title="پرش به تاریخ دلخواه">
-        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        <span>تاریخ</span>
-      </button>
-      <button class="ibtn" id="openConv" title="مبدل تاریخ و محاسبه فاصله دو تاریخ">
-        <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-        <span>مبدل و فاصله</span>
+      <div class="top-tools-wrap">
+        <button type="button" class="ibtn" id="topToolsBtn" onclick="toggleTopToolsMenu(event)" title="ابزارهای تاریخ (پرش به تاریخ، مبدل و فاصله)">
+          <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span id="topToolsTxt">ابزارها ▾</span>
+        </button>
+        <div class="top-tools-menu" id="topToolsMenu" role="menu">
+          <button type="button" class="top-tool-item" id="openJumpDate" onclick="closeTopToolsMenu();openJumpDateModal()" title="پرش به تاریخ دلخواه">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>پرش به تاریخ</span>
+          </button>
+          <button type="button" class="top-tool-item" id="openConv" title="مبدل تاریخ و محاسبه فاصله دو تاریخ">
+            <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            <span>مبدل و فاصله</span>
+          </button>
+        </div>
+      </div>
+      <button class="ibtn" id="topStyleBtn" title="انتخاب سبک طراحی">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0 0 20 2.5 2.5 0 0 0 2.5-2.5c0-.6-.2-1.2-.6-1.6-.4-.4-.6-1-.6-1.6a2.5 2.5 0 0 1 2.5-2.5H16a6 6 0 0 0 6-6c0-5.5-4.5-9.8-10-9.8z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1" fill="currentColor"/></svg>
+        <span>طراحی</span>
       </button>
       <button class="ibtn" id="installPwaBtn" onclick="triggerPwaInstall()" style="display:none;background:var(--pri);color:var(--onpri);border:none" title="نصب وب‌اپلیکیشن روی گوشی">
         <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -127,6 +135,9 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
   <div class="view active" id="view-cal">
     <!-- Birthday Global Surprise Banner (Shown on user's birthday) -->
     <div id="calBdayBanner" style="display:none"></div>
+
+    <!-- Today Briefing Compact Strip -->
+    <div id="todayBriefingBar" class="briefing-bar" style="display:none"></div>
 
     <!-- Redesigned Expandable Weather + AQI Card -->
     <div class="w-card" id="weatherCard" data-reorder-group="cal" data-reorder-item="weatherCard">
@@ -228,13 +239,20 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         </div>
         <div id="yearWrap" class="yr-grid" style="display:none;max-height:360px;overflow-y:auto;padding-left:2px"></div>
       </div>
+      <div class="cal-legend" id="calLegend">
+        <span class="leg-item"><i class="leg-sw hol"></i><span id="legHolTxt">تعطیل</span></span>
+        <span class="leg-item"><i class="leg-sw rem"></i><span id="legRemTxt">غیرحضوری</span></span>
+        <span class="leg-item"><i class="leg-dot note"></i><span id="legNoteTxt">یادداشت</span></span>
+        <span class="leg-item"><i class="leg-dot ev"></i><span id="legEvTxt">مناسبت</span></span>
+      </div>
     </div>
 
     <!-- Selected Day + Personal Notes -->
     <div class="card" id="dayDetailCard" data-reorder-group="cal" data-reorder-item="dayDetailCard">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
         <b id="selTit" style="font-size:14px"></b>
-        <div style="display:flex;gap:4px">
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          <button type="button" class="copy-date-btn quick-add-day-btn" id="quickAddDayNoteBtn" onclick="openNoteModal(sel)">➕ یادداشت</button>
           <button type="button" class="copy-date-btn" id="copyJalaliDateBtn" onclick="copySingleDate('j')">📋 شمسی</button>
           <button type="button" class="copy-date-btn" id="copyGregDateBtn" onclick="copySingleDate('g')">📋 میلادی</button>
         </div>
@@ -793,7 +811,10 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
   <div class="sheet">
     <div class="s-head"><b id="setModalTit">⚙️ تنظیمات تقویم، شهر و پشتیبان‌گیری</b><button class="ibtn" onclick="closeModals()">✕</button></div>
 
-    <div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:8px">
+    <details class="set-acc" open>
+      <summary class="set-acc-sum"><span id="setAccGenTitle">📅 عمومی، تقویم و مکان</span><span class="set-acc-chev">▾</span></summary>
+      <div class="set-acc-body">
+<div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:8px">
       <div>
         <b style="font-size:12px;color:var(--pri)">🗓️ روز اول هفته در جدول تقویم</b>
         <select id="setFirstDay" style="margin-top:4px;background:var(--card)" onchange="saveSettings()">
@@ -831,16 +852,13 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
 
     <div class="set-item"><span>همگام‌سازی خودکار تقویم با زبان</span><input type="checkbox" id="setAutoSyncCalLang" style="width:20px;height:20px" onchange="saveSettings()"></div>
     <div class="set-item"><span>تشخیص خودکار موقعیت مکانی هنگام ورود</span><input type="checkbox" id="setAutoLoc" style="width:20px;height:20px" onchange="saveSettings()"></div>
-    <div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:6px">
-      <b style="font-size:11.5px;color:var(--pri)">🌿 ایستگاه زمینی کیفیت هوا (WAQI + EPA NowCast)</b>
-      <div style="font-size:10px;color:var(--sec);line-height:1.55">با وارد کردن توکن رایگان <span dir="ltr">aqicn.org/data-platform/token</span> اولویت با ایستگاه‌های زمینی فعال شهر است و در صورت آفلاین یا قدیمی بودن ایستگاه‌ها، به‌طور خودکار از موتور لحظه‌ای <b>EPA NowCast</b> استفاده می‌شود:</div>
-      <div style="display:flex;gap:6px">
-        <input type="text" id="setWaqiToken" dir="ltr" placeholder="اختیاری — WAQI API Token" style="flex:1;height:34px;font-size:11.5px;padding:0 10px;border-radius:10px;border:1px solid var(--brd);background:var(--card);color:var(--txt)">
-        <button type="button" id="btnSaveWaqiToken" class="ibtn" onclick="saveWaqiTokenSetting()" style="height:34px;padding:0 12px;border-radius:10px;background:var(--pri);color:var(--onpri);border:none;font-size:11px;font-weight:700">ذخیره و تست</button>
       </div>
-      <div id="waqiTokenStatus" style="font-size:10px;color:var(--sec);line-height:1.5;display:none"></div>
-    </div>
-    <div class="sn-card" id="statusNotifCard">
+    </details>
+
+    <details class="set-acc" open>
+      <summary class="set-acc-sum"><span id="setAccNotifTitle">🔔 اعلان نوار وضعیت و نمایش</span><span class="set-acc-chev">▾</span></summary>
+      <div class="set-acc-body">
+<div class="sn-card" id="statusNotifCard">
       <div class="sn-top">
         <div class="sn-meta">
           <b class="sn-title" id="statusNotifTitle">🔔 تاریخ در نوار وضعیت</b>
@@ -867,8 +885,22 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         </div>
       </div>
     </div>
+      </div>
+    </details>
 
-    <!-- Backup & Restore -->
+    <details class="set-acc">
+      <summary class="set-acc-sum"><span id="setAccAdvTitle">⚙️ ابزارهای پیشرفته، پشتیبان‌گیری و API</span><span class="set-acc-chev">▾</span></summary>
+      <div class="set-acc-body">
+<div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:6px">
+      <b style="font-size:11.5px;color:var(--pri)">🌿 ایستگاه زمینی کیفیت هوا (WAQI + EPA NowCast)</b>
+      <div style="font-size:10px;color:var(--sec);line-height:1.55">با وارد کردن توکن رایگان <span dir="ltr">aqicn.org/data-platform/token</span> اولویت با ایستگاه‌های زمینی فعال شهر است و در صورت آفلاین یا قدیمی بودن ایستگاه‌ها، به‌طور خودکار از موتور لحظه‌ای <b>EPA NowCast</b> استفاده می‌شود:</div>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="setWaqiToken" dir="ltr" placeholder="اختیاری — WAQI API Token" style="flex:1;height:34px;font-size:11.5px;padding:0 10px;border-radius:10px;border:1px solid var(--brd);background:var(--card);color:var(--txt)">
+        <button type="button" id="btnSaveWaqiToken" class="ibtn" onclick="saveWaqiTokenSetting()" style="height:34px;padding:0 12px;border-radius:10px;background:var(--pri);color:var(--onpri);border:none;font-size:11px;font-weight:700">ذخیره و تست</button>
+      </div>
+      <div id="waqiTokenStatus" style="font-size:10px;color:var(--sec);line-height:1.5;display:none"></div>
+    </div>
+<!-- Backup & Restore -->
     <div style="border-top:1px solid var(--brd);padding-top:10px;display:flex;flex-direction:column;gap:8px">
       <b style="font-size:12px;color:var(--sec)">💾 پشتیبان‌گیری و بازیابی یادداشت‌ها و تنظیمات</b>
       <!-- AI Smart Notes Assistant Config (Optional, Local-Only) -->
@@ -944,6 +976,8 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <button type="button" id="checkUpdateBtn" class="ibtn" style="width:100%;justify-content:center;color:var(--pri);border-color:rgba(27,110,243,0.35);margin-top:4px;display:none" onclick="triggerManualUpdateCheck()">🔄 بررسی بروزرسانی برنامه</button>
       <button type="button" id="resetDefaultsBtn" class="ibtn" style="width:100%;justify-content:center;color:var(--hol);border-color:rgba(220,38,38,0.35);margin-top:4px" onclick="resetDefaultSettings()">♻️ بازنشانی تنظیمات پیش‌فرض</button>
     </div>
+      </div>
+    </details>
   </div>
 </div>
 

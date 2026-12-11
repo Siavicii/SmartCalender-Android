@@ -323,6 +323,28 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
+        handleWidgetLaunchIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWidgetLaunchIntent(intent)
+    }
+
+    private fun handleWidgetLaunchIntent(intent: Intent?) {
+        val act = intent?.getStringExtra("widget_action") ?: return
+        intent.removeExtra("widget_action")
+        val actEsc = JSONObject.quote(act)
+        if (this::webView.isInitialized && !isDestroyed) {
+            webView.postDelayed({
+                if (this::webView.isInitialized && !isDestroyed) {
+                    try {
+                        webView.evaluateJavascript("if(typeof window.onNativeWidgetOpenAction==='function')window.onNativeWidgetOpenAction($actEsc);", null)
+                    } catch (_: Exception) {}
+                }
+            }, 950L)
+        }
     }
 
     private fun createNotificationChannel() {
