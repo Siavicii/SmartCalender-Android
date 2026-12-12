@@ -9,13 +9,14 @@ function safeStorageJson(key, fallback) {
   }
 }
 
-// Self-healing cache & Service Worker updater
+// Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v81.1";
+  const VER = "v81.8";
+  const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
       localStorage.setItem("smartcal_sw_ver", VER);
-      if (window.__SMARTCAL_PLATFORM__ !== "chrome" && window.__SMARTCAL_PLATFORM__ !== "windows") {
+      if (!isNativeWebView && window.__SMARTCAL_PLATFORM__ !== "chrome" && window.__SMARTCAL_PLATFORM__ !== "windows") {
         try {
           if ("caches" in window && window.caches && typeof window.caches.keys === "function") {
             window.caches.keys().then(keys => keys.forEach(k => { if (!k.includes(VER)) window.caches.delete(k); })).catch(()=>{});
@@ -27,10 +28,11 @@ function safeStorageJson(key, fallback) {
           }
         } catch (e) {}
       }
-      if (window.AndroidBridge && window.AndroidBridge.cancelStatusDateNotification) {
-        try { window.AndroidBridge.cancelStatusDateNotification(); } catch (e) {}
-      }
     }
+    document.addEventListener("visibilitychange", () => {
+      const calActive = document.getElementById("view-cal")?.classList.contains("active");
+      document.body?.classList.toggle("atm-paused", document.hidden || !calActive);
+    });
   } catch (e) {}
 })();
 
@@ -518,17 +520,18 @@ function getEmergencyHolidaysForDay(jy, jm, jd) {
       (userProv && (c.includes(userProv) || userProv.includes(c)))
     );
   });
-  // Deduplicate redundant reports of the same closure (same scope + same matched region) from multiple agencies
+  // Deduplicate by (type: holiday vs remote) + (nationwide vs local) + scope so nationwide holidays and remote notices stay distinct
   const deduped = [];
-  const byScope = new Map();
+  const byBucket = new Map();
   for (const item of matched) {
-    const scopeKey = String(item.scope || "all");
-    if (!byScope.has(scopeKey)) {
-      const clone = { ...item };
-      byScope.set(scopeKey, clone);
+    const meta = classifyEmergencyItem(item);
+    const bucketKey = `${meta.kind}|${meta.isNationwide ? "nw" : "loc"}|${String(item.scope || "all")}`;
+    if (!byBucket.has(bucketKey)) {
+      const clone = { ...item, _meta: meta };
+      byBucket.set(bucketKey, clone);
       deduped.push(clone);
     } else {
-      const existing = byScope.get(scopeKey);
+      const existing = byBucket.get(bucketKey);
       const srcNew = String(item.source || "").trim();
       const srcOld = String(existing.source || "").trim();
       if (srcNew && srcOld && !srcOld.includes(srcNew)) {
@@ -541,6 +544,13 @@ function getEmergencyHolidaysForDay(jy, jm, jd) {
       }
     }
   }
+  // Always sort full/nationwide holidays first, then remote/online notices
+  deduped.sort((a, b) => {
+    const ma = a._meta || classifyEmergencyItem(a);
+    const mb = b._meta || classifyEmergencyItem(b);
+    const score = m => (m.isHoliday ? 2 : 0) + (m.isNationwide ? 1 : 0);
+    return score(mb) - score(ma);
+  });
   return deduped;
 }
 function trEmergencyText(raw) {
@@ -568,6 +578,8 @@ function trEmergencyText(raw) {
       [/آلودگی هوا/g, "پیسبوونی هەوا"],
       [/برودت هوا/g, "ساردیی کەشوهەوا"],
       [/بارش برف/g, "بەفربارین"],
+      [/مدیریت مصرف انرژی/g, "بەڕێوەبردنی بەکارهێنانی وزە"],
+      [/کاهش مصرف انرژی/g, "کەمکردنەوەی بەکارهێنانی وزە"],
       [/صرفه\s*جویی در مصرف انرژی/g, "دەستگرتن بە وزەدا"],
       [/مدارس ابتدایی/g, "قوتابخانە سەرەتاییەکان"],
       [/مدارس/g, "قوتابخانەکان"],
@@ -609,6 +621,8 @@ function trEmergencyText(raw) {
       [/آلودگی هوا/g, "Air pollution"],
       [/برودت هوا/g, "Cold weather"],
       [/بارش برف/g, "Heavy snowfall"],
+      [/مدیریت مصرف انرژی/g, "Energy consumption management"],
+      [/کاهش مصرف انرژی/g, "Reducing energy consumption"],
       [/صرفه\s*جویی در مصرف انرژی/g, "Energy conservation"],
       [/شهر تهران/g, "Tehran"],
       [/استان تهران/g, "Tehran Province"],
@@ -629,16 +643,57 @@ function trEmergencyText(raw) {
   return s;
 }
 
-function isFullHolidayEmergency(it) {
-  if (!it || typeof it !== "object") return false;
-  if (it.isHoliday === false) return false;
-  if (it.scope === "schools") return false;
+function classifyEmergencyItem(it) {
+  if (!it || typeof it !== "object") {
+    return { kind: "remote", isHoliday: false, isNationwide: false, icon: "💻", badge: tr("غیرحضوری", "ئۆنلاین", "Remote") };
+  }
   const titleNorm = String(it.title || "")
-    .replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\u200c/g, " ");
-  const hasRemoteWord = /غیر\s*حضوری|مجازی|دورکاری/.test(titleNorm);
-  const hasClosureWord = /تعطیل/.test(titleNorm);
-  if (hasRemoteWord && !hasClosureWord) return false;
-  return true;
+    .replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim();
+  const citiesArr = Array.isArray(it.cities) ? it.cities.map(normFaCity).filter(Boolean) : [];
+  const isNationwide = it.nationwide === true || it.scope === "nationwide" ||
+    citiesArr.some(c => c === "سراسری" || c === "کل کشور" || c === "سراسر کشور" || c === "ایران" || c.toLowerCase() === "all") ||
+    /سراسری|کل کشور|سراسر کشور/.test(titleNorm);
+
+  const hasOfficeOrCountryClosure = /تعطیل/.test(titleNorm) && /سراسری|کل کشور|سراسر کشور|عمومی|ادارات|بانک|دستگاه|مراکز دولتی|دولتی|استان/.test(titleNorm);
+  const hasRemoteWord = /غیر\s*حضوری|مجازی|دورکاری|شبکه شاد|بستر شاد/.test(titleNorm);
+  const isSchoolsOnlyTitle = /مدارس|دانشگاه|پیش\s*دبستانی|مهدکودک/.test(titleNorm) && !/ادارات|بانک|دستگاه|مراکز دولتی|عمومی|سراسری|کل کشور/.test(titleNorm);
+
+  let isHoliday;
+  if (hasOfficeOrCountryClosure) {
+    isHoliday = true;
+  } else if (it.type === "remote" || it.isHoliday === false || it.scope === "schools") {
+    isHoliday = false;
+  } else if (it.type === "holiday") {
+    isHoliday = true;
+  } else if (hasRemoteWord && !hasOfficeOrCountryClosure) {
+    isHoliday = false;
+  } else if (isSchoolsOnlyTitle) {
+    isHoliday = false;
+  } else {
+    isHoliday = it.isHoliday !== false;
+  }
+
+  let badge;
+  if (isHoliday) {
+    if (isNationwide) badge = tr("🇮🇷 تعطیلی سراسری", "🇮🇷 پشووی سەرتاسەری", "🇮🇷 Nationwide Holiday");
+    else if (it.scope === "offices") badge = tr("تعطیلی ادارات", "پشووی فەرمانگەکان", "Offices Closed");
+    else badge = tr("تعطیلی اضطراری", "پشووی نائاسایی", "Emergency Holiday");
+  } else {
+    if (it.scope === "offices" || /دورکاری/.test(titleNorm)) badge = tr("دورکاری / غیرحضوری", "دوورکاری / ئۆنلاین", "Remote Work");
+    else badge = tr("مدارس / غیرحضوری", "قوتابخانەکان / ئۆنلاین", "Schools Online");
+  }
+
+  return {
+    kind: isHoliday ? "holiday" : "remote",
+    isHoliday,
+    isNationwide,
+    icon: isHoliday ? "🚨" : "💻",
+    badge
+  };
+}
+
+function isFullHolidayEmergency(it) {
+  return classifyEmergencyItem(it).isHoliday;
 }
 
 let _dismissedAppEmgSig = "";
@@ -663,24 +718,25 @@ function renderTopEmergencyBannerApp() {
   banner.className = "top-emg-banner" + (anyFull ? "" : " scope-schools");
   banner.style.display = "flex";
   banner.innerHTML = entries.map((en, idx) => {
-    const it = en.items.find(x => isFullHolidayEmergency(x)) || en.items[0];
-    const isFull = isFullHolidayEmergency(it);
-    const scopeLbl = !isFull
-      ? (it.scope === "offices" ? tr("دورکاری / غیرحضوری", "دوورکاری / ئۆنلاین", "Remote Work") : tr("مدارس / غیرحضوری", "قوتابخانەکان / ئۆنلاین", "Remote / Online"))
-      : (it.scope === "offices" ? tr("تعطیلی ادارات", "فەرمانگەکان", "Offices Closed") : tr("تعطیلی اضطراری", "پشووی نائاسایی", "Emergency Holiday"));
-    const citiesStr = Array.isArray(it.cities) && it.cities.length ? it.cities.map(c => trEmergencyText(trCity(c))).join(cfg.lang === "en" ? ", " : "، ") : tr("سراسری", "سەرتاسەری", "Nationwide");
+    const it = en.items[0];
+    const meta = it._meta || classifyEmergencyItem(it);
+    const remotePeer = meta.isHoliday ? en.items.find(x => !(x._meta || classifyEmergencyItem(x)).isHoliday) : null;
+    const extraTag = remotePeer ? ` <span class="emg-mini-pill rem">+ ${tr("غیرحضوری", "ئۆنلاین", "Remote")}</span>` : (en.items.length > 1 ? ` (+${fa(en.items.length - 1)})` : "");
+    const citiesStr = meta.isNationwide
+      ? tr("سراسری کشور", "سەرتاسەری وڵات", "Nationwide")
+      : (Array.isArray(it.cities) && it.cities.length ? it.cities.map(c => trEmergencyText(trCity(c))).join(cfg.lang === "en" ? ", " : "، ") : tr("سراسری", "سەرتاسەری", "Nationwide"));
     const subTxt = [it.reason ? trEmergencyText(it.reason) : "", `📍 ${citiesStr}`, it.source ? `🤖 ${trEmergencyText(it.source)}` : ""].filter(Boolean).join(" • ");
     return `
-      <div class="top-emg-row">
+      <div class="top-emg-row ${meta.isHoliday ? "emg-row-hol" : "emg-row-rem"}">
         <div class="top-emg-main" onclick="sel={jy:${en.j.jy},jm:${en.j.jm},jd:${en.j.jd}};if(typeof syncViewToCalType==='function')syncViewToCalType(cfg.calType||'jalali');render();document.getElementById('dayDetailCard')?.scrollIntoView({behavior:'smooth',block:'nearest'});">
-          <span style="font-size:18px;line-height:1">${isFull ? "🚨" : "💻"}</span>
+          <span style="font-size:18px;line-height:1">${meta.icon}</span>
           <div style="min-width:0;flex:1">
-            <div class="emg-title">${esc(en.dayLbl)}: ${esc(trEmergencyText(it.title))}${en.items.length > 1 ? ` (+${fa(en.items.length - 1)})` : ""}</div>
+            <div class="emg-title">${esc(en.dayLbl)}: ${esc(trEmergencyText(it.title))}${extraTag}</div>
             <div class="emg-reason" style="font-size:10.5px;opacity:.9">${esc(subTxt)}</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
-          <span class="tag" style="font-size:9.5px;font-weight:800">${esc(scopeLbl)}</span>
+          <span class="emg-badge ${meta.isHoliday ? "hol" : "rem"}">${esc(meta.badge)}</span>
           ${idx === 0 ? `<button type="button" class="ibtn" style="width:24px;height:24px;padding:0;font-size:11px" onclick="window._dismissTopEmgBanner('${sig.replace(/'/g, "")}')" title="${tr("بستن موقت", "داخستنی کاتی", "Dismiss")}">✕</button>` : ""}
         </div>
       </div>
@@ -706,22 +762,23 @@ function renderEmergencyHolidayBox(jy, jm, jd) {
   box.className = anyFullHoliday ? "" : "scope-schools";
   box.style.display = "flex";
   box.innerHTML = items.map(it => {
-    const isFull = isFullHolidayEmergency(it);
-    const scopeLbl = !isFull
-      ? (it.scope === "offices" ? tr("دورکاری / غیرحضوری", "دوورکاری / ئۆنلاین", "Remote Work") : tr("مدارس / غیرحضوری", "قوتابخانەکان / ئۆنلاین", "Remote / Online"))
-      : (it.scope === "offices" ? tr("ادارات و دستگاه‌ها", "فەرمانگەکان", "Offices Closed") : tr("تعطیلی اضطراری رسمی", "پشووی نائاسایی", "Emergency Holiday"));
-    const citiesStr = Array.isArray(it.cities) && it.cities.length ? it.cities.map(c => trEmergencyText(trCity(c))).join(cfg.lang === "en" ? ", " : "، ") : tr("سراسری", "سەرتاسەری", "Nationwide");
+    const meta = it._meta || classifyEmergencyItem(it);
+    const citiesStr = meta.isNationwide
+      ? tr("سراسری کشور", "سەرتاسەری وڵات", "Nationwide")
+      : (Array.isArray(it.cities) && it.cities.length ? it.cities.map(c => trEmergencyText(trCity(c))).join(cfg.lang === "en" ? ", " : "، ") : tr("سراسری", "سەرتاسەری", "Nationwide"));
     const srcStr = it.source ? ` • ${esc(trEmergencyText(it.source))}` : "";
-    const reasonLbl = isFull ? tr("علت تعطیلی:", "هۆکار:", "Reason:") : tr("علت غیرحضوری:", "هۆکار:", "Reason:");
+    const reasonLbl = meta.isHoliday ? tr("علت تعطیلی:", "هۆکار:", "Reason:") : tr("علت غیرحضوری:", "هۆکار:", "Reason:");
     return `
-      <div class="emg-head">
-        <span class="emg-title">${isFull ? "🚨" : "💻"} ${esc(trEmergencyText(it.title))}</span>
-        <span class="tag" style="font-size:10px;font-weight:800">${scopeLbl}</span>
-      </div>
-      ${it.reason ? `<div class="emg-reason"><b>${reasonLbl}</b> ${esc(trEmergencyText(it.reason))}</div>` : ""}
-      <div class="emg-meta">
-        <span>📍 ${tr("محدوده:", "ناوچە:", "Area:")} ${esc(citiesStr)}</span>
-        <span>🤖 ${tr("بروزرسانی هوشمند", "نوێکردنەوەی زیرەک", "AI Sync")}${srcStr}</span>
+      <div class="emg-item ${meta.isHoliday ? "emg-row-hol" : "emg-row-rem"}">
+        <div class="emg-head">
+          <span class="emg-title">${meta.icon} ${esc(trEmergencyText(it.title))}</span>
+          <span class="emg-badge ${meta.isHoliday ? "hol" : "rem"}">${esc(meta.badge)}</span>
+        </div>
+        ${it.reason ? `<div class="emg-reason"><b>${reasonLbl}</b> ${esc(trEmergencyText(it.reason))}</div>` : ""}
+        <div class="emg-meta">
+          <span>📍 ${tr("محدوده:", "ناوچە:", "Area:")} ${esc(citiesStr)}</span>
+          <span>🤖 ${tr("بروزرسانی هوشمند", "نوێکردنەوەی زیرەک", "AI Sync")}${srcStr}</span>
+        </div>
       </div>
     `;
   }).join('<div style="border-top:1px dashed var(--brd);margin:4px 0"></div>');
@@ -896,7 +953,7 @@ const EXTRA_WORLD_COUNTRIES = [
   { code: "SM", fa: "سان مارینو", ku: "سان مارینۆ", en: "San Marino", fallback: { "1-1":[["سال نو",1]], "9-3":[["روز تأسیس سان مارینو",1]] } },
   { code: "SN", fa: "سنگال", ku: "سەنیگال", en: "Senegal", fallback: { "1-1":[["سال نو",1]], "4-4":[["روز استقلال سنگال",1]] } },
   { code: "RS", fa: "صربستان", ku: "سڕبیا", en: "Serbia", fallback: { "1-1":[["سال نو",1]], "2-15":[["روز حاکمیت ملی صربستان",1]] } },
-  { code: "SK", fa: "اسلواکی", ku: "سلۆڤاکیا", en: "Slovakia", fallback: { "1-1":[["سال نو",1]], "1-1":[["روز تأسیس اسلواکی",1]], "9-1":[["روز قانون اساسی",1]] } },
+  { code: "SK", fa: "اسلواکی", ku: "سلۆڤاکیا", en: "Slovakia", fallback: { "1-1":[["سال نو",1],["روز تأسیس اسلواکی",1]], "9-1":[["روز قانون اساسی",1]] } },
   { code: "SI", fa: "اسلوونی", ku: "سلۆڤینیا", en: "Slovenia", fallback: { "1-1":[["سال نو",1]], "6-25":[["روز ملی اسلوونی",1]], "12-26":[["روز استقلال و اتحاد",1]] } },
   { code: "LK", fa: "سریلانکا", ku: "سریلانکا", en: "Sri Lanka", fallback: { "2-4":[["روز استقلال سریلانکا",1]] } },
   { code: "SR", fa: "سورینام", ku: "سورینام", en: "Suriname", fallback: { "1-1":[["سال نو",1]], "11-25":[["روز استقلال سورینام",1]] } },
@@ -1902,6 +1959,7 @@ function switchTab(t, swipeDir = 0){
   }
   const navBtn = document.getElementById("nav-"+t);
   if (navBtn) navBtn.classList.add("act");
+  document.body.classList.toggle("atm-paused", t !== "cal" || document.hidden);
   updateNavActivePill(false);
   try { window.scrollTo(0, 0); } catch (e) {}
 
@@ -2232,7 +2290,20 @@ const isStandalonePwa = () => window.matchMedia("(display-mode: standalone)").ma
 const isIosDevice = () => /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 
 function initPwaInstallAndSw() {
-  // Register Service Worker (./sw.js) for offline support & persistent status-bar notifications on Android & iOS
+  // Inside Android APK WebView, assets are served locally via WebViewAssetLoader — skip SW & clean up any stale cache
+  if (window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:") {
+    try {
+      if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
+      }
+      if ("caches" in window && window.caches && typeof window.caches.keys === "function") {
+        window.caches.keys().then(keys => keys.forEach(k => window.caches.delete(k))).catch(() => {});
+      }
+    } catch (e) {}
+    return;
+  }
+
+  // Register Service Worker (./sw.js) for Web / PWA offline support & persistent status-bar notifications
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
     navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(reg => {
       reg.update().catch(() => {});
@@ -4521,15 +4592,6 @@ function renderWeatherData(data,cityName,isCached=false){
     wIconEl.style.background = isDay ? "var(--pri-bg)" : "rgba(30, 41, 59, 0.45)";
   }
 
-  if(window.AndroidBridge && window.AndroidBridge.updateWidgetData){
-    try{
-      const todayNotes=(notes[dayKey(tod.jy,tod.jm,tod.jd)]||[]).map(x=>normNote(x).t);
-      const todayEvs=getEv(tod.jy,tod.jm,tod.jd).map(x=>x[0]);
-      const summary=[...todayNotes,...todayEvs].join(" • ")||"Smart Cal";
-      window.AndroidBridge.updateWidgetData(primaryTitle, ico+" "+fmtTempPlain(cw.temperature), summary);
-    }catch(e){}
-  }
-
   document.getElementById("wTemp").innerHTML=fmtTempHtml(cw.temperature);
   document.getElementById("wDesc").textContent=txt;
   document.getElementById("wWind").textContent="💨 "+fa(Math.round(cw.windspeed||0))+" km/h";
@@ -6475,34 +6537,51 @@ function renderAllNotes(){
   }).join("");
 }
 
-setInterval(()=>{
-  const dNow=new Date(),jNow=toJ(dNow.getFullYear(),dNow.getMonth()+1,dNow.getDate());
-  const hhmm=String(dNow.getHours()).padStart(2,"0")+":"+String(dNow.getMinutes()).padStart(2,"0");
-  const tk=dayKey(jNow.jy,jNow.jm,jNow.jd);
-  let changedNotes=false;
-  if(notes[tk]){
-    notes[tk]=notes[tk].map(raw=>{
-      const n=normNote(raw);
-      if(n.tm===hhmm && !n.fired && !n.done){
-        triggerScheduledAlarm("یادآور یادداشت روزانه ("+fa(hhmm)+")",n.t);
-        n.fired=true;changedNotes=true;
+function checkDailyNoteAlarms() {
+  if (document.hidden) return;
+  const dNow = new Date(), jNow = toJ(dNow.getFullYear(), dNow.getMonth() + 1, dNow.getDate());
+  const hhmm = String(dNow.getHours()).padStart(2, "0") + ":" + String(dNow.getMinutes()).padStart(2, "0");
+  const tk = dayKey(jNow.jy, jNow.jm, jNow.jd);
+  let changedNotes = false;
+  if (notes[tk]) {
+    notes[tk] = notes[tk].map(raw => {
+      const n = normNote(raw);
+      if (n.tm === hhmm && !n.fired && !n.done) {
+        triggerScheduledAlarm("یادآور یادداشت روزانه (" + fa(hhmm) + ")", n.t);
+        n.fired = true;
+        changedNotes = true;
       }
       return n;
     });
-    if(changedNotes) localStorage.setItem("cal_notes_v4",JSON.stringify(notes));
-  updateOpenNotesBadge();
+    if (changedNotes) {
+      localStorage.setItem("cal_notes_v4", JSON.stringify(notes));
+      updateOpenNotesBadge();
+    }
   }
-  let changedEv=false;
-  if(customUserEv[tk]){
-    customUserEv[tk].forEach(ev=>{
-      if(ev[2]===hhmm && !ev[3]){
-        triggerScheduledAlarm("هشدار رویداد روزانه ("+fa(hhmm)+")",ev[0]);
-        ev[3]=true;changedEv=true;
+  let changedEv = false;
+  if (customUserEv[tk]) {
+    customUserEv[tk].forEach(ev => {
+      if (ev[2] === hhmm && !ev[3]) {
+        triggerScheduledAlarm("هشدار رویداد روزانه (" + fa(hhmm) + ")", ev[0]);
+        ev[3] = true;
+        changedEv = true;
       }
     });
-    if(changedEv) localStorage.setItem("cal_user_ev_v11",JSON.stringify(customUserEv));
+    if (changedEv) localStorage.setItem("cal_user_ev_v11", JSON.stringify(customUserEv));
   }
-},15000);
+}
+(function scheduleNextMinuteNoteCheck() {
+  const msToNextMin = 60250 - (Date.now() % 60000);
+  setTimeout(() => {
+    try { checkDailyNoteAlarms(); } catch (e) {}
+    scheduleNextMinuteNoteCheck();
+  }, Math.max(1000, msToNextMin));
+})();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    try { checkDailyNoteAlarms(); } catch (e) {}
+  }
+});
 
 // Calendar Render (Supports Jalali, Kurdish, Gregorian, and Hijri + Custom First Day of Week & Custom Weekend Holidays)
 function getGregMonthLen(gy, gm) {
@@ -7348,142 +7427,8 @@ function updateOpenNotesBadge() {
   }
 }
 
-function render(){
-  updateGoTodayVisibility();
-  renderWeekdayHeader();
+function renderSelectedDayDetails() {
   const cType = cfg.calType || "jalali";
-  const isKu = (cType === "kurdish" || cfg.lang === "ku");
-  const fDay = Number(cfg.firstDay || 0);
-  const gNow = new Date();
-  const gToday = { gy: gNow.getFullYear(), gm: gNow.getMonth() + 1, gd: gNow.getDate() };
-  const kTodayYear = tod.jy + 1321;
-
-  const tSpan = document.getElementById("todBtnTxt") || document.getElementById("todBtn");
-  const todLbl = tr("امروز: ", "ئەمڕۆ: ", "Today: ");
-  if (tSpan) {
-    if (cType === "gregorian") {
-      tSpan.innerHTML = todLbl + `<span dir="ltr" style="unicode-bidi:isolate">${toLatDigits(gToday.gd)} ${GM_EN[gToday.gm - 1]}</span>`;
-    } else if (cType === "kurdish") {
-      tSpan.textContent = todLbl + fa(tod.jd) + (cfg.lang==="en"?" ":"ی ") + getKM()[tod.jm - 1];
-    } else {
-      tSpan.textContent = todLbl + fa(tod.jd) + " " + (isKu ? getKM()[tod.jm - 1] : getJM()[tod.jm - 1]);
-    }
-  }
-  updatePersistentStatusDate(false);
-
-  if(window.AndroidBridge && window.AndroidBridge.updateWidgetData){
-    try{
-      const [, , cName] = cfg.city.split(",");
-      const tEl = document.getElementById("wTemp")?.textContent || "--°";
-      const iEl = document.getElementById("wIcon")?.getAttribute("data-emoji") || "⛅";
-      const todayNotes=(notes[dayKey(tod.jy,tod.jm,tod.jd)]||[]).map(x=>normNote(x).t);
-      const todayEvs=getEv(tod.jy,tod.jm,tod.jd).map(x=>x[0]);
-      const summary=[...todayNotes,...todayEvs].join(" • ")||"تقویم هوشمند جامع";
-      window.AndroidBridge.updateWidgetData(cName||"تهران", iEl+" "+tEl, summary);
-    }catch(e){}
-  }
-
-  const mList = [];
-  const box = document.getElementById("days");
-  box.innerHTML = "";
-
-  if (cType === "gregorian") {
-    const len = getGregMonthLen(vy, vm);
-    const rawFw = (new Date(vy, vm - 1, 1).getDay() + 1) % 7;
-    const offset = (rawFw - fDay + 7) % 7;
-    const jStart = toJ(vy, vm, 1);
-    const jEnd = toJ(vy, vm, len);
-
-    if (calMode === "year") {
-      document.getElementById("jTit").textContent = "سال " + vy + " میلادی (Gregorian)";
-      document.getElementById("gTit").textContent = fa(jStart.jy) + " - " + fa(jEnd.jy) + " هجری شمسی";
-      renderYearGrid();
-    } else {
-      document.getElementById("jTit").textContent = GM_EN[vm - 1] + " " + vy;
-      const mArr = isKu ? KM : JM;
-      const jSub = (jStart.jm === jEnd.jm)
-        ? (mArr[jStart.jm - 1] + " " + fa(jStart.jy))
-        : (mArr[jStart.jm - 1] + " - " + mArr[jEnd.jm - 1] + " " + fa(jEnd.jy));
-      document.getElementById("gTit").textContent = jSub;
-    }
-
-    const gSel = toG(sel.jy, sel.jm, sel.jd);
-    for (let i = 0; i < offset; i++) box.innerHTML += "<div></div>";
-    for (let d = 1; d <= len; d++) {
-      const w = (rawFw + d - 1) % 7;
-      const jDate = toJ(vy, vm, d);
-      const evs = getEv(jDate.jy, jDate.jm, jDate.jd);
-      const hasHolEv = evs.some(e => e[1] === 1);
-      const hasRemEv = evs.some(e => e[1] === 2);
-      const hol = isCustomWeekend(w) || hasHolEv;
-      const rem = !hol && hasRemEv;
-      const hasNote = !!(notes[dayKey(jDate.jy, jDate.jm, jDate.jd)] && notes[dayKey(jDate.jy, jDate.jm, jDate.jd)].length);
-      const isBday = (birthCfg && birthCfg.m === jDate.jm && birthCfg.d === jDate.jd);
-      const isTod = (vy === gToday.gy && vm === gToday.gm && d === gToday.gd);
-      const isSel = (vy === gSel.gy && vm === gSel.gm && d === gSel.gd);
-
-      evs.forEach(e => mList.push({ label: String(d), j: jDate, t: e[0], h: e[1] === 1, r: e[1] === 2 }));
-      if (isBday) mList.push({ label: String(d), j: jDate, t: "🎂 سالروز تولد شما", h: false, r: false });
-
-      const el = document.createElement("div");
-      el.className = "day" + (hol ? " hol" : (rem ? " rem" : "")) + (isTod ? " tod" : "") + (isSel ? " sel" : "");
-      el.innerHTML = `<span class="jn">${isBday ? "🎂" : d}</span>${cfg.showG ? `<span class="gn">${fa(jDate.jd)}</span>` : ""}<div class="dots">${hasHolEv ? '<span class="dot hol-ev"></span>' : (hasRemEv ? '<span class="dot rem-ev"></span>' : (evs.length ? '<span class="dot"></span>' : ""))}${hasNote ? '<span class="dot note"></span>' : ""}</div>`;
-      el.onclick = () => { sel = { jy: jDate.jy, jm: jDate.jm, jd: jDate.jd }; render(); };
-      box.appendChild(el);
-    }
-  } else {
-    // Jalali OR Kurdish Solar Calendar (Kurdish year = Jalali year + 1321; months 1..12 share exact solar equinox alignment)
-    const isKurdishCal = (cType === "kurdish");
-    const jyActive = isKurdishCal ? (vy - 1321) : vy;
-    const mNames = (isKurdishCal || isKu) ? KM : JM;
-    const len = mLen(jyActive, vm), rawFw = wDay(jyActive, vm, 1);
-    const offset = (rawFw - fDay + 7) % 7;
-    const g1 = toG(jyActive, vm, 1), g2 = toG(jyActive, vm, len);
-
-    const mNamesDisp = (isKurdishCal || isKu) ? getKM() : getJM();
-    if (calMode === "year") {
-      const gy1 = toG(jyActive, 1, 1).gy, gy2 = toG(jyActive, 12, 29).gy;
-      document.getElementById("jTit").textContent = isKurdishCal
-        ? tr("ساڵی " + fa(vy) + "ی کوردی", "ساڵی " + fa(vy) + "ی کوردی (کۆچی هەتاوی)", "Kurdish Year " + vy)
-        : tr("سال " + fa(vy) + " هجری شمسی", "ساڵی " + fa(vy) + "ی کۆچی هەتاوی", "Solar Hijri Year " + vy);
-      document.getElementById("gTit").innerHTML = isKurdishCal
-        ? `${fa(jyActive)} ${tr("شمسی","هەتاوی","Solar")} • ${fa(gy1)} - ${fa(gy2)}`
-        : `<span dir="ltr">${toLatDigits(gy1)} - ${toLatDigits(gy2)}</span> ${tr("میلادی","زایینی","Gregorian")}`;
-      renderYearGrid();
-    } else {
-      const calTag = isKurdishCal ? tr(" [کوردی]", " [کوردی]", " [Kurdish]") : tr(" [شمسی]", " [هەتاوی]", " [Jalali]");
-      const showCalTag = (isKurdishCal && cfg.lang !== "ku") || (!isKurdishCal && cfg.lang !== "fa");
-      document.getElementById("jTit").textContent = mNamesDisp[vm - 1] + " " + fa(vy) + (showCalTag ? calTag : "");
-      document.getElementById("gTit").innerHTML = isKurdishCal
-        ? (`${getJM()[vm - 1]} ${fa(jyActive)} • ${GM_EN[g1.gm - 1]} (${fa(g1.gm)}) - ${GM_EN[g2.gm - 1]} (${fa(g2.gm)}) ${fa(g2.gy)}`)
-        : (`<span dir="ltr">${GM_EN[g1.gm - 1]} (${toLatDigits(g1.gm)}) - ${GM_EN[g2.gm - 1]} (${toLatDigits(g2.gm)}) ${toLatDigits(g2.gy)}</span> • ${getKM()[vm - 1]} ${fa(jyActive + 1321)}`);
-    }
-
-    for (let i = 0; i < offset; i++) box.innerHTML += "<div></div>";
-    for (let d = 1; d <= len; d++) {
-      const w = (rawFw + d - 1) % 7;
-      const evs = getEv(jyActive, vm, d);
-      const hasHolEv = evs.some(e => e[1] === 1);
-      const hasRemEv = evs.some(e => e[1] === 2);
-      const hol = isCustomWeekend(w) || hasHolEv;
-      const rem = !hol && hasRemEv;
-      const g = toG(jyActive, vm, d);
-      const hasNote = !!(notes[dayKey(jyActive, vm, d)] && notes[dayKey(jyActive, vm, d)].length);
-      const isBday = (birthCfg && birthCfg.m === vm && birthCfg.d === d);
-      const jDate = { jy: jyActive, jm: vm, jd: d };
-      evs.forEach(e => mList.push({ label: fa(d), j: jDate, t: e[0], h: e[1] === 1, r: e[1] === 2 }));
-      if (isBday) mList.push({ label: fa(d), j: jDate, t: "🎂 سالروز تولد شما", h: false, r: false });
-      const isTod = (jyActive === tod.jy && vm === tod.jm && d === tod.jd);
-      const isSel = (jyActive === sel.jy && vm === sel.jm && d === sel.jd);
-
-      const el = document.createElement("div");
-      el.className = "day" + (hol ? " hol" : (rem ? " rem" : "")) + (isTod ? " tod" : "") + (isSel ? " sel" : "");
-      el.innerHTML = `<span class="jn">${isBday ? "🎂" : fa(d)}</span>${cfg.showG ? `<span class="gn" dir="ltr">${toLatDigits(g.gd)}</span>` : ""}<div class="dots">${hasHolEv ? '<span class="dot hol-ev"></span>' : (hasRemEv ? '<span class="dot rem-ev"></span>' : (evs.length ? '<span class="dot"></span>' : ""))}${hasNote ? '<span class="dot note"></span>' : ""}</div>`;
-      el.onclick = () => { sel = { jy: jyActive, jm: vm, jd: d }; render(); };
-      box.appendChild(el);
-    }
-  }
-
   const sw = wDay(sel.jy, sel.jm, sel.jd), sg = toG(sel.jy, sel.jm, sel.jd), sevs = getEv(sel.jy, sel.jm, sel.jd);
   const isSelBday = (birthCfg && birthCfg.m === sel.jm && birthCfg.d === sel.jd);
   const dayNameStr = getWD_SAT()[sw];
@@ -7536,6 +7481,150 @@ function render(){
 
   const sk = dayKey(sel.jy, sel.jm, sel.jd);
   if (typeof renderSelectedDayNotes === "function") renderSelectedDayNotes(sk);
+}
+
+function selectCalendarDay(jy, jm, jd) {
+  if (sel.jy === jy && sel.jm === jm && sel.jd === jd) return;
+  sel = { jy, jm, jd };
+  const box = document.getElementById("days");
+  const targetCell = box ? box.querySelector(`.day[data-jkey="${jy}-${jm}-${jd}"]`) : null;
+  if (box && targetCell && calMode !== "year") {
+    box.querySelectorAll(".day.sel").forEach(n => n.classList.remove("sel"));
+    targetCell.classList.add("sel");
+    updateGoTodayVisibility();
+    renderSelectedDayDetails();
+  } else {
+    render();
+  }
+}
+
+function render(){
+  updateGoTodayVisibility();
+  renderWeekdayHeader();
+  const cType = cfg.calType || "jalali";
+  const isKu = (cType === "kurdish" || cfg.lang === "ku");
+  const fDay = Number(cfg.firstDay || 0);
+  const gNow = new Date();
+  const gToday = { gy: gNow.getFullYear(), gm: gNow.getMonth() + 1, gd: gNow.getDate() };
+
+  const tSpan = document.getElementById("todBtnTxt") || document.getElementById("todBtn");
+  const todLbl = tr("امروز: ", "ئەمڕۆ: ", "Today: ");
+  if (tSpan) {
+    if (cType === "gregorian") {
+      tSpan.innerHTML = todLbl + `<span dir="ltr" style="unicode-bidi:isolate">${toLatDigits(gToday.gd)} ${GM_EN[gToday.gm - 1]}</span>`;
+    } else if (cType === "kurdish") {
+      tSpan.textContent = todLbl + fa(tod.jd) + (cfg.lang==="en"?" ":"ی ") + getKM()[tod.jm - 1];
+    } else {
+      tSpan.textContent = todLbl + fa(tod.jd) + " " + (isKu ? getKM()[tod.jm - 1] : getJM()[tod.jm - 1]);
+    }
+  }
+  updatePersistentStatusDate(false);
+
+  const mList = [];
+  const box = document.getElementById("days");
+  box.innerHTML = "";
+  const frag = document.createDocumentFragment();
+
+  if (cType === "gregorian") {
+    const len = getGregMonthLen(vy, vm);
+    const rawFw = (new Date(vy, vm - 1, 1).getDay() + 1) % 7;
+    const offset = (rawFw - fDay + 7) % 7;
+    const jStart = toJ(vy, vm, 1);
+    const jEnd = toJ(vy, vm, len);
+
+    if (calMode === "year") {
+      document.getElementById("jTit").textContent = "سال " + vy + " میلادی (Gregorian)";
+      document.getElementById("gTit").textContent = fa(jStart.jy) + " - " + fa(jEnd.jy) + " هجری شمسی";
+      renderYearGrid();
+    } else {
+      document.getElementById("jTit").textContent = GM_EN[vm - 1] + " " + vy;
+      const mArr = isKu ? KM : JM;
+      const jSub = (jStart.jm === jEnd.jm)
+        ? (mArr[jStart.jm - 1] + " " + fa(jStart.jy))
+        : (mArr[jStart.jm - 1] + " - " + mArr[jEnd.jm - 1] + " " + fa(jEnd.jy));
+      document.getElementById("gTit").textContent = jSub;
+    }
+
+    const gSel = toG(sel.jy, sel.jm, sel.jd);
+    for (let i = 0; i < offset; i++) frag.appendChild(document.createElement("div"));
+    for (let d = 1; d <= len; d++) {
+      const w = (rawFw + d - 1) % 7;
+      const jDate = toJ(vy, vm, d);
+      const evs = getEv(jDate.jy, jDate.jm, jDate.jd);
+      const hasHolEv = evs.some(e => e[1] === 1);
+      const hasRemEv = evs.some(e => e[1] === 2);
+      const hol = isCustomWeekend(w) || hasHolEv;
+      const rem = !hol && hasRemEv;
+      const hasNote = !!(notes[dayKey(jDate.jy, jDate.jm, jDate.jd)] && notes[dayKey(jDate.jy, jDate.jm, jDate.jd)].length);
+      const isBday = (birthCfg && birthCfg.m === jDate.jm && birthCfg.d === jDate.jd);
+      const isTod = (vy === gToday.gy && vm === gToday.gm && d === gToday.gd);
+      const isSel = (vy === gSel.gy && vm === gSel.gm && d === gSel.gd);
+
+      evs.forEach(e => mList.push({ label: String(d), j: jDate, t: e[0], h: e[1] === 1, r: e[1] === 2 }));
+      if (isBday) mList.push({ label: String(d), j: jDate, t: "🎂 سالروز تولد شما", h: false, r: false });
+
+      const el = document.createElement("div");
+      el.className = "day" + (hol ? " hol" : (rem ? " rem" : "")) + (isTod ? " tod" : "") + (isSel ? " sel" : "");
+      el.setAttribute("data-jkey", `${jDate.jy}-${jDate.jm}-${jDate.jd}`);
+      el.innerHTML = `<span class="jn">${isBday ? "🎂" : d}</span>${cfg.showG ? `<span class="gn">${fa(jDate.jd)}</span>` : ""}<div class="dots">${hasHolEv ? '<span class="dot hol-ev"></span>' : ''}${hasRemEv ? '<span class="dot rem-ev"></span>' : ''}${(!hasHolEv && !hasRemEv && evs.length) ? '<span class="dot"></span>' : ''}${hasNote ? '<span class="dot note"></span>' : ""}</div>`;
+      el.onclick = () => selectCalendarDay(jDate.jy, jDate.jm, jDate.jd);
+      frag.appendChild(el);
+    }
+  } else {
+    // Jalali OR Kurdish Solar Calendar (Kurdish year = Jalali year + 1321; months 1..12 share exact solar equinox alignment)
+    const isKurdishCal = (cType === "kurdish");
+    const jyActive = isKurdishCal ? (vy - 1321) : vy;
+    const len = mLen(jyActive, vm), rawFw = wDay(jyActive, vm, 1);
+    const offset = (rawFw - fDay + 7) % 7;
+    const g1 = toG(jyActive, vm, 1), g2 = toG(jyActive, vm, len);
+
+    const mNamesDisp = (isKurdishCal || isKu) ? getKM() : getJM();
+    if (calMode === "year") {
+      const gy1 = toG(jyActive, 1, 1).gy, gy2 = toG(jyActive, 12, 29).gy;
+      document.getElementById("jTit").textContent = isKurdishCal
+        ? tr("ساڵی " + fa(vy) + "ی کوردی", "ساڵی " + fa(vy) + "ی کوردی (کۆچی هەتاوی)", "Kurdish Year " + vy)
+        : tr("سال " + fa(vy) + " هجری شمسی", "ساڵی " + fa(vy) + "ی کۆچی هەتاوی", "Solar Hijri Year " + vy);
+      document.getElementById("gTit").innerHTML = isKurdishCal
+        ? `${fa(jyActive)} ${tr("شمسی","هەتاوی","Solar")} • ${fa(gy1)} - ${fa(gy2)}`
+        : `<span dir="ltr">${toLatDigits(gy1)} - ${toLatDigits(gy2)}</span> ${tr("میلادی","زایینی","Gregorian")}`;
+      renderYearGrid();
+    } else {
+      const calTag = isKurdishCal ? tr(" [کوردی]", " [کوردی]", " [Kurdish]") : tr(" [شمسی]", " [هەتاوی]", " [Jalali]");
+      const showCalTag = (isKurdishCal && cfg.lang !== "ku") || (!isKurdishCal && cfg.lang !== "fa");
+      document.getElementById("jTit").textContent = mNamesDisp[vm - 1] + " " + fa(vy) + (showCalTag ? calTag : "");
+      document.getElementById("gTit").innerHTML = isKurdishCal
+        ? (`${getJM()[vm - 1]} ${fa(jyActive)} • ${GM_EN[g1.gm - 1]} (${fa(g1.gm)}) - ${GM_EN[g2.gm - 1]} (${fa(g2.gm)}) ${fa(g2.gy)}`)
+        : (`<span dir="ltr">${GM_EN[g1.gm - 1]} (${toLatDigits(g1.gm)}) - ${GM_EN[g2.gm - 1]} (${toLatDigits(g2.gm)}) ${toLatDigits(g2.gy)}</span> • ${getKM()[vm - 1]} ${fa(jyActive + 1321)}`);
+    }
+
+    for (let i = 0; i < offset; i++) frag.appendChild(document.createElement("div"));
+    for (let d = 1; d <= len; d++) {
+      const w = (rawFw + d - 1) % 7;
+      const evs = getEv(jyActive, vm, d);
+      const hasHolEv = evs.some(e => e[1] === 1);
+      const hasRemEv = evs.some(e => e[1] === 2);
+      const hol = isCustomWeekend(w) || hasHolEv;
+      const rem = !hol && hasRemEv;
+      const g = toG(jyActive, vm, d);
+      const hasNote = !!(notes[dayKey(jyActive, vm, d)] && notes[dayKey(jyActive, vm, d)].length);
+      const isBday = (birthCfg && birthCfg.m === vm && birthCfg.d === d);
+      const jDate = { jy: jyActive, jm: vm, jd: d };
+      evs.forEach(e => mList.push({ label: fa(d), j: jDate, t: e[0], h: e[1] === 1, r: e[1] === 2 }));
+      if (isBday) mList.push({ label: fa(d), j: jDate, t: "🎂 سالروز تولد شما", h: false, r: false });
+      const isTod = (jyActive === tod.jy && vm === tod.jm && d === tod.jd);
+      const isSel = (jyActive === sel.jy && vm === sel.jm && d === sel.jd);
+
+      const el = document.createElement("div");
+      el.className = "day" + (hol ? " hol" : (rem ? " rem" : "")) + (isTod ? " tod" : "") + (isSel ? " sel" : "");
+      el.setAttribute("data-jkey", `${jyActive}-${vm}-${d}`);
+      el.innerHTML = `<span class="jn">${isBday ? "🎂" : fa(d)}</span>${cfg.showG ? `<span class="gn" dir="ltr">${toLatDigits(g.gd)}</span>` : ""}<div class="dots">${hasHolEv ? '<span class="dot hol-ev"></span>' : ''}${hasRemEv ? '<span class="dot rem-ev"></span>' : ''}${(!hasHolEv && !hasRemEv && evs.length) ? '<span class="dot"></span>' : ''}${hasNote ? '<span class="dot note"></span>' : ""}</div>`;
+      el.onclick = () => selectCalendarDay(jyActive, vm, d);
+      frag.appendChild(el);
+    }
+  }
+  box.appendChild(frag);
+
+  renderSelectedDayDetails();
 
   const mBox = document.getElementById("monthEvBox");
   const groupedMList = [];
@@ -7554,7 +7643,7 @@ function render(){
     }
   });
   mBox.innerHTML = groupedMList.length
-    ? groupedMList.map(x => `<div class="m-ev ${x.h ? 'hol' : (x.r ? 'rem' : '')}" onclick="sel={jy:${x.j.jy},jm:${x.j.jm},jd:${x.j.jd}};render()"><span class="badge">${x.label}</span><span style="line-height:1.65">${x.titles.map(t => esc(t)).join(' <span style="opacity:.45">•</span> ')}</span></div>`).join("")
+    ? groupedMList.map(x => `<div class="m-ev ${x.h ? 'hol' : (x.r ? 'rem' : '')}" onclick="selectCalendarDay(${x.j.jy},${x.j.jm},${x.j.jd})"><span class="badge">${x.label}</span><span style="line-height:1.65">${x.titles.map(t => esc(t)).join(' <span style="opacity:.45">•</span> ')}</span></div>`).join("")
     : `<div style="font-size:12px;opacity:.6;padding-top:4px">${tr("مناسبتی ثبت نشده است","بۆنەیەک تۆمار نەکراوە","No events this month")}</div>`;
 }
 
@@ -7704,6 +7793,11 @@ function importBackup(){
 
 // Android 17 & iOS 26 Predictive Back Gesture Support for Modals & Fullscreen
 window.addEventListener("popstate", () => {
+  const toolsMenuEl = document.getElementById("topToolsMenu");
+  if (toolsMenuEl && toolsMenuEl.classList.contains("open")) {
+    closeTopToolsMenu(true);
+    return;
+  }
   const openModalEl = document.querySelector(".modal.open");
   if (openModalEl) {
     closeModals(true);
@@ -7738,7 +7832,7 @@ const openStyleFn = () => {
   if (sm) sm.classList.add("open");
 };
 document.querySelectorAll("#topStyleBtn").forEach(btn => { if (btn) btn.onclick = openStyleFn; });
-document.getElementById("openConv").onclick=()=>{if(typeof closeTopToolsMenu==="function")closeTopToolsMenu();initConvInputs();pushModalState();document.getElementById("convModal").classList.add("open")};
+document.getElementById("openConv").onclick=()=>{if(typeof closeTopToolsMenu==="function")closeTopToolsMenu(true);initConvInputs();pushModalState();document.getElementById("convModal").classList.add("open")};
 document.getElementById("openSet").onclick=()=>{pushModalState();document.getElementById("setModal").classList.add("open")};
 function animateCalSurface(kind) {
   const target = document.getElementById(calMode === "year" ? "yearWrap" : "monthWrap");
@@ -8469,7 +8563,7 @@ initPwaInstallAndSw();
 
 // Automatic GitHub Pages / Web Update Checker (detects new commits/updates without manual cache clear)
 (function(){
-  if (window.__SMARTCAL_PLATFORM__ === "chrome" || window.__SMARTCAL_PLATFORM__ === "windows" || !("serviceWorker" in navigator) || !navigator.serviceWorker) return;
+  if (window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:" || window.__SMARTCAL_PLATFORM__ === "chrome" || window.__SMARTCAL_PLATFORM__ === "windows" || !("serviceWorker" in navigator) || !navigator.serviceWorker) return;
   let reloading = false;
   const triggerSeamlessReload = () => {
     if (reloading) return;
@@ -8843,6 +8937,45 @@ function disconnectPersonalCalendar() {
   render();
 }
 
+const _nativeCalPending = new Map();
+let _nativeCalReqSeq = 1;
+window.__onNativeCalendarEvents = function(reqId, jsonStr) {
+  const cb = _nativeCalPending.get(reqId);
+  if (cb) {
+    _nativeCalPending.delete(reqId);
+    cb(jsonStr || "[]");
+  }
+};
+function fetchNativeCalendarEventsPromise(startMs, endMs) {
+  if (window.AndroidBridge && typeof window.AndroidBridge.getCalendarEventsAsync === "function") {
+    return new Promise(resolve => {
+      const reqId = "cal_" + (_nativeCalReqSeq++);
+      const tid = setTimeout(() => {
+        if (_nativeCalPending.has(reqId)) {
+          _nativeCalPending.delete(reqId);
+          resolve("[]");
+        }
+      }, 6000);
+      _nativeCalPending.set(reqId, (raw) => {
+        clearTimeout(tid);
+        resolve(raw);
+      });
+      try {
+        window.AndroidBridge.getCalendarEventsAsync(reqId, startMs, endMs);
+      } catch (e) {
+        clearTimeout(tid);
+        _nativeCalPending.delete(reqId);
+        resolve("[]");
+      }
+    });
+  }
+  return Promise.resolve(
+    (window.AndroidBridge && typeof window.AndroidBridge.getCalendarEvents === "function")
+      ? window.AndroidBridge.getCalendarEvents(startMs, endMs)
+      : "[]"
+  );
+}
+
 async function syncPersonalCalendar(manual = false) {
   if (!gcalCfg.enabled && !manual) return;
   const now = Date.now();
@@ -8855,7 +8988,7 @@ async function syncPersonalCalendar(manual = false) {
         if (manual) window.AndroidBridge.requestCalendarPermission();
         return;
       }
-      const raw = window.AndroidBridge.getCalendarEvents(startMs, endMs);
+      const raw = await fetchNativeCalendarEventsPromise(startMs, endMs);
       const arr = JSON.parse(raw || "[]");
       gcalEvents = arr.map(ev => {
         const dt = new Date(Number(ev.startMs || 0));
@@ -10128,7 +10261,7 @@ setTimeout(() => { try { applySavedCardOrders(); } catch (e) {} }, 60);
 
 
 // ====== IN-APP SMART UPDATE NOTIFIER (v70.3) ======
-const APP_CURRENT_VER = "81.1";
+const APP_CURRENT_VER = "81.8";
 let _pendingUpdateInfo = null;
 
 function cmpSemVer(a, b) {
@@ -10370,15 +10503,25 @@ setTimeout(() => {
 function toggleTopToolsMenu(ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
   const menu = document.getElementById("topToolsMenu");
-  if (menu) menu.classList.toggle("open");
+  if (!menu) return;
+  if (menu.classList.contains("open")) {
+    closeTopToolsMenu(false);
+  } else {
+    menu.classList.add("open");
+    try { history.pushState({ toolsMenu: true }, ""); } catch (e) {}
+  }
 }
-function closeTopToolsMenu() {
+function closeTopToolsMenu(fromPopOrModal = false) {
   const menu = document.getElementById("topToolsMenu");
-  if (menu) menu.classList.remove("open");
+  if (!menu || !menu.classList.contains("open")) return;
+  menu.classList.remove("open");
+  if (!fromPopOrModal && history.state && history.state.toolsMenu) {
+    try { history.back(); } catch (e) {}
+  }
 }
 document.addEventListener("click", (e) => {
   if (!e.target || !e.target.closest || !e.target.closest(".top-tools-wrap")) {
-    closeTopToolsMenu();
+    closeTopToolsMenu(false);
   }
 });
 
@@ -10402,9 +10545,27 @@ function renderTodayBriefingBar() {
   try {
     const recList = safeStorageJson("smartcal_recurring_v74", []);
     if (Array.isArray(recList) && recList.length) {
+      const tom = d2j(j2d(tod.jy, tod.jm, tod.jd) + 1);
+      const todWd = wDay(tod.jy, tod.jm, tod.jd);
+      const tomWd = wDay(tom.jy, tom.jm, tom.jd);
+      const todMLen = mLen(tod.jy, tod.jm);
+      const tomMLen = mLen(tom.jy, tom.jm);
       const dueSoon = recList.filter(r => {
+        if (!r) return false;
         const d = Number(r.day || 0);
-        return d === tod.jd || d === tod.jd + 1;
+        const freq = r.freq || "monthly";
+        if (freq === "weekly") {
+          const targetWd = ((d % 7) + 7) % 7;
+          return targetWd === todWd || targetWd === tomWd;
+        }
+        if (freq === "yearly") {
+          const rm = Number(r.month || 1);
+          const matchTod = (rm === tod.jm && Math.min(d, todMLen) === tod.jd);
+          const matchTom = (rm === tom.jm && Math.min(d, tomMLen) === tom.jd);
+          return matchTod || matchTom;
+        }
+        // monthly (handles end-of-month rollover e.g. 30 Azar -> 1 Dey)
+        return Math.min(d, todMLen) === tod.jd || Math.min(d, tomMLen) === tom.jd;
       });
       if (dueSoon.length) {
         chips.push(`<span class="briefing-chip warn" onclick="switchTab('notes')">🔁 ${fa(dueSoon.length)} ${tr("قسط/یادآور نزدیک", "قست/یادخەرەوەی نزیک", "bill(s) due soon")}</span>`);

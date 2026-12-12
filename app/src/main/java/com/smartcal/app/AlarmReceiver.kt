@@ -37,7 +37,7 @@ class AlarmReceiver : BroadcastReceiver() {
         )
 
         val notif = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_calendar)
             .setContentTitle(title)
             .setContentText(body)
             .setAutoCancel(true)

@@ -87,7 +87,7 @@ class SmartCalWidgetProvider : AppWidgetProvider() {
             // Intentionally unused: pure minimalist One UI 9 calendar widgets
         }
 
-        fun updateAllWidgets(context: Context) {
+        fun updateAllWidgets(context: Context, includeMonth: Boolean = true) {
             try {
                 val mgr = AppWidgetManager.getInstance(context)
                 val cn = ComponentName(context, SmartCalWidgetProvider::class.java)
@@ -96,7 +96,9 @@ class SmartCalWidgetProvider : AppWidgetProvider() {
                     updateSingleWidget(context, mgr, id)
                 }
             } catch (_: Exception) {}
-            SmartCalMonthWidgetProvider.updateAllWidgets(context)
+            if (includeMonth) {
+                SmartCalMonthWidgetProvider.updateAllWidgets(context)
+            }
         }
 
         data class ThemePalette(
@@ -176,12 +178,14 @@ class SmartCalWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        fun renderThemeCardBitmap(palette: ThemePalette, w: Int = 600, h: Int = 600): Bitmap {
+        fun renderThemeCardBitmap(palette: ThemePalette, w: Int = 280, h: Int = 280): Bitmap {
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
-            val pad = palette.strokeWidth + 2f
+            val scaleFactor = (minOf(w, h) / 540f).coerceIn(0.35f, 1.2f)
+            val sw = (palette.strokeWidth * 1.4f * scaleFactor).coerceAtLeast(1f)
+            val pad = sw + 1.5f
             val rect = RectF(pad, pad, w - pad, h - pad)
-            val rad = palette.radiusDp * 2.6f
+            val rad = palette.radiusDp * 2.6f * scaleFactor
 
             val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.FILL
@@ -191,7 +195,7 @@ class SmartCalWidgetProvider : AppWidgetProvider() {
 
             val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
-                strokeWidth = palette.strokeWidth * 1.4f
+                strokeWidth = sw
                 color = palette.stroke
             }
             canvas.drawRoundRect(rect, rad, rad, strokePaint)
@@ -243,7 +247,7 @@ class SmartCalWidgetProvider : AppWidgetProvider() {
             val isCompact = minH in 1..95
 
             val views = RemoteViews(context.packageName, R.layout.widget_smartcal)
-            views.setImageViewBitmap(R.id.widgetBgImage, renderThemeCardBitmap(palette, 540, 540))
+            views.setImageViewBitmap(R.id.widgetBgImage, renderThemeCardBitmap(palette, 260, 260))
 
             views.setTextViewText(R.id.widgetWeekday, weekdayStr)
             views.setTextColor(R.id.widgetWeekday, palette.accent)

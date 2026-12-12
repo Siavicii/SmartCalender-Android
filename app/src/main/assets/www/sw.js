@@ -1,5 +1,17 @@
-const CACHE_NAME = "smartcal-pwa-v81.1-r1";
-const ASSETS = ["./", "./index.html", "./css/app.css", "./js/app.js", "./js/prosuite.js", "./manifest.json", "./version.json", "./icon-192.png", "./icon-512.png"];
+const CACHE_NAME = "smartcal-pwa-v81.8-r1";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./css/app.css",
+  "./js/app.js",
+  "./js/prosuite.js",
+  "./manifest.json",
+  "./version.json",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./fonts/Vazirmatn-Regular.woff2",
+  "./fonts/Vazirmatn-Bold.woff2"
+];
 const OPTIONAL_ASSETS = ["./holidays.json", "./daily_fal.json"];
 
 self.addEventListener("install", e => {
@@ -32,32 +44,43 @@ self.addEventListener("message", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
-  if (url.origin === location.origin) {
-    const isCoreOrJson = url.pathname.endsWith("/") || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/css/app.css") || url.pathname.endsWith("/js/app.js") || url.pathname.endsWith("/js/prosuite.js") || url.pathname.endsWith("/sw.js") || url.pathname.endsWith("/manifest.json") || url.pathname.endsWith("/version.json") || url.pathname.endsWith("/holidays.json") || url.pathname.endsWith("/daily_fal.json");
-    if (isCoreOrJson) {
-      e.respondWith(
-        fetch(new Request(e.request.url + (e.request.url.includes("?") ? "&" : "?") + "_t=" + Date.now(), { cache: "no-store" }))
-          .then(res => {
-            if (res && res.status === 200) {
-              const clone = res.clone();
-              caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
-            }
-            return res;
-          })
-          .catch(() => caches.match(e.request, { ignoreSearch: true }))
-      );
-    } else {
-      e.respondWith(
-        fetch(e.request, { cache: "no-store" }).then(res => {
+  if (url.origin !== location.origin) return;
+
+  // Dynamic data JSONs: network-first with fast cache fallback
+  const isDynamicJson = url.pathname.endsWith("/version.json") ||
+    url.pathname.endsWith("/holidays.json") ||
+    url.pathname.endsWith("/daily_fal.json");
+
+  if (isDynamicJson) {
+    e.respondWith(
+      fetch(e.request, { cache: "no-cache" })
+        .then(res => {
           if (res && res.status === 200) {
             const clone = res.clone();
             caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
           }
           return res;
-        }).catch(() => caches.match(e.request, { ignoreSearch: true }))
-      );
-    }
+        })
+        .catch(() => caches.match(e.request, { ignoreSearch: true }))
+    );
+    return;
   }
+
+  // Static app shell, CSS, JS, fonts, icons: Stale-While-Revalidate for instant boot
+  e.respondWith(
+    caches.match(e.request, { ignoreSearch: true }).then(cached => {
+      const networkFetch = fetch(e.request)
+        .then(res => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || networkFetch;
+    })
+  );
 });
 
 self.addEventListener("notificationclick", e => {

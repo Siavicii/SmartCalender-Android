@@ -1,16 +1,16 @@
-/* Smart Cal Unified 7 Distinct Multilingual Fonts (v80.0 — IBM Plex #3 & Cairo #7) */
+/* Smart Cal Unified 7 Distinct Multilingual Fonts (Offline-First Local WOFF2 + CDN Fallback) */
 @font-face {
   font-family: 'Vazirmatn';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5/files/vazirmatn-arabic-400-normal.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Regular.woff2') format('woff2');
+  src: url('../fonts/Vazirmatn-Regular.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5/files/vazirmatn-arabic-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Vazirmatn';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5/files/vazirmatn-arabic-700-normal.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Bold.woff2') format('woff2');
+  src: url('../fonts/Vazirmatn-Bold.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5/files/vazirmatn-arabic-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
@@ -18,8 +18,8 @@
 @font-face {
   font-family: 'IRANSans';
   src: local('IRANSansX'), local('IRANSans'),
-       url('https://cdn.jsdelivr.net/gh/rastikerdar/shabnam-font@v5.0.1/dist/Shabnam.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/rastikerdar/samim-font@v4.0.5/dist/Samim.woff2') format('woff2');
+       url('../fonts/Shabnam-Regular.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/gh/rastikerdar/shabnam-font@v5.0.1/dist/Shabnam.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
@@ -27,96 +27,104 @@
 @font-face {
   font-family: 'IRANSans';
   src: local('IRANSansX Bold'), local('IRANSans Bold'),
-       url('https://cdn.jsdelivr.net/gh/rastikerdar/shabnam-font@v5.0.1/dist/Shabnam-Bold.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/rastikerdar/samim-font@v4.0.5/dist/Samim-Bold.woff2') format('woff2');
+       url('../fonts/Shabnam-Bold.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/gh/rastikerdar/shabnam-font@v5.0.1/dist/Shabnam-Bold.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'IBM Plex Sans Arabic';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/files/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');
+  src: url('../fonts/IBMPlexSansArabic-Regular.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/files/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'IBM Plex Sans Arabic';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/files/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2');
+  src: url('../fonts/IBMPlexSansArabic-Bold.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/files/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Sahel';
-  src: url('https://cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/Sahel.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/files/rubik-arabic-400-normal.woff2') format('woff2');
+  src: url('../fonts/Sahel-Regular.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/Sahel.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Sahel';
-  src: url('https://cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/Sahel-Bold.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/files/rubik-arabic-700-normal.woff2') format('woff2');
+  src: url('../fonts/Sahel-Bold.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/Sahel-Bold.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Inter';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-400-normal.woff2') format('woff2');
+  src: url('../fonts/Inter-Regular.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Inter';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-700-normal.woff2') format('woff2');
+  src: url('../fonts/Inter-Bold.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Noto Sans Arabic';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-arabic@5/files/noto-sans-arabic-arabic-400-normal.woff2') format('woff2');
+  src: url('../fonts/NotoSansArabic-Regular.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-arabic@5/files/noto-sans-arabic-arabic-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Noto Sans Arabic';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-arabic@5/files/noto-sans-arabic-arabic-700-normal.woff2') format('woff2');
+  src: url('../fonts/NotoSansArabic-Bold.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-arabic@5/files/noto-sans-arabic-arabic-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Noto Naskh Arabic';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/noto-naskh-arabic@5/files/noto-naskh-arabic-arabic-400-normal.woff2') format('woff2');
+  src: url('../fonts/NotoNaskhArabic-Regular.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/noto-naskh-arabic@5/files/noto-naskh-arabic-arabic-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Noto Naskh Arabic';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/noto-naskh-arabic@5/files/noto-naskh-arabic-arabic-700-normal.woff2') format('woff2');
+  src: url('../fonts/NotoNaskhArabic-Bold.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/noto-naskh-arabic@5/files/noto-naskh-arabic-arabic-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Cairo';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/cairo@5/files/cairo-arabic-400-normal.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/npm/@fontsource/readex-pro@5/files/readex-pro-arabic-400-normal.woff2') format('woff2');
+  src: url('../fonts/Cairo-Regular.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/cairo@5/files/cairo-arabic-400-normal.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Cairo';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/cairo@5/files/cairo-arabic-700-normal.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/npm/@fontsource/readex-pro@5/files/readex-pro-arabic-700-normal.woff2') format('woff2');
+  src: url('../fonts/Cairo-Bold.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@fontsource/cairo@5/files/cairo-arabic-700-normal.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
@@ -191,7 +199,7 @@ input,select,textarea,button{font-family:var(--app-font)}
 .note-cl-item input{width:15px;height:15px;cursor:pointer}
 .note-tag{font-size:10px;padding:2px 6px;border-radius:6px;background:var(--pri-bg);color:var(--pri);font-weight:700}
 html{background-color:var(--bg);min-height:100%;height:100%;overscroll-behavior-y:none;transition:background-color .25s}
-body{background:var(--bg);background-attachment:fixed;color:var(--txt);padding:calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(84px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));display:flex;justify-content:center;min-height:100dvh;overscroll-behavior-y:none;transition:background .25s,color .25s}
+body{background:var(--bg);color:var(--txt);padding:calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(84px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));display:flex;justify-content:center;min-height:100dvh;overscroll-behavior-y:none;transition:background .25s,color .25s}
 .app{width:100%;max-width:460px;display:flex;flex-direction:column;gap:12px}
 @media (min-width:900px){
   body{padding-top:20px;padding-bottom:96px}
@@ -199,13 +207,17 @@ body{background:var(--bg);background-attachment:fixed;color:var(--txt);padding:c
   .nav-in{max-width:540px}
 }
 
-/* Top Bar (Responsive across FA, KU, EN without overflow) */
-.bar{display:flex;justify-content:space-between;align-items:center;gap:3px;width:100%;max-width:100%;min-width:0;flex-wrap:nowrap}
-.pill{background:var(--pri-bg);color:var(--pri);border:1px solid rgba(27,110,243,0.18);height:30px;padding:0 6.5px;border-radius:99px;font-size:9px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;min-width:0;flex:0 1 auto;width:fit-content;max-width:45%;overflow:hidden}
+/* Top Bar (Proportional, Balanced Full-Width Layout across FA, KU, EN) */
+.bar{display:flex;justify-content:space-between;align-items:center;gap:7px;width:100%;max-width:100%;min-width:0;flex-wrap:nowrap}
+.pill{background:var(--pri-bg);color:var(--pri);border:1px solid rgba(27,110,243,0.22);height:36px;padding:0 11px;border-radius:99px;font-size:11.2px;font-weight:800;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;min-width:0;flex:0 0 auto;width:fit-content;max-width:39%;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.04)}
 .pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:isolate;line-height:1.45;padding-inline:1px}
-.actions{display:flex;align-items:center;gap:2.5px;flex:0 1 auto;min-width:0;justify-content:flex-end}
-.ibtn{background:var(--card);border:1px solid var(--brd);color:var(--txt);height:30px;padding:0 5px;border-radius:10px;font-size:8.8px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;flex:0 1 auto;min-width:0;box-shadow:0 2px 6px rgba(0,0,0,0.025)}
-.bar .ibtn svg,.bar .pill svg{width:11.5px;height:11.5px;flex-shrink:0}
+.actions{display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0;justify-content:flex-end}
+.ibtn{background:var(--card);border:1px solid var(--brd);color:var(--txt);height:32px;padding:0 8px;border-radius:11px;font-size:10.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;flex:0 1 auto;min-width:0;box-shadow:0 2px 6px rgba(0,0,0,0.03)}
+.bar .actions > .ibtn,.bar .actions > .top-tools-wrap{flex:1 1 0;min-width:0}
+.bar .actions > .top-tools-wrap > .ibtn{width:100%}
+.bar .ibtn{height:36px;padding:0 7px;border-radius:12px;font-size:10.8px;gap:4px}
+.bar .ibtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .ibtn svg,.bar .pill svg{width:14px;height:14px;flex-shrink:0}
 .ibtn svg,.pill svg,.nbtn svg{width:15px;height:15px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nbtn svg{width:20px;height:20px;margin-bottom:1px}
 .ibtn:active,.pill:active{transform:scale(.95)}
@@ -941,6 +953,9 @@ body.atm-cloudy #weatherCard { border-color: rgba(148,163,184,0.36); }
   100% { transform: translate3d(-12px, 106vh, 0) rotate(330deg); opacity: 0; }
 }
 
+body.atm-paused #weatherAtmLayer * {
+  animation-play-state: paused !important;
+}
 @media (prefers-reduced-motion: reduce) {
   #weatherAtmLayer * { animation: none !important; }
 }
@@ -1094,7 +1109,6 @@ html[data-os="ios"][data-standalone="true"] body {
 @media (max-width: 380px) {
   body { padding-inline: 8px; }
   .card { padding: 12px; }
-  .pill, .ibtn { font-size: 11px; padding: 6px 8px; }
   .day { font-size: 13px; }
 }
 
@@ -3446,23 +3460,26 @@ html:not(.app-ready) .view.active {
   color: var(--sec);
   font-weight: 600;
 }
-.leg-item { display: inline-flex; align-items: center; gap: 4px; }
-.leg-sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-.leg-sw.hol { background: var(--holbg); border: 1.5px solid var(--hol); }
-.leg-sw.rem { background: var(--rembg); border: 1.5px solid var(--rem); }
-.leg-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
-.leg-dot.note { background: var(--grn); }
-.leg-dot.ev { background: var(--pri); }
+.leg-item { display: inline-flex; align-items: center; gap: 5px; line-height: 1; }
+.leg-ico { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; padding: 0; margin: 0; border: none; box-sizing: border-box; }
+.leg-ico.leg-hol { background: var(--hol); }
+.leg-ico.leg-rem { background: var(--rem); }
+.leg-ico.leg-note { background: var(--grn); }
+.leg-ico.leg-ev { background: var(--pri); }
 
 .quick-add-day-btn { background: var(--pri) !important; color: var(--onpri) !important; border-color: var(--pri) !important; }
 
-/* Settings Accordion */
+/* Settings Accordion & Smooth Modal Scrolling */
+.sheet > * { flex-shrink: 0; }
 .set-acc {
   background: var(--card);
   border: 1px solid var(--brd);
   border-radius: 16px;
-  overflow: hidden;
+  overflow: visible;
+  flex-shrink: 0;
 }
+.set-acc-sum { border-radius: 15px; }
+.set-acc[open] .set-acc-sum { border-radius: 15px 15px 0 0; }
 .set-acc-sum {
   list-style: none;
   display: flex;
@@ -3484,4 +3501,53 @@ html:not(.app-ready) .view.active {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+
+/* Distinct Per-Item Emergency Holiday (Red) vs Remote/Online (Amber) Styling */
+.emg-item { display: flex; flex-direction: column; gap: 4px; }
+.emg-row-hol .emg-title { color: var(--hol) !important; }
+.emg-row-rem .emg-title { color: var(--rem) !important; }
+.emg-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-size: 9.8px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.emg-badge.hol { background: var(--holbg); color: var(--hol); border: 1px solid rgba(220,38,38,0.32); }
+.emg-badge.rem { background: var(--rembg); color: var(--rem); border: 1px solid rgba(217,119,6,0.34); }
+.emg-mini-pill.rem {
+  display: inline-block;
+  margin-inline-start: 4px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--rembg);
+  color: var(--rem);
+  font-size: 9.5px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+
+/* Top Bar Responsive Refinements (Small Phones vs Tablet/Desktop) */
+@media (max-width: 380px) {
+  .bar { gap: 5px; }
+  .bar .actions { gap: 4.5px; }
+  .bar .pill { height: 34px; padding: 0 9px; font-size: 10.2px; gap: 4px; }
+  .bar .ibtn { height: 34px; padding: 0 5px; font-size: 9.8px; gap: 3px; }
+  .bar .ibtn svg, .bar .pill svg { width: 12.5px; height: 12.5px; }
+}
+@media (max-width: 345px) {
+  .bar .pill { padding: 0 7px; font-size: 9.5px; }
+  .bar .ibtn { padding: 0 4px; font-size: 9px; gap: 2px; }
+  .bar .ibtn svg, .bar .pill svg { width: 11.5px; height: 11.5px; }
+}
+@media (min-width: 768px) {
+  .bar .actions > .ibtn,
+  .bar .actions > .top-tools-wrap { flex: 0 0 auto; }
+  .bar .actions > .top-tools-wrap > .ibtn { width: auto; }
 }

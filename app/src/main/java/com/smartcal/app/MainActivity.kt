@@ -50,9 +50,11 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.WindowManager
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
+import java.io.InputStream
 import java.util.TimeZone
 import org.json.JSONArray
 import android.provider.CalendarContract
@@ -74,6 +76,66 @@ class MainActivity : AppCompatActivity() {
     private var pendingWebPermRequest: PermissionRequest? = null
     private var lastBarColor: Int = Color.parseColor("#F4F6FA")
     private var lastLightBg: Boolean = true
+
+    companion object {
+        private const val MAX_FETCH_CHARS = 2 * 1024 * 1024 // 2 MB cap to prevent OOM
+        private val ALLOWED_FETCH_DOMAINS = listOf(
+            "open-meteo.com",
+            "airnow.tehran.ir",
+            "airvisual.com",
+            "waqi.info",
+            "sensor.community",
+            "bigdatacloud.net",
+            "openstreetmap.org",
+            "gold-api.com",
+            "nobitex.ir",
+            "tetherland.com",
+            "wallex.ir",
+            "tgju.org",
+            "er-api.com",
+            "nager.at",
+            "ipapi.co",
+            "ipwho.is",
+            "github.com",
+            "githubusercontent.com",
+            "github.io",
+            "jsdelivr.net",
+            "googleapis.com",
+            "allorigins.win",
+            "codetabs.com",
+            "corsproxy.io",
+            "freeboard.io"
+        )
+
+        private fun isAllowedFetchUrl(urlString: String): Boolean {
+            return try {
+                val uri = Uri.parse(urlString)
+                if (!"https".equals(uri.scheme, ignoreCase = true)) return false
+                val host = (uri.host ?: return false).lowercase()
+                ALLOWED_FETCH_DOMAINS.any { domain ->
+                    host == domain || host.endsWith(".$domain")
+                }
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        private fun readBoundedText(stream: InputStream, maxChars: Int = MAX_FETCH_CHARS): String {
+            return stream.bufferedReader(Charsets.UTF_8).use { reader ->
+                val sb = StringBuilder()
+                val buf = CharArray(8192)
+                var total = 0
+                while (total < maxChars) {
+                    val toRead = minOf(buf.size, maxChars - total)
+                    val n = reader.read(buf, 0, toRead)
+                    if (n == -1) break
+                    sb.append(buf, 0, n)
+                    total += n
+                }
+                sb.toString()
+            }
+        }
+    }
 
     private fun applySystemBars(colorInt: Int, lightBackground: Boolean) {
         lastBarColor = colorInt
@@ -120,6 +182,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var hasRequestedStartupPerms = false
+    private var isPageLoaded = false
+    private var pendingWidgetAction: String? = null
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
@@ -204,7 +268,17 @@ class MainActivity : AppCompatActivity() {
             setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
         }
         setContentView(webView)
-        webView.postDelayed({ checkForGitHubUpdate() }, 2200L)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (this@MainActivity::webView.isInitialized && webView.canGoBack()) {
+                    webView.goBack()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    isEnabled = true
+                }
+            }
+        })
 
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -227,13 +301,11 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                if (!hasRequestedStartupPerms) {
-                    hasRequestedStartupPerms = true
-                    webView.postDelayed({
-                        if (!isFinishing && !isDestroyed) {
-                            requestEssentialPermissionsIfNeeded()
-                        }
-                    }, 1500L)
+                isPageLoaded = true
+                val queuedAct = pendingWidgetAction
+                if (queuedAct != null) {
+                    pendingWidgetAction = null
+                    dispatchWidgetAction(queuedAct, 220L)
                 }
             }
 
@@ -335,6 +407,14 @@ class MainActivity : AppCompatActivity() {
     private fun handleWidgetLaunchIntent(intent: Intent?) {
         val act = intent?.getStringExtra("widget_action") ?: return
         intent.removeExtra("widget_action")
+        if (isPageLoaded) {
+            dispatchWidgetAction(act, 120L)
+        } else {
+            pendingWidgetAction = act
+        }
+    }
+
+    private fun dispatchWidgetAction(act: String, delayMs: Long) {
         val actEsc = JSONObject.quote(act)
         if (this::webView.isInitialized && !isDestroyed) {
             webView.postDelayed({
@@ -343,7 +423,7 @@ class MainActivity : AppCompatActivity() {
                         webView.evaluateJavascript("if(typeof window.onNativeWidgetOpenAction==='function')window.onNativeWidgetOpenAction($actEsc);", null)
                     } catch (_: Exception) {}
                 }
-            }, 950L)
+            }, delayMs)
         }
     }
 
@@ -374,22 +454,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestEssentialPermissionsIfNeeded() {
-        val missing = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
             ) {
-                missing.add(Manifest.permission.POST_NOTIFICATIONS)
+                isRequestingPermission = true
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    100
+                )
             }
-        }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            missing.add(Manifest.permission.RECORD_AUDIO)
-        }
-        if (missing.isNotEmpty()) {
-            isRequestingPermission = true
-            ActivityCompat.requestPermissions(this, missing.toTypedArray(), 100)
         }
     }
 
@@ -642,15 +717,6 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (this::webView.isInitialized && webView.canGoBack()) {
-            webView.goBack()
-        } else {
-            super.onBackPressed()
-        }
-    }
-
     private fun launchVoiceRecognizer(targetInputId: String, langCode: String) {
         runOnUiThread {
             try {
@@ -760,7 +826,7 @@ class MainActivity : AppCompatActivity() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 val notif = NotificationCompat.Builder(this@MainActivity, ALERT_CHANNEL_ID)
-                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setSmallIcon(R.drawable.ic_stat_calendar)
                     .setContentTitle(title)
                     .setContentText(body)
                     .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -853,8 +919,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
-        fun getCalendarEvents(startMs: Long, endMs: Long): String {
+        private fun queryCalendarEventsJson(startMs: Long, endMs: Long): String {
             if (!hasCalendarPermission()) return "[]"
             val arr = JSONArray()
             try {
@@ -883,6 +948,30 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (_: Exception) {}
             return arr.toString()
+        }
+
+        @JavascriptInterface
+        fun getCalendarEvents(startMs: Long, endMs: Long): String {
+            return queryCalendarEventsJson(startMs, endMs)
+        }
+
+        @JavascriptInterface
+        fun getCalendarEventsAsync(reqId: String, startMs: Long, endMs: Long) {
+            networkExecutor.execute {
+                val json = queryCalendarEventsJson(startMs, endMs)
+                val idEsc = JSONObject.quote(reqId)
+                val jsonEsc = JSONObject.quote(json)
+                if (this@MainActivity::webView.isInitialized && !isDestroyed) {
+                    webView.post {
+                        try {
+                            webView.evaluateJavascript(
+                                "if(typeof window.__onNativeCalendarEvents==='function')window.__onNativeCalendarEvents($idEsc,$jsonEsc);",
+                                null
+                            )
+                        } catch (_: Exception) {}
+                    }
+                }
+            }
         }
 
         @JavascriptInterface
@@ -1344,8 +1433,34 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun setPrivacyLockActive(locked: Boolean) {
+            runOnUiThread {
+                try {
+                    if (locked) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
         fun fetchUrlNativeAsync(reqId: String, urlString: String) {
-            if (!urlString.startsWith("http://") && !urlString.startsWith("https://")) return
+            val idEsc = JSONObject.quote(reqId)
+            if (!isAllowedFetchUrl(urlString)) {
+                if (this@MainActivity::webView.isInitialized && !isDestroyed) {
+                    webView.post {
+                        try {
+                            webView.evaluateJavascript(
+                                "if(typeof window.__onNativeFetchDone==='function')window.__onNativeFetchDone($idEsc,\"\");",
+                                null
+                            )
+                        } catch (_: Exception) {}
+                    }
+                }
+                return
+            }
             networkExecutor.execute {
                 var conn: HttpURLConnection? = null
                 val result = try {
@@ -1353,17 +1468,16 @@ class MainActivity : AppCompatActivity() {
                         connectTimeout = 9000
                         readTimeout = 9000
                         requestMethod = "GET"
-                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 17) SmartCal/81.0")
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 17) SmartCal/81.8")
                     }
                     if (conn.responseCode in 200..299) {
-                        conn.inputStream.bufferedReader().use { it.readText() }
+                        readBoundedText(conn.inputStream)
                     } else ""
                 } catch (_: Exception) {
                     ""
                 } finally {
                     try { conn?.disconnect() } catch (_: Exception) {}
                 }
-                val idEsc = JSONObject.quote(reqId)
                 val resEsc = JSONObject.quote(result)
                 if (this@MainActivity::webView.isInitialized && !isDestroyed) {
                     webView.post {
@@ -1377,7 +1491,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-
 
     }
 

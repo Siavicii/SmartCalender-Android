@@ -29,9 +29,20 @@ object IconUpdater {
     private const val KEY_LANG = "app_lang"
     private const val KEY_STATUS_NOTIF_ENABLED = "status_notif_enabled"
     private const val KEY_NOTIF_CALS = "status_notif_cals"
-    private const val DEFAULT_ALIAS = ".M8D30"
+    private const val DEFAULT_ALIAS = ".D1"
     private const val STATUS_CHANNEL_ID = "smartcal_status_date_channel"
     private const val STATUS_NOTIF_ID = 6201
+    @Volatile
+    private var lastScheduledMidnightMs: Long = 0L
+
+    private val VALID_ALIASES: Set<String> by lazy {
+        buildSet(64) {
+            for (d in 1..31) {
+                add(".D$d")
+                add(".GD$d")
+            }
+        }
+    }
 
     private val FA_MONTHS = arrayOf(
         "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
@@ -138,26 +149,16 @@ object IconUpdater {
             val gd = cal.get(Calendar.DAY_OF_MONTH)
             val jalali = JalaliHelper.gregorianToJalali(gy, gm, gd)
 
-            val targetAlias = when {
-                calType == "gregorian" || lang == "en" -> {
-                    val gMax = intArrayOf(31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[(gm - 1).coerceIn(0, 11)]
-                    ".GM${gm.coerceIn(1, 12)}D${gd.coerceIn(1, gMax)}"
-                }
-                calType == "kurdish" || lang == "ku" -> {
-                    val jm = jalali.month.coerceIn(1, 12)
-                    val maxD = if (jm <= 6) 31 else 30
-                    ".KM${jm}D${jalali.day.coerceIn(1, maxD)}"
-                }
-                else -> {
-                    val jm = jalali.month.coerceIn(1, 12)
-                    val maxD = if (jm <= 6) 31 else 30
-                    ".M${jm}D${jalali.day.coerceIn(1, maxD)}"
-                }
+            val targetAlias = if (calType == "gregorian" || lang == "en") {
+                ".GD${gd.coerceIn(1, 31)}"
+            } else {
+                ".D${jalali.day.coerceIn(1, 31)}"
             }
 
-            val lastAlias = prefs.getString(KEY_LAST_ALIAS, DEFAULT_ALIAS) ?: DEFAULT_ALIAS
+            val rawLastAlias = prefs.getString(KEY_LAST_ALIAS, DEFAULT_ALIAS) ?: DEFAULT_ALIAS
+            val lastAlias = if (VALID_ALIASES.contains(rawLastAlias)) rawLastAlias else DEFAULT_ALIAS
 
-            if (lastAlias != targetAlias) {
+            if (rawLastAlias != targetAlias) {
                 val pm = context.packageManager
                 val pkg = context.packageName
 
@@ -169,13 +170,15 @@ object IconUpdater {
                     )
                 } catch (_: Exception) {}
 
-                try {
-                    pm.setComponentEnabledSetting(
-                        ComponentName(pkg, "$pkg$lastAlias"),
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                        PackageManager.DONT_KILL_APP
-                    )
-                } catch (_: Exception) {}
+                if (lastAlias != targetAlias) {
+                    try {
+                        pm.setComponentEnabledSetting(
+                            ComponentName(pkg, "$pkg$lastAlias"),
+                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                            PackageManager.DONT_KILL_APP
+                        )
+                    } catch (_: Exception) {}
+                }
 
                 if (lastAlias != DEFAULT_ALIAS && targetAlias != DEFAULT_ALIAS) {
                     try {
@@ -308,7 +311,17 @@ object IconUpdater {
         return bmp
     }
 
-    fun scheduleNextMidnight(context: Context) {
+    fun scheduleNextMidnight(context: Context, force: Boolean = false) {
+        val nextMidnight = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 5)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val targetMs = nextMidnight.timeInMillis
+        if (!force && lastScheduledMidnightMs == targetMs) return
+
         val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val intent = Intent(context, DateChangeReceiver::class.java).apply {
             action = ACTION_MIDNIGHT_UPDATE
@@ -319,13 +332,6 @@ object IconUpdater {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val nextMidnight = Calendar.getInstance().apply {
-            add(Calendar.DAY_OF_YEAR, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 5)
-            set(Calendar.MILLISECOND, 0)
-        }
         val canExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             am.canScheduleExactAlarms()
         } else {
@@ -333,12 +339,13 @@ object IconUpdater {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (canExact) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMidnight.timeInMillis, pi)
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetMs, pi)
             } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMidnight.timeInMillis, pi)
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetMs, pi)
             }
         } else {
-            am.setExact(AlarmManager.RTC_WAKEUP, nextMidnight.timeInMillis, pi)
+            am.setExact(AlarmManager.RTC_WAKEUP, targetMs, pi)
         }
+        lastScheduledMidnightMs = targetMs
     }
 }

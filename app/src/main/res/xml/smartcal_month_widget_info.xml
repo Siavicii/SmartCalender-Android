@@ -8,7 +8,7 @@
     android:maxResizeHeight="440dp"
     android:targetCellWidth="4"
     android:targetCellHeight="3"
-    android:updatePeriodMillis="1800000"
+    android:updatePeriodMillis="21600000"
     android:initialLayout="@layout/widget_smartcal_month"
     android:previewLayout="@layout/widget_smartcal_month"
     android:resizeMode="horizontal|vertical"

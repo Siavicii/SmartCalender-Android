@@ -47,6 +47,14 @@ jobs:
             echo "generate_icons.py not present; skipping icon generation"
           fi
 
+      - name: Minify WebView JS & CSS for faster startup
+        run: |
+          if command -v npx >/dev/null 2>&1; then
+            npx --yes esbuild app/src/main/assets/www/js/app.js --minify-whitespace --minify-syntax --charset=utf8 --allow-overwrite --outfile=app/src/main/assets/www/js/app.js
+            npx --yes esbuild app/src/main/assets/www/js/prosuite.js --minify-whitespace --minify-syntax --charset=utf8 --allow-overwrite --outfile=app/src/main/assets/www/js/prosuite.js
+            npx --yes esbuild app/src/main/assets/www/css/app.css --minify-whitespace --minify-syntax --charset=utf8 --allow-overwrite --outfile=app/src/main/assets/www/css/app.css
+          fi
+
       - name: Ensure Gradle wrapper exists
         run: |
           if [ ! -f gradlew ]; then gradle wrapper --gradle-version 8.7; fi

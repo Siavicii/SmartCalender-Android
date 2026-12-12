@@ -885,6 +885,13 @@
     openPinOverlay(existing ? "disable" : "set");
   };
 
+  function syncNativeSecureFlag() {
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.setPrivacyLockActive === "function") {
+        window.AndroidBridge.setPrivacyLockActive(!!localStorage.getItem(LOCK_KEY));
+      }
+    } catch (e) {}
+  }
   function updatePinDots() {
     document.querySelectorAll("#lockPinDots .pin-dot").forEach((d, i) => d.classList.toggle("filled", i < pinBuf.length));
   }
@@ -895,6 +902,7 @@
     triggerHaptic("medium");
     if (pinMode === "disable") {
       localStorage.removeItem(LOCK_KEY);
+      syncNativeSecureFlag();
       updateLockSettingsUI();
       if (typeof showToast === "function") showToast(tr("قفل حریم خصوصی غیرفعال شد 🔓", "قوفڵ ناچالاک کرا 🔓", "Privacy lock disabled 🔓"));
     }
@@ -907,6 +915,7 @@
     if (pinBuf.length === 4) {
       if (pinMode === "set") {
         localStorage.setItem(LOCK_KEY, hashPin(pinBuf));
+        syncNativeSecureFlag();
         pinBuf = "";
         updatePinDots();
         document.getElementById("privacyLockOverlay")?.classList.remove("show");
@@ -1107,6 +1116,7 @@
       const sp = document.getElementById("setShowPrayer"); if (sp) sp.checked = !!cfg.showPrayer;
       const sh = document.getElementById("setHaptic"); if (sh) sh.checked = cfg.haptic !== false;
       if (localStorage.getItem(LOCK_KEY)) {
+        syncNativeSecureFlag();
         openPinOverlay("unlock");
         if (hasNativeBiometric()) {
           setTimeout(() => { try { window.AndroidBridge.requestDeviceAuth(); } catch(e) {} }, 450);

@@ -35,24 +35,41 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
         updateSingleWidget(context, appWidgetManager, appWidgetId)
     }
 
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        val editor = context.getSharedPreferences(SmartCalWidgetProvider.PREFS, Context.MODE_PRIVATE).edit()
+        for (id in appWidgetIds) {
+            editor.remove(offsetKeyFor(id))
+        }
+        editor.apply()
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         val action = intent.action ?: return
+        if (action != ACTION_PREV_MONTH && action != ACTION_NEXT_MONTH && action != ACTION_RESET_TODAY) return
         val prefs = context.getSharedPreferences(SmartCalWidgetProvider.PREFS, Context.MODE_PRIVATE)
-        val curOffset = prefs.getInt(KEY_MONTH_OFFSET, 0)
-        when (action) {
-            ACTION_PREV_MONTH -> {
-                prefs.edit().putInt(KEY_MONTH_OFFSET, curOffset - 1).apply()
-                updateAllWidgets(context)
+        val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            val key = offsetKeyFor(widgetId)
+            val curOffset = prefs.getInt(key, prefs.getInt(KEY_MONTH_OFFSET, 0))
+            val nextOffset = when (action) {
+                ACTION_PREV_MONTH -> curOffset - 1
+                ACTION_NEXT_MONTH -> curOffset + 1
+                else -> 0
             }
-            ACTION_NEXT_MONTH -> {
-                prefs.edit().putInt(KEY_MONTH_OFFSET, curOffset + 1).apply()
-                updateAllWidgets(context)
+            prefs.edit().putInt(key, nextOffset).apply()
+            val mgr = AppWidgetManager.getInstance(context)
+            updateSingleWidget(context, mgr, widgetId)
+        } else {
+            val curOffset = prefs.getInt(KEY_MONTH_OFFSET, 0)
+            val nextOffset = when (action) {
+                ACTION_PREV_MONTH -> curOffset - 1
+                ACTION_NEXT_MONTH -> curOffset + 1
+                else -> 0
             }
-            ACTION_RESET_TODAY -> {
-                prefs.edit().putInt(KEY_MONTH_OFFSET, 0).apply()
-                updateAllWidgets(context)
-            }
+            prefs.edit().putInt(KEY_MONTH_OFFSET, nextOffset).apply()
+            updateAllWidgets(context)
         }
     }
 
@@ -62,6 +79,8 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
         private const val ACTION_RESET_TODAY = "com.smartcal.app.WIDGET_RESET_TODAY"
         private const val KEY_MONTH_OFFSET = "w_month_offset"
         private const val KEY_CAL_SYNC_JSON = "w_cal_sync_json"
+
+        private fun offsetKeyFor(appWidgetId: Int) = "${KEY_MONTH_OFFSET}_$appWidgetId"
 
         // Base weekday labels starting from Saturday (0=Sat, 1=Sun, 2=Mon, 3=Tue, 4=Wed, 5=Thu, 6=Fri)
         private val FA_WD_SAT = arrayOf("ش", "ی", "د", "س", "چ", "پ", "ج")
@@ -75,9 +94,20 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
         }
 
         fun resetAndUpdateAll(context: Context) {
-            context.getSharedPreferences(SmartCalWidgetProvider.PREFS, Context.MODE_PRIVATE)
-                .edit().putInt(KEY_MONTH_OFFSET, 0).apply()
-            updateAllWidgets(context)
+            try {
+                val mgr = AppWidgetManager.getInstance(context)
+                val cn = ComponentName(context, SmartCalMonthWidgetProvider::class.java)
+                val ids = mgr.getAppWidgetIds(cn)
+                val editor = context.getSharedPreferences(SmartCalWidgetProvider.PREFS, Context.MODE_PRIVATE).edit()
+                editor.putInt(KEY_MONTH_OFFSET, 0)
+                for (id in ids) {
+                    editor.putInt(offsetKeyFor(id), 0)
+                }
+                editor.apply()
+                for (id in ids) {
+                    updateSingleWidget(context, mgr, id)
+                }
+            } catch (_: Exception) {}
         }
 
         fun updateAllWidgets(context: Context) {
@@ -144,8 +174,8 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
             targetW: Int,
             targetH: Int
         ): Bitmap {
-            val w = targetW.coerceIn(720, 1200)
-            val h = targetH.coerceIn(420, 960)
+            val w = targetW.coerceIn(420, 680)
+            val h = targetH.coerceIn(260, 520)
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
 
@@ -153,22 +183,22 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
             val colW = w.toFloat() / cols
             val totalCells = startCol + daysInMonth
             val rows = if (totalCells > 35) 6 else 5
-            val headerH = (h * 0.145f).coerceIn(58f, 92f)
-            val rowH = (h - headerH - 8f) / rows
+            val headerH = (h * 0.145f).coerceIn(36f, 64f)
+            val rowH = (h - headerH - 6f) / rows
             val cellMin = minOf(colW, rowH)
 
             val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = (cellMin * 0.44f).coerceIn(32f, 52f)
+                textSize = (cellMin * 0.44f).coerceIn(20f, 38f)
                 typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 textAlign = Paint.Align.CENTER
             }
             val dayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = (cellMin * 0.56f).coerceIn(40f, 66f)
+                textSize = (cellMin * 0.56f).coerceIn(24f, 46f)
                 typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 textAlign = Paint.Align.CENTER
             }
             val todayTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = (cellMin * 0.56f).coerceIn(40f, 66f)
+                textSize = (cellMin * 0.56f).coerceIn(24f, 46f)
                 typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 textAlign = Paint.Align.CENTER
                 color = Color.WHITE
@@ -200,20 +230,20 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
             // Subtle divider
             val divPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = palette.stroke
-                strokeWidth = 2.2f
+                strokeWidth = 1.5f
             }
-            canvas.drawLine(12f, headerH, w - 12f, headerH, divPaint)
+            canvas.drawLine(10f, headerH, w - 10f, headerH, divPaint)
 
             // Draw month days with crisp typography, holiday red highlight, and event/note dots
             val circleRadius = (cellMin * 0.43f)
-            val dotRadius = (cellMin * 0.068f).coerceIn(4.5f, 8.5f)
+            val dotRadius = (cellMin * 0.068f).coerceIn(3f, 6f)
             for (d in 1..daysInMonth) {
                 val idx = startCol + (d - 1)
                 val r = idx / cols
                 val c = idx % cols
                 val drawCol = if (isRtl) (cols - 1 - c) else c
                 val cx = drawCol * colW + colW / 2f
-                val cy = headerH + 4f + r * rowH + rowH / 2f
+                val cy = headerH + 3f + r * rowH + rowH / 2f
                 val numStr = if (useFaDigits) SmartCalWidgetProvider.toFaDigits(d) else d.toString()
 
                 val isToday = (d == todayDay)
@@ -261,8 +291,12 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
             return bmp
         }
 
-        private fun makeActionPi(context: Context, action: String, reqCode: Int): PendingIntent {
-            val i = Intent(context, SmartCalMonthWidgetProvider::class.java).apply { this.action = action }
+        private fun makeActionPi(context: Context, action: String, appWidgetId: Int, slotOffset: Int): PendingIntent {
+            val i = Intent(context, SmartCalMonthWidgetProvider::class.java).apply {
+                this.action = action
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            }
+            val reqCode = 64000 + (appWidgetId and 0x0FFF) * 4 + slotOffset
             return PendingIntent.getBroadcast(
                 context, reqCode, i,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -273,7 +307,7 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences(SmartCalWidgetProvider.PREFS, Context.MODE_PRIVATE)
             val calType = prefs.getString(SmartCalWidgetProvider.KEY_CAL, "jalali") ?: "jalali"
             val lang = prefs.getString(SmartCalWidgetProvider.KEY_LANG, "fa") ?: "fa"
-            val monthOffset = prefs.getInt(KEY_MONTH_OFFSET, 0)
+            val monthOffset = prefs.getInt(offsetKeyFor(appWidgetId), prefs.getInt(KEY_MONTH_OFFSET, 0))
             val palette = SmartCalWidgetProvider.resolvePalette(context)
 
             val now = Calendar.getInstance()
@@ -356,16 +390,17 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
                 if (synced.notes.contains(key)) noteDays.add(d)
             }
 
-            // Compute exact canvas proportions from actual widget size so numbers fill edge-to-edge crisply
+            // Compute DPI-aware compact canvas dimensions to stay well below Binder 1MB limit while remaining crisp
             val opts = mgr.getAppWidgetOptions(appWidgetId)
             val minW = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280).coerceAtLeast(180)
             val minH = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200).coerceAtLeast(130)
             val gridHdp = (minH - 46).coerceAtLeast(95)
-            val canvasW = 980
-            val canvasH = ((canvasW.toFloat() * gridHdp.toFloat()) / minW.toFloat()).toInt().coerceIn(420, 960)
+            val density = context.resources.displayMetrics.density.coerceIn(1.5f, 2.25f)
+            val canvasW = (minW * density).toInt().coerceIn(420, 680)
+            val canvasH = ((canvasW.toFloat() * gridHdp.toFloat()) / minW.toFloat()).toInt().coerceIn(260, 520)
 
             val views = RemoteViews(context.packageName, R.layout.widget_smartcal_month)
-            views.setImageViewBitmap(R.id.monthWidgetBg, SmartCalWidgetProvider.renderThemeCardBitmap(palette, 840, 680))
+            views.setImageViewBitmap(R.id.monthWidgetBg, SmartCalWidgetProvider.renderThemeCardBitmap(palette, 320, 260))
             views.setTextViewText(R.id.monthTitleBtn, titleStr)
             views.setTextColor(R.id.monthTitleBtn, palette.txtPri)
             views.setTextColor(R.id.monthPrevBtn, palette.txtSec)
@@ -379,13 +414,13 @@ class SmartCalMonthWidgetProvider : AppWidgetProvider() {
             views.setImageViewBitmap(R.id.monthGridImage, gridBmp)
 
             if (isRtl) {
-                views.setOnClickPendingIntent(R.id.monthPrevBtn, makeActionPi(context, ACTION_NEXT_MONTH, 6471))
-                views.setOnClickPendingIntent(R.id.monthNextBtn, makeActionPi(context, ACTION_PREV_MONTH, 6472))
+                views.setOnClickPendingIntent(R.id.monthPrevBtn, makeActionPi(context, ACTION_NEXT_MONTH, appWidgetId, 1))
+                views.setOnClickPendingIntent(R.id.monthNextBtn, makeActionPi(context, ACTION_PREV_MONTH, appWidgetId, 2))
             } else {
-                views.setOnClickPendingIntent(R.id.monthPrevBtn, makeActionPi(context, ACTION_PREV_MONTH, 6471))
-                views.setOnClickPendingIntent(R.id.monthNextBtn, makeActionPi(context, ACTION_NEXT_MONTH, 6472))
+                views.setOnClickPendingIntent(R.id.monthPrevBtn, makeActionPi(context, ACTION_PREV_MONTH, appWidgetId, 1))
+                views.setOnClickPendingIntent(R.id.monthNextBtn, makeActionPi(context, ACTION_NEXT_MONTH, appWidgetId, 2))
             }
-            views.setOnClickPendingIntent(R.id.monthTitleBtn, makeActionPi(context, ACTION_RESET_TODAY, 6473))
+            views.setOnClickPendingIntent(R.id.monthTitleBtn, makeActionPi(context, ACTION_RESET_TODAY, appWidgetId, 3))
 
             val openIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP

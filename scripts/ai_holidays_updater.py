@@ -22,6 +22,10 @@ RSS_FEEDS = [
     # Fresh last-24h Persian Google News feeds (capture breaking Tehran & nationwide closures within minutes)
     ("گوگل‌نیوز تهران", "https://news.google.com/rss/search?q=" + urllib.parse.quote("مدارس تهران غیرحضوری OR مجازی OR تعطیل when:1d") + "&hl=fa&gl=IR&ceid=IR:fa"),
     ("گوگل‌نیوز ادارات تهران", "https://news.google.com/rss/search?q=" + urllib.parse.quote("تعطیلی تهران فردا OR دورکاری تهران when:1d") + "&hl=fa&gl=IR&ceid=IR:fa"),
+    ("گوگل‌نیوز سراسری", "https://news.google.com/rss/search?q=" + urllib.parse.quote("تعطیلی سراسری OR تعطیلی کل کشور OR تعطیلی ادارات فردا when:1d") + "&hl=fa&gl=IR&ceid=IR:fa"),
+    # Official administrative & legal directives source (Shenasnameh Qanoun - shenasname.ir)
+    ("شناسنامه قانون", "https://shenasname.ir/feed/"),
+    ("شناسنامه قانون (گوگل‌نیوز)", "https://news.google.com/rss/search?q=" + urllib.parse.quote("site:shenasname.ir تعطیل OR تعطیلی OR دورکاری OR غیرحضوری when:2d") + "&hl=fa&gl=IR&ceid=IR:fa"),
     ("گوگل‌نیوز استان‌ها", "https://news.google.com/rss/search?q=" + urllib.parse.quote("تعطیلی مدارس فردا OR غیرحضوری شدن مدارس when:1d") + "&hl=fa&gl=IR&ceid=IR:fa"),
     # Dedicated Social / Domestic feeds (where closure notices are published without sports/politics clutter)
     ("ایسنا اجتماعی", "https://www.isna.ir/rss/tp/9"),
@@ -40,6 +44,8 @@ RSS_FEEDS = [
 
 STRONG_CLOSURE_KW = [
     "تعطیل شد", "تعطیل شدند", "تعطیل است", "تعطیل اعلام شد", "تعطیل گردید",
+    "تعطیلی سراسری", "تعطیلی کل کشور", "سراسر کشور تعطیل", "تعطیلی عمومی",
+    "تعطیلی بانک", "فردا تعطیل", "هیئت دولت", "تصویب دولت",
     "تعطیلی مدارس", "تعطیلی ادارات", "تعطیلی دانشگاه", "تعطیلی استان", "تعطیلی تهران",
     "غیرحضوری شد", "غیرحضوری شدند", "غیرحضوری است", "غیرحضوری برگزار", "غیرحضوری خواهد",
     "آموزش غیرحضوری", "غیرحضوری شدن",
@@ -763,6 +769,8 @@ def fetch_relevant_news(extra_day_words=None):
                 if not any(kw in m_full for kw in CLOSURE_GATE_KW):
                     continue
 
+                if source_name.startswith("شناسنامه قانون"):
+                    score += 3  # High-trust source for official government office closures & circulars
                 if any(rk in m_full for rk in PRIORITY_REGION_KW):
                     score += 4
                 if any(dw in m_title for dw in day_words):
@@ -795,23 +803,51 @@ def main():
 
     fa_weekdays = ["دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه", "شنبه", "یک‌شنبه"]
     fa_months = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"]
-    rel_labels = ["امروز", "فردا", "پس‌فردا", "۳ روز دیگر"]
+    def is_jalali_leap(y):
+        return (((((y - (474 if y > 0 else 473)) % 2820) + 474 + 38) * 682) % 2816) < 682
+
+    def jalali_month_len(y, m):
+        if m <= 6:
+            return 31
+        if m <= 11:
+            return 30
+        return 30 if is_jalali_leap(y) else 29
+
+    rel_labels = ["امروز", "فردا", "پس‌فردا", "۳ روز دیگر", "۴ روز دیگر", "۵ روز دیگر", "۶ روز دیگر"]
     upcoming_lines = []
     upcoming_wds = []
-    for off in range(4):
+    for off in range(7):
         dt_i = tehran_now + datetime.timedelta(days=off)
         iy, im, iday = g2j(dt_i.year, dt_i.month, dt_i.day)
         wd_fa = fa_weekdays[dt_i.weekday()]
         upcoming_wds.append(wd_fa)
         upcoming_lines.append(f"- {rel_labels[off]} ({wd_fa} {iday} {fa_months[im - 1]} {iy}): تاریخ JSON = \"{iy}-{im}-{iday}\" (میلادی: {dt_i.strftime('%Y-%m-%d')})")
+    cur_m_end = jalali_month_len(jy, jm)
+    upcoming_lines.append(f"- پایان ماه جاری (آخر {fa_months[jm - 1]} {jy}): تاریخ JSON = \"{jy}-{jm}-{cur_m_end}\"")
     upcoming_table = "\n".join(upcoming_lines)
 
     hol_path = "holidays.json"
-    if os.path.exists(hol_path):
-        with open(hol_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    else:
-        data = {"emergency": {}, "_meta": {}}
+    data = {"emergency": {}, "_meta": {}}
+    for cand_path in ("holidays.json", "app/src/main/assets/www/holidays.json"):
+        if os.path.exists(cand_path):
+            try:
+                with open(cand_path, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    for k, v in loaded.items():
+                        if k == "emergency" and isinstance(v, dict):
+                            for dk, arr in v.items():
+                                if isinstance(arr, list):
+                                    cur = data.setdefault("emergency", {}).setdefault(dk, [])
+                                    for item in arr:
+                                        if item not in cur:
+                                            cur.append(item)
+                        elif k == "_meta" and isinstance(v, dict):
+                            data.setdefault("_meta", {}).update(v)
+                        elif k not in data:
+                            data[k] = v
+            except Exception:
+                pass
 
     try:
         models = discover_gemini_models(api_key)
@@ -836,7 +872,7 @@ def main():
 جدول دقیق تاریخ‌های امروز و روزهای آینده (برای تبدیل دقیق «امروز»، «فردا»، «چهارشنبه» و... به تاریخ JSON):
 {upcoming_table}
 
-تیتر و خلاصه خبرهای زیر از خبرگزاری‌های رسمی ایران و گوگل‌نیوز فارسی استخراج شده است:
+تیتر و خلاصه خبرهای زیر از خبرگزاری‌های رسمی ایران، سایت مرجع «شناسنامه قانون» (بخشنامه‌های تعطیلی و دورکاری ادارات دولتی) و گوگل‌نیوز فارسی استخراج شده است:
 
 {chr(10).join(news)}
 
@@ -847,26 +883,41 @@ def main():
 - شایعات، پیشنهادها، «احتمال تعطیلی» یا خبرهایی که کل تعطیلی را تکذیب کرده‌اند نادیده بگیر.
 - اگر هیچ تعطیلی یا غیرحضوری قطعی در خبرها نیست، آرایه خالی `[]` برگردان.
 
-خروجی را دقیقاً به صورت یک آرایه JSON معتبر (بدون هیچ متن اضافی یا Markdown) با این ساختار برگردان:
+خروجی را دقیقاً به صورت یک آرایه JSON معتبر (بدون هیچ متن اضافی یا Markdown) با این ساختار برگردان (دقت کن که باید بین **تعطیلی واقعی/سراسری** و **غیرحضوری شدن/دورکاری** کاملاً تفکیک قائل شوی):
 [
   {{
     "date": "{today_j}",
-    "title": "غیرحضوری شدن مدارس ابتدایی تهران",
-    "reason": "پیشگیری از شیوع آنفلوآنزا",
+    "title": "تعطیلی سراسری ادارات، بانک‌ها و مراکز دولتی کشور",
+    "reason": "مدیریت مصرف انرژی و برودت هوا",
+    "type": "holiday",
+    "nationwide": true,
+    "scope": "nationwide",
+    "cities": ["سراسری"],
+    "isHoliday": true,
+    "source": "ایرنا"
+  }},
+  {{
+    "date": "{today_j}",
+    "title": "غیرحضوری شدن مدارس و دانشگاه‌های استان تهران",
+    "reason": "آلودگی هوا",
+    "type": "remote",
+    "nationwide": false,
     "scope": "schools",
     "cities": ["تهران"],
     "isHoliday": false,
-    "source": "ایرنا"
+    "source": "ایسنا"
   }}
 ]
-نکات بسیار مهم:
-- **تعطیلی چندروزه:** اگر تعطیلی یا غیرحضوری شدن برای ۲ روز یا بیشتر اعلام شده (مثلاً «شنبه و یکشنبه ۱۴ و ۱۵ آذر» یا «۲ روز مجازی شد»)، حتماً برای **هر روز یک آبجکت جداگانه** با تاریخ دقیق همان روز در آرایه JSON بساز!
-- `date` را دقیقاً مطابق جدول تاریخ بالا و بدون صفر اضافی بنویس (مثلاً برای فردا دقیقاً تاریخ مقابل «فردا» در جدول بالا).
-- اگر خبر به «استان تهران»، «شهر تهران»، «پایتخت»، «مدارس ابتدایی تهران» یا «شهرستان‌های استان تهران» اشاره دارد، حتماً `"تهران"` را در آرایه `cities` قرار بده.
-- اگر چند استان/شهر با شرایط متفاوت (مثلاً تهران فقط مدارس ابتدایی و البرز همه مقاطع) تعطیل یا غیرحضوری شده‌اند، برای هر کدام یک آیتم جداگانه بساز.
-- `scope` یکی از مقادیر `"all"` (ادارات و مدارس)، `"offices"` (ادارات/دورکاری) یا `"schools"` (مدارس، ابتدایی، مهدکودک‌ها یا دانشگاه‌های غیرحضوری/مجازی) باشد.
-- `isHoliday` برای `"all"` و `"offices"` برابر `true` و برای `"schools"` برابر `false` باشد.
-- اگر تعطیلی سراسری است، `cities` برابر `["سراسری"]` باشد؛ در غیر این صورت نام دقیق شهرها یا استان‌های مشمول را بنویس.
+نکات بسیار مهم برای تفکیک دقیق «تعطیلی» از «غیرحضوری شدن»:
+- فیلد `type` اجباری و دقیقاً یکی از دو مقدار زیر باشد:
+  1. `"holiday"` (تعطیلی واقعی): فقط زمانی که **کل کشور، استان، ادارات، بانک‌ها یا دستگاه‌های اجرایی رسماً تعطیل شده‌اند** (در این حالت `isHoliday: true`).
+  2. `"remote"` (غیرحضوری / مجازی / دورکاری): زمانی که **تعطیلی رسمی ادارات/کشور وجود ندارد** و فقط مدارس، دانشگاه‌ها یا مهدکودک‌ها غیرحضوری/مجازی شده‌اند یا فقط دورکاری بدون تعطیلی اعلام شده است (در این حالت `isHoliday: false`).
+- فیلد `nationwide`: اگر مصوبه برای **کل کشور / سراسر کشور** است مقدار `true` و `cities: ["سراسری"]` و `scope: "nationwide"` بگذار؛ در غیر این صورت `false` و نام دقیق شهرها/استان‌ها را بنویس.
+- **تفکیک هم‌زمان هر دو وضعیت (تعطیلی + غیرحضوری):** اگر در یک روز **هم** تعطیلی سراسری/ادارات اعلام شده و **هم** غیرحضوری شدن مدارس/دانشگاه‌ها، حتماً **دو آبجکت جداگانه** برای آن روز بساز (یکی با `type: "holiday"` و دیگری با `type: "remote"`) تا هر دو وضعیت به‌وضوح در تقویم نمایش داده شوند.
+- **بازه‌های زمانی هوشمند (تا آخر ماه / تا پایان هفته / چندروزه):** اگر خبر می‌گوید «تا آخر آذر مجازی شد»، «تا پایان هفته غیرحضوری است» یا «از شنبه تا سه‌شنبه تعطیل است»، کافی است به‌جای `date` از دو فیلد `"startDate"` و `"endDate"` استفاده کنی (مثلاً `"startDate": "1405-9-21", "endDate": "1405-9-30"`)؛ سیستم به‌صورت خودکار تمام روزهای آن بازه را در تقویم اعمال می‌کند!
+- `date` را دقیقاً مطابق جدول تاریخ بالا و بدون صفر اضافی بنویس.
+- اگر خبر به «استان تهران»، «شهر تهران»، «پایتخت» یا «شهرستان‌های استان تهران» اشاره دارد، حتماً `"تهران"` را در آرایه `cities` قرار بده.
+- `scope` یکی از مقادیر `"nationwide"` (سراسری کل کشور)، `"all"` (ادارات و مدارس یک استان)، `"offices"` (ادارات/دورکاری) یا `"schools"` (مدارس، ابتدایی، مهدکودک‌ها یا دانشگاه‌های غیرحضوری/مجازی) باشد.
 """
         try:
             detected = call_gemini_json(api_key, models, prompt)
@@ -894,32 +945,121 @@ def main():
             emg.setdefault(nk, []).extend(rlist)
         data["emergency"] = emg
 
-        for item in detected:
-            dkey = norm_j_key(item.get("date", ""))
-            if not dkey:
-                continue
-            raw_title = str(item.get("title", "تعطیلی اضطراری")).strip()
-            raw_scope = item.get("scope", "all") if item.get("scope") in ("all", "offices", "schools") else "all"
-            title_norm = norm_fa_text(raw_title)
-            is_remote_only = (raw_scope == "schools") or (
-                bool(re.search(r"غیرحضوری|مجازی|دورکاری", title_norm)) and ("تعطیل" not in title_norm)
+        def classify_emergency_item(raw_item):
+            raw_title = str(raw_item.get("title", "تعطیلی اضطراری")).strip()
+            title_norm = norm_fa_match(raw_title)
+            raw_scope = raw_item.get("scope", "all")
+            if raw_scope not in ("nationwide", "all", "offices", "schools"):
+                raw_scope = "all"
+
+            raw_cities = raw_item.get("cities") if isinstance(raw_item.get("cities"), list) and raw_item.get("cities") else ["سراسری"]
+            clean_cities = [
+                ("تهران" if norm_fa_text(c) in ("پایتخت", "استان تهران", "شهر تهران") else re.sub(r"^استان\s+", "", norm_fa_text(c)))
+                for c in raw_cities
+                if norm_fa_text(c)
+            ] or ["سراسری"]
+
+            is_nationwide = bool(raw_item.get("nationwide", False)) or (raw_scope == "nationwide") or any(
+                c in ("سراسری", "کل کشور", "سراسر کشور", "ایران", "all") for c in clean_cities
+            ) or bool(re.search(r"سراسری|کل کشور|سراسر کشور", title_norm))
+            if is_nationwide:
+                clean_cities = ["سراسری"]
+
+            has_office_or_country_closure = bool(re.search(r"تعطیل", title_norm)) and bool(
+                re.search(r"سراسری|کل کشور|سراسر کشور|عمومی|ادارات|بانک|دستگاه|مراکز دولتی|دولتی|استان", title_norm)
             )
-            entry = {
+            has_remote_kw = bool(re.search(r"غیرحضوری|مجازی|دورکاری|شبکه شاد|بستر شاد", title_norm))
+            is_schools_only_title = bool(re.search(r"مدارس|دانشگاه|پیش دبستانی|مهدکودک", title_norm)) and not bool(
+                re.search(r"ادارات|بانک|دستگاه|مراکز دولتی|عمومی|سراسری|کل کشور", title_norm)
+            )
+
+            raw_type = str(raw_item.get("type", "")).strip().lower()
+            if has_office_or_country_closure:
+                entry_type = "holiday"
+            elif raw_scope == "schools" or (has_remote_kw and not has_office_or_country_closure) or (is_schools_only_title and not raw_item.get("isHoliday", False)):
+                entry_type = "remote"
+            elif raw_type in ("holiday", "remote"):
+                entry_type = raw_type
+            else:
+                entry_type = "holiday" if bool(raw_item.get("isHoliday", True)) else "remote"
+
+            if entry_type == "holiday" and is_nationwide:
+                final_scope = "nationwide"
+            elif entry_type == "remote" and raw_scope not in ("schools", "offices"):
+                final_scope = "schools"
+            else:
+                final_scope = raw_scope
+
+            return {
                 "title": raw_title,
-                "reason": str(item.get("reason", "")).strip(),
-                "scope": raw_scope,
-                "cities": [
-                    ("تهران" if norm_fa_text(c) in ("پایتخت", "استان تهران", "شهر تهران") else re.sub(r"^استان\s+", "", norm_fa_text(c)))
-                    for c in (item.get("cities") if isinstance(item.get("cities"), list) and item.get("cities") else ["سراسری"])
-                    if norm_fa_text(c)
-                ] or ["سراسری"],
-                "isHoliday": False if is_remote_only else bool(item.get("isHoliday", True)),
-                "source": str(item.get("source", "خبرگزاری رسمی")).strip(),
+                "reason": str(raw_item.get("reason", "")).strip(),
+                "type": entry_type,
+                "nationwide": is_nationwide,
+                "scope": final_scope,
+                "cities": clean_cities,
+                "isHoliday": (entry_type == "holiday"),
+                "source": str(raw_item.get("source", "خبرگزاری رسمی")).strip(),
             }
-            cur_list = emg.setdefault(dkey, [])
-            if not any(x.get("title") == entry["title"] and x.get("cities") == entry["cities"] for x in cur_list):
-                cur_list.append(entry)
-                changed = True
+
+        def expand_j_range(start_k, end_k, max_days=35):
+            if not start_k:
+                return []
+            if not end_k or end_k == start_k:
+                return [start_k]
+            try:
+                sy, sm, sd = [int(x) for x in start_k.split("-")]
+                ey, em, ed = [int(x) for x in end_k.split("-")]
+            except Exception:
+                return [start_k]
+            out = []
+            cy, cm, cd = sy, sm, sd
+            for _ in range(max_days):
+                out.append(f"{cy}-{cm}-{cd}")
+                if (cy, cm, cd) >= (ey, em, ed):
+                    break
+                cd += 1
+                if cd > jalali_month_len(cy, cm):
+                    cd = 1
+                    cm += 1
+                    if cm > 12:
+                        cm = 1
+                        cy += 1
+            return out
+
+        for item in detected:
+            start_k = norm_j_key(item.get("startDate") or item.get("date", ""))
+            end_k = norm_j_key(item.get("endDate", "")) if item.get("endDate") else ""
+            # Also detect "تا آخر <ماه>" in title if AI forgot endDate
+            if start_k and not end_k:
+                t_m = norm_fa_match(item.get("title", ""))
+                if re.search(r"تا\s*(?:اخر|آخر|پایان)\s*(?:ماه|" + "|".join(fa_months) + r")", t_m):
+                    sy, sm, _ = [int(x) for x in start_k.split("-")]
+                    end_k = f"{sy}-{sm}-{jalali_month_len(sy, sm)}"
+            date_keys = expand_j_range(start_k, end_k)
+            if not date_keys:
+                continue
+
+            raw_type_in = str(item.get("type", "")).strip().lower()
+            entries_to_add = []
+            if raw_type_in == "both":
+                h_copy = dict(item, type="holiday", isHoliday=True)
+                r_copy = dict(item, type="remote", isHoliday=False, scope="schools")
+                entries_to_add.append(classify_emergency_item(h_copy))
+                entries_to_add.append(classify_emergency_item(r_copy))
+            else:
+                entries_to_add.append(classify_emergency_item(item))
+
+            for dkey in date_keys:
+                cur_list = emg.setdefault(dkey, [])
+                for entry in entries_to_add:
+                    if not any(
+                        norm_fa_match(x.get("title", "")) == norm_fa_match(entry["title"])
+                        and x.get("cities") == entry["cities"]
+                        and x.get("type", "holiday" if x.get("isHoliday", True) else "remote") == entry["type"]
+                        for x in cur_list
+                    ):
+                        cur_list.append(dict(entry))
+                        changed = True
 
     if changed:
         for path in ("holidays.json", "app/src/main/assets/www/holidays.json"):
