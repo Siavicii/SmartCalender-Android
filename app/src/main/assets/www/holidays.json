@@ -234,6 +234,36 @@
         ],
         "isHoliday": false,
         "source": "خبرگزاری مهر"
+      },
+      {
+        "title": "فعالیت غیرحضوری مدارس سراسر کشور",
+        "reason": "شیوع آنفلوآنزا و آمار بالای ابتلا",
+        "scope": "schools",
+        "cities": [
+          "سراسری"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "تعطیلی تمامی دفاتر اسناد رسمی کشور",
+        "reason": "تصمیمات اداری",
+        "scope": "offices",
+        "cities": [
+          "سراسری"
+        ],
+        "isHoliday": true,
+        "source": "مهر"
+      },
+      {
+        "title": "تعطیلی همه واحدهای قضایی و اداری قوه قضاییه",
+        "reason": "تصمیمات اداری",
+        "scope": "offices",
+        "cities": [
+          "سراسری"
+        ],
+        "isHoliday": true,
+        "source": "ایرنا"
       }
     ]
   },
