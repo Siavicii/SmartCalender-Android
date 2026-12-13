@@ -461,8 +461,9 @@ function expandMultidayEmergencyKeys(baseKey, title, reason) {
   if (!m) return keys;
   const y0 = Number(m[1]), m0 = Number(m[2]), d0 = Number(m[3]);
   const maxD = mLen(y0, m0);
-  const addDays = (delta) => {
-    let y = y0, mo = m0, d = d0;
+  const pushK = k => { if (k && !keys.includes(k)) keys.push(k); };
+  const addDays = (yS, mS, dS, delta) => {
+    let y = yS, mo = mS, d = dS;
     for (let i = 0; i < delta; i++) {
       d++;
       if (d > mLen(y, mo)) { d = 1; mo++; if (mo > 12) { mo = 1; y++; } }
@@ -474,22 +475,39 @@ function expandMultidayEmergencyKeys(baseKey, title, reason) {
     .replace(/[٠-٩]/g, ch => String(ch.charCodeAt(0) - 0x0660))
     .replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\u200c/g, " ").replace(/\s+/g, " ");
 
-  // 1) Explicit day range/pair: "14 تا 17" or "17 و 18"
-  for (const rm of txt.matchAll(/\b(\d{1,2})\s*تا\s*(\d{1,2})\b/g)) {
+  const jmMap = { "فروردین":1,"اردیبهشت":2,"خرداد":3,"تیر":4,"مرداد":5,"شهریور":6,"مهر":7,"آبان":8,"آذر":9,"دی":10,"بهمن":11,"اسفند":12 };
+  const jmPat = Object.keys(jmMap).join("|");
+
+  // 1) Month-crossing range: "29 آذر تا 2 دی" / "29 آذر لغایت 2 دی"
+  const mc = txt.match(new RegExp(`(?:^|\\s)(\\d{1,2})\\s*(${jmPat})\\s*(?:تا|الی|لغایت)\\s*(\\d{1,2})\\s*(${jmPat})(?:\\s|،|$)`));
+  if (mc) {
+    const da = Number(mc[1]), ma = jmMap[mc[2]], db = Number(mc[3]), mb = jmMap[mc[4]];
+    const ya = y0, yb = mb < ma ? y0 + 1 : y0;
+    const endK = `${yb}-${mb}-${db}`;
+    pushK(`${ya}-${ma}-${da}`);
+    for (let step = 1; step <= 14; step++) {
+      const nxt = addDays(ya, ma, da, step);
+      pushK(nxt);
+      if (nxt === endK) break;
+    }
+  }
+  // 2) Same-month range: "14 تا 17" / "14 الی 17" / "14 لغایت 17"
+  for (const rm of txt.matchAll(/\b(\d{1,2})\s*(?:تا|الی|لغایت)\s*(\d{1,2})\b/g)) {
     const a = Number(rm[1]), b = Number(rm[2]);
-    if (a >= 1 && a < b && b <= maxD && (b - a) <= 6) {
-      for (let dd = a; dd <= b; dd++) { const k = `${y0}-${m0}-${dd}`; if (!keys.includes(k)) keys.push(k); }
+    if (a >= 1 && a < b && b <= maxD && (b - a) <= 10) {
+      for (let dd = a; dd <= b; dd++) pushK(`${y0}-${m0}-${dd}`);
     }
   }
-  for (const pm of txt.matchAll(/\b(\d{1,2})\s*و\s*(\d{1,2})\b/g)) {
-    const a = Number(pm[1]), b = Number(pm[2]);
-    if (a >= 1 && a <= maxD && b >= 1 && b <= maxD && Math.abs(b - a) <= 4) {
-      for (const dd of [a, b]) { const k = `${y0}-${m0}-${dd}`; if (!keys.includes(k)) keys.push(k); }
+  // 3) Comma/conjunction day lists: "14، 15 و 16 آذر" or "17 و 18 آذر"
+  for (const lm of txt.matchAll(/\b(\d{1,2})(?:\s*[،,]\s*(\d{1,2}))*\s*و\s*(\d{1,2})\b/g)) {
+    const nums = (lm[0].match(/\d{1,2}/g) || []).map(Number);
+    if (nums.length >= 2 && nums.every(n => n >= 1 && n <= maxD) && (Math.max(...nums) - Math.min(...nums)) <= 6) {
+      nums.forEach(dd => pushK(`${y0}-${m0}-${dd}`));
     }
   }
-  // 2) Weekday pairs/ranges: "شنبه و یکشنبه", "سه شنبه و چهارشنبه", "از شنبه تا چهارشنبه"
+  // 4) Weekday pairs/ranges: "شنبه و یکشنبه", "شنبه، یکشنبه و دوشنبه", "از شنبه تا چهارشنبه"
   const wdPats = [
-    [0, /(?:^|\s)شنبه(?:\s|،|$)/],
+    [0, /(?:^|\s)شنبه(?:\s|،|,|$)/],
     [1, /یک\s*شنبه/],
     [2, /دو\s*شنبه/],
     [3, /سه\s*شنبه/],
@@ -500,18 +518,45 @@ function expandMultidayEmergencyKeys(baseKey, title, reason) {
   if (foundWds.length >= 2) {
     const span = Math.max(...foundWds) - Math.min(...foundWds);
     if (span >= 1 && span <= 5) {
-      for (let step = 1; step <= span; step++) { const k = addDays(step); if (!keys.includes(k)) keys.push(k); }
+      for (let step = 1; step <= span; step++) pushK(addDays(y0, m0, d0, step));
     }
   }
-  // 3) "تا پایان هفته" / "تا آخر هفته"
-  if (/تا\s*(?:پایان|آخر)\s*هفته/.test(txt) && keys.length === 1) {
-    for (let step = 1; step <= 2; step++) { const k = addDays(step); if (!keys.includes(k)) keys.push(k); }
+  // 5) Relative phrases: "امروز، فردا و پس فردا" / "امروز و فردا" / "فردا و پس فردا"
+  if (/امروز\s*[،,]\s*فردا\s*و\s*پس\s*فردا/.test(txt)) {
+    for (const step of [1, 2]) pushK(addDays(y0, m0, d0, step));
+  } else if (/(?:امروز\s*و\s*فردا|فردا\s*و\s*پس\s*فردا)/.test(txt) && keys.length === 1) {
+    pushK(addDays(y0, m0, d0, 1));
   }
-  // 4) Explicit duration: "دو روز", "سه روز", "چهار روز"
-  const durM = txt.match(/(?:^|\s)(دو|2|سه|3|چهار|4)\s*روز(?:\s|$)/);
-  if (durM && keys.length === 1) {
-    const cnt = { "دو": 2, "2": 2, "سه": 3, "3": 3, "چهار": 4, "4": 4 }[durM[1]] || 1;
-    for (let step = 1; step < cnt; step++) { const k = addDays(step); if (!keys.includes(k)) keys.push(k); }
+  // 6) End-of-week: "تا پایان هفته" / "تا آخر هفته" / "کل هفته" (exact weekday aware)
+  if (/(?:تا\s*(?:پایان|آخر|انتهای)\s*هفته|کل\s*هفته|در\s*طول\s*هفته)/.test(txt) && keys.length === 1) {
+    let span = 2;
+    try {
+      const satIdx = wDay(y0, m0, d0); // Sat=0 .. Fri=6
+      const endWd = satIdx <= 3 ? 4 : 5;
+      span = Math.max(1, Math.min(5, endWd - satIdx));
+    } catch (e) {}
+    for (let step = 1; step <= span; step++) pushK(addDays(y0, m0, d0, step));
+  }
+  // 7) End-of-month: "تا پایان ماه" / "تا آخر آذر/دی/..."
+  if (new RegExp(`تا\\s*(?:پایان|آخر|انتهای)\\s*(?:ماه|${jmPat})`).test(txt) && keys.length === 1) {
+    const remDays = Math.min(14, Math.max(0, maxD - d0));
+    for (let step = 1; step <= remDays; step++) pushK(addDays(y0, m0, d0, step));
+  }
+  // 8) Explicit duration: "دو روز", "سه روز", "48 ساعت", "72 ساعت", "یک هفته"
+  if (keys.length === 1) {
+    if (/(?:یک|1)\s*هفته|(?:هفت|7)\s*روز/.test(txt)) {
+      for (let step = 1; step <= 6; step++) pushK(addDays(y0, m0, d0, step));
+    } else if (/(?:^|\s)72\s*ساعت(?:\s|$)/.test(txt)) {
+      for (const step of [1, 2]) pushK(addDays(y0, m0, d0, step));
+    } else if (/(?:^|\s)48\s*ساعت(?:\s|$)/.test(txt)) {
+      pushK(addDays(y0, m0, d0, 1));
+    } else {
+      const durM = txt.match(/(?:^|\s)(دو|2|سه|3|چهار|4|پنج|5)\s*روز(?:\s|$)/);
+      if (durM) {
+        const cnt = { "دو": 2, "2": 2, "سه": 3, "3": 3, "چهار": 4, "4": 4, "پنج": 5, "5": 5 }[durM[1]] || 1;
+        for (let step = 1; step < cnt; step++) pushK(addDays(y0, m0, d0, step));
+      }
+    }
   }
   return keys;
 }

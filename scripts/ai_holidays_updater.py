@@ -27,6 +27,7 @@ RSS_FEEDS = [
     ("شناسنامه قانون", "https://shenasname.ir/feed/"),
     ("شناسنامه قانون (گوگل‌نیوز)", "https://news.google.com/rss/search?q=" + urllib.parse.quote("site:shenasname.ir تعطیل OR تعطیلی OR دورکاری OR غیرحضوری when:2d") + "&hl=fa&gl=IR&ceid=IR:fa"),
     ("گوگل‌نیوز استان‌ها", "https://news.google.com/rss/search?q=" + urllib.parse.quote("تعطیلی مدارس فردا OR غیرحضوری شدن مدارس when:1d") + "&hl=fa&gl=IR&ceid=IR:fa"),
+    ("گوگل‌نیوز تعطیلات چندروزه", "https://news.google.com/rss/search?q=" + urllib.parse.quote("(تعطیلی OR غیرحضوری OR مجازی) (لغایت OR تا پایان هفته OR تا آخر ماه OR دو روز OR سه روز OR تمدید) when:2d") + "&hl=fa&gl=IR&ceid=IR:fa"),
     # Dedicated Social / Domestic feeds (where closure notices are published without sports/politics clutter)
     ("ایسنا اجتماعی", "https://www.isna.ir/rss/tp/9"),
     ("مهر اجتماعی", "https://www.mehrnews.com/rss/tp/6"),
@@ -877,7 +878,7 @@ def main():
 
     def add_j_days(jy_, jm_, jd_, delta):
         y_, m_, d_ = jy_, jm_, jd_
-        for _ in range(delta):
+        for _ in range(max(0, int(delta))):
             d_ += 1
             if d_ > j_month_len(y_, m_):
                 d_ = 1
@@ -893,25 +894,49 @@ def main():
         if not m:
             return keys
         y0, m0, d0 = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        max_d = j_month_len(y0, m0)
         tr_d = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يکك", "01234567890123456789یکک")
-        txt = f"{title or ''} {reason or ''}".translate(tr_d).replace("‌", " ")
+        txt = f"{title or ''} {reason or ''}".translate(tr_d).replace("\u200c", " ")
         txt = re.sub(r"\s+", " ", txt)
 
-        # 1) Explicit day range: "14 تا 17 آذر" or "17 و 18 آذر"
-        for rm in re.finditer(r"(\d{1,2})\s*تا\s*(\d{1,2})", txt):
-            a, b = int(rm.group(1)), int(rm.group(2))
-            if 1 <= a < b <= j_month_len(y0, m0) and (b - a) <= 6:
-                for dd in range(a, b + 1):
-                    k2 = f"{y0}-{m0}-{dd}"
-                    if k2 not in keys: keys.append(k2)
-        for pm in re.finditer(r"(\d{1,2})\s*و\s*(\d{1,2})", txt):
-            a, b = int(pm.group(1)), int(pm.group(2))
-            if 1 <= a <= j_month_len(y0, m0) and 1 <= b <= j_month_len(y0, m0) and abs(b - a) <= 4:
-                for dd in (a, b):
-                    k2 = f"{y0}-{m0}-{dd}"
-                    if k2 not in keys: keys.append(k2)
+        def push_k(k2):
+            if k2 and k2 not in keys:
+                keys.append(k2)
 
-        # 2) Weekday range / pair: "شنبه و یکشنبه", "از شنبه تا چهارشنبه", "سه شنبه و چهارشنبه"
+        jm_map = {
+            "فروردین": 1, "اردیبهشت": 2, "خرداد": 3, "تیر": 4, "مرداد": 5, "شهریور": 6,
+            "مهر": 7, "آبان": 8, "آذر": 9, "دی": 10, "بهمن": 11, "اسفند": 12
+        }
+
+        # 1) Month-crossing range: "29 آذر تا 2 دی" / "29 آذر لغایت 2 دی"
+        mc = re.search(r"\b(\d{1,2})\s*(" + "|".join(jm_map) + r")\s*(?:تا|الی|لغایت)\s*(\d{1,2})\s*(" + "|".join(jm_map) + r")\b", txt)
+        if mc:
+            da, ma, db, mb = int(mc.group(1)), jm_map[mc.group(2)], int(mc.group(3)), jm_map[mc.group(4)]
+            ya, yb = y0, (y0 + 1 if mb < ma else y0)
+            cur = f"{ya}-{ma}-{da}"
+            end_k = f"{yb}-{mb}-{db}"
+            push_k(cur)
+            for step in range(1, 15):
+                nxt = add_j_days(ya, ma, da, step)
+                push_k(nxt)
+                if nxt == end_k:
+                    break
+
+        # 2) Same-month range: "14 تا 17" / "14 الی 17" / "14 لغایت 17"
+        for rm in re.finditer(r"\b(\d{1,2})\s*(?:تا|الی|لغایت)\s*(\d{1,2})\b", txt):
+            a, b = int(rm.group(1)), int(rm.group(2))
+            if 1 <= a < b <= max_d and (b - a) <= 10:
+                for dd in range(a, b + 1):
+                    push_k(f"{y0}-{m0}-{dd}")
+
+        # 3) Comma / conjunction day lists: "14، 15 و 16 آذر" or "17 و 18 آذر"
+        for lm in re.finditer(r"\b(\d{1,2})(?:\s*[،,]\s*(\d{1,2}))*\s*و\s*(\d{1,2})\b", txt):
+            nums = [int(x) for x in re.findall(r"\d{1,2}", lm.group(0))]
+            if len(nums) >= 2 and all(1 <= n <= max_d for n in nums) and (max(nums) - min(nums)) <= 6:
+                for dd in nums:
+                    push_k(f"{y0}-{m0}-{dd}")
+
+        # 4) Weekday pairs / ranges: "شنبه و یکشنبه", "شنبه، یکشنبه و دوشنبه", "از شنبه تا چهارشنبه"
         wd_pats = [
             (0, r"(?<!یک\s)(?<!دو\s)(?<!سه\s)(?<!چهار\s)(?<!پنج\s)شنبه"),
             (1, r"یک\s*شنبه"),
@@ -920,31 +945,51 @@ def main():
             (4, r"چهار\s*شنبه"),
             (5, r"پنج\s*شنبه"),
         ]
-        found_wds = []
-        for idx_w, pat in wd_pats:
-            if re.search(pat, txt):
-                found_wds.append(idx_w)
+        found_wds = [idx_w for idx_w, pat in wd_pats if re.search(pat, txt)]
         if len(found_wds) >= 2:
             span = max(found_wds) - min(found_wds)
             if 1 <= span <= 5:
                 for step in range(1, span + 1):
-                    k2 = add_j_days(y0, m0, d0, step)
-                    if k2 not in keys: keys.append(k2)
+                    push_k(add_j_days(y0, m0, d0, step))
 
-        # 3) "تا پایان هفته" / "تا آخر هفته" -> add up to 2 following school days (max 3 total)
-        if re.search(r"تا\s*(?:پایان|آخر)\s*هفته", txt) and len(keys) == 1:
-            for step in (1, 2):
-                k2 = add_j_days(y0, m0, d0, step)
-                if k2 not in keys: keys.append(k2)
+        # 5) Relative phrases: "امروز، فردا و پس فردا" / "امروز و فردا" / "فردا و پس فردا"
+        if re.search(r"امروز\s*[،,]\s*فردا\s*و\s*پس\s*فردا", txt):
+            for step in (1, 2): push_k(add_j_days(y0, m0, d0, step))
+        elif re.search(r"(?:امروز\s*و\s*فردا|فردا\s*و\s*پس\s*فردا)", txt) and len(keys) == 1:
+            push_k(add_j_days(y0, m0, d0, 1))
 
-        # 4) Explicit duration: "دو روز" / "2 روز" / "سه روز" / "3 روز" / "چهار روز" / "4 روز"
-        dur_m = re.search(r"(دو|2|سه|3|چهار|4)\s*روز", txt)
-        if dur_m and len(keys) == 1:
-            dmap = {"دو": 2, "2": 2, "سه": 3, "3": 3, "چهار": 4, "4": 4}
-            cnt = dmap.get(dur_m.group(1), 1)
-            for step in range(1, cnt):
-                k2 = add_j_days(y0, m0, d0, step)
-                if k2 not in keys: keys.append(k2)
+        # 6) End-of-week: "تا پایان هفته" / "تا آخر هفته" / "تا انتهای هفته" / "کل هفته"
+        if re.search(r"(?:تا\s*(?:پایان|آخر|انتهای)\s*هفته|کل\s*هفته|در\s*طول\s*هفته)", txt) and len(keys) == 1:
+            try:
+                g0 = jalali_to_gregorian(y0, m0, d0)
+                sat_idx = (datetime.date(g0[0], g0[1], g0[2]).weekday() + 2) % 7  # Sat=0 .. Fri=6
+                end_wd = 4 if sat_idx <= 3 else 5  # Wed (4) normally, Thu (5) if already Wed
+                span = max(1, min(5, end_wd - sat_idx))
+            except Exception:
+                span = 2
+            for step in range(1, span + 1):
+                push_k(add_j_days(y0, m0, d0, step))
+
+        # 7) End-of-month: "تا پایان ماه" / "تا آخر ماه" / "تا آخر آذر/دی/..."
+        if re.search(r"تا\s*(?:پایان|آخر|انتهای)\s*(?:ماه|" + "|".join(jm_map) + r")", txt) and len(keys) == 1:
+            rem_days = min(14, max(0, max_d - d0))
+            for step in range(1, rem_days + 1):
+                push_k(add_j_days(y0, m0, d0, step))
+
+        # 8) Explicit duration: "دو روز", "سه روز", "48 ساعت", "72 ساعت", "یک هفته"
+        if len(keys) == 1:
+            if re.search(r"(?:یک|1)\s*هفته|(?:هفت|7)\s*روز", txt):
+                for step in range(1, 7): push_k(add_j_days(y0, m0, d0, step))
+            elif re.search(r"\b72\s*ساعت\b", txt):
+                for step in (1, 2): push_k(add_j_days(y0, m0, d0, step))
+            elif re.search(r"\b48\s*ساعت\b", txt):
+                push_k(add_j_days(y0, m0, d0, 1))
+            else:
+                dur_m = re.search(r"\b(دو|2|سه|3|چهار|4|پنج|5)\s*روز\b", txt)
+                if dur_m:
+                    dmap = {"دو": 2, "2": 2, "سه": 3, "3": 3, "چهار": 4, "4": 4, "پنج": 5, "5": 5}
+                    for step in range(1, dmap.get(dur_m.group(1), 1)):
+                        push_k(add_j_days(y0, m0, d0, step))
 
         return keys
 
