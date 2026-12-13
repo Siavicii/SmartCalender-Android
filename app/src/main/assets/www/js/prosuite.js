@@ -40,6 +40,10 @@
   }, true);
 
   // --- 2. MARKET CATALOG HELPER ---
+  function getAssetDisplayName(ico, fallback) {
+    const l = (typeof cfg !== "undefined" && cfg && cfg.lang) || "fa";
+    return (typeof MKT_NAME_I18N !== "undefined" && MKT_NAME_I18N[ico] && MKT_NAME_I18N[ico][l]) || fallback || ico;
+  }
   function getAllLiveAssets() {
     const d = (typeof lastMarketPayload !== "undefined" && lastMarketPayload) ? lastMarketPayload : null;
     const list = [];
@@ -48,7 +52,7 @@
         if (Array.isArray(d[sec])) {
           d[sec].forEach(it => {
             if (it && it.ico && Number(it.p) > 0 && it.ico !== "ounce" && it.ico !== "silver_oz") {
-              list.push({ ico: it.ico, n: it.n || it.ico, p: Number(it.p), c: it.c || "0%" });
+              list.push({ ico: it.ico, n: getAssetDisplayName(it.ico, it.n), p: Number(it.p), c: it.c || "0%" });
             }
           });
         }
@@ -56,10 +60,10 @@
     }
     if (!list.length) {
       list.push(
-        { ico: "g18", n: "طلای ۱۸ عیار (گرم)", p: 0, c: "0%" },
-        { ico: "emami", n: "سکه امامی", p: 0, c: "0%" },
-        { ico: "usd", n: "دلار آمریکا", p: 0, c: "0%" },
-        { ico: "eur", n: "یورو اروپا", p: 0, c: "0%" }
+        { ico: "g18", n: getAssetDisplayName("g18", tr("طلای ۱۸ عیار (گرم)", "زێڕی ١٨ عەیار (گرام)", "18K Gold (gram)")), p: 0, c: "0%" },
+        { ico: "emami", n: getAssetDisplayName("emami", tr("سکه امامی", "سکەی ئیمامی", "Imami Coin")), p: 0, c: "0%" },
+        { ico: "usd", n: getAssetDisplayName("usd", tr("دلار آمریکا", "دۆلاری ئەمریکی", "US Dollar")), p: 0, c: "0%" },
+        { ico: "eur", n: getAssetDisplayName("eur", tr("یورو اروپا", "یۆرۆی ئەوروپا", "Euro")), p: 0, c: "0%" }
       );
     }
     return list;
@@ -395,13 +399,18 @@
       if (hit) {
         a.fired = true;
         changed = true;
-        const msg = `${live.n} به ${fmtToman(live.p)} تومان رسید (هدف: ${fmtToman(a.target)})`;
+        const msg = tr(
+          `${live.n} به ${fmtToman(live.p)} تومان رسید (هدف: ${fmtToman(a.target)})`,
+          `${live.n} گەیشتە ${fmtToman(live.p)} تمەن (ئامانج: ${fmtToman(a.target)})`,
+          `${live.n} reached ${fmtToman(live.p)} Toman (target: ${fmtToman(a.target)})`
+        );
+        const alertTit = tr("🔔 هشدار قیمت Smart Cal", "🔔 ئاگادارکردنەوەی نرخی Smart Cal", "🔔 Smart Cal Price Alert");
         if (typeof showToast === "function") showToast("🔔 " + msg);
         try {
           if (window.AndroidBridge && typeof window.AndroidBridge.showAlertNotification === "function") {
-            window.AndroidBridge.showAlertNotification("🔔 هشدار قیمت Smart Cal", msg);
+            window.AndroidBridge.showAlertNotification(alertTit, msg);
           } else if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("🔔 هشدار قیمت Smart Cal", { body: msg });
+            new Notification(alertTit, { body: msg });
           }
         } catch(e) {}
       }
@@ -1081,6 +1090,7 @@
     s("lockOverlaySub", "رمز ۴ رقمی خود را وارد کنید", "پینە ٤ ژمارەییەکەت بنووسە", "Enter your 4-digit PIN");
 
     updateLockSettingsUI();
+    populateAssetSelects();
     renderPortfolio();
     renderPriceAlerts();
     const paInp = document.getElementById("paTargetInp");
@@ -1126,4 +1136,201 @@
       syncMarketAndTasksWidget();
     } catch(e) {}
   }, 350);
+})();
+
+/* ===== SmartCal v81.9 — Extra trilingual DOM localization (fa / ku / en) =====
+   Maps static Persian UI strings (text nodes + title/placeholder/aria-label) to ku/en.
+   Works in every direction (fa<->ku<->en) and auto-applies to dynamically inserted nodes. */
+(function(){
+  const D = [
+    ["📲 نصب نسخه وب‌اپلیکیشن تمام‌صفحه (Edge-to-Edge)","📲 دامەزراندنی وێب‌ئەپی پڕ‌شاشە (Edge-to-Edge)","📲 Install fullscreen web app (Edge-to-Edge)"],
+    ["نصب مستقیم روی صفحه اصلی گوشی بدون نوار مرورگر","دامەزراندنی ڕاستەوخۆ لەسەر شاشەی سەرەکی بێ هێڵی وێبگەڕ","Install directly on your home screen without the browser bar"],
+    ["نصب اپ","دامەزراندنی ئەپ","Install app"],
+    ["نصب","دامەزراندن","Install"],
+    ["تهران","تاران","Tehran"],
+    ["حالت آفلاین • در انتظار اتصال اینترنت","دۆخی ئۆفلاین • چاوەڕێی ئینتەرنێت","Offline • waiting for internet"],
+    ["در حال دریافت وضعیت هوا...","وەرگرتنی دۆخی کەشوهەوا...","Fetching weather..."],
+    ["نامشخص","نادیار","Unknown"],
+    ["در حال بررسی...","لە پشکنیندایە...","Checking..."],
+    ["کش آفلاین","کاشی ئۆفلاین","Offline cache"],
+    ["🌤️ کارت آب‌وهوا","🌤️ کارتی کەشوهەوا","🌤️ Weather card"],
+    ["📅 کارت تقویم","📅 کارتی ڕۆژژمێر","📅 Calendar card"],
+    ["📝 جزئیات روز و یادداشت","📝 وردەکاری ڕۆژ و تێبینی","📝 Day details & notes"],
+    ["📌 مناسبت‌های ماه","📌 بۆنەکانی مانگ","📌 Month events"],
+    ["مناسبت‌ها و تعطیلات این ماه","بۆنە و پشووەکانی ئەم مانگە","This month's events & holidays"],
+    ["✍️ ثبت سریع یادداشت","✍️ تۆمارکردنی خێرای تێبینی","✍️ Quick note"],
+    ["🔍 جستجو و فیلترها","🔍 گەڕان و فلتەرەکان","🔍 Search & filters"],
+    ["🗂️ لیست یادداشت‌ها","🗂️ لیستی تێبینیەکان","🗂️ Notes list"],
+    ["🪙 بازار طلا و سکه","🪙 بازاڕی زێڕ و سکە","🪙 Gold & coin market"],
+    ["💵 نرخ ارزهای خارجی","💵 نرخی دراوە بیانییەکان","💵 Foreign exchange rates"],
+    ["طلای ۱۸ عیار (گرم)","زێڕی ١٨ عەیار (گرام)","18K Gold (gram)"],
+    ["سکه امامی","سکەی ئیمامی","Imami coin"],
+    ["دلار آمریکا","دۆلاری ئەمریکی","US Dollar"],
+    ["یورو اروپا","یۆرۆی ئەوروپا","Euro"],
+    ["تومان ایران","تمەنی ئێران","Iranian Toman"],
+    ["در حال اتصال به پایگاه داده نرخ لحظه‌ای...","پەیوەندی بە بنکەی نرخی ڕاستەوخۆ...","Connecting to live rates database..."],
+    ["شاخص کیفیت هوا","ئیندێکسی کوالیتی هەوا","Air Quality Index"],
+    ["اولویت ویژه","ئەولەویەتی تایبەت","Top priority"],
+    ["بالاتر","بەرزتر","Move up"],
+    ["پایین‌تر","نزمتر","Move down"],
+    ["--٪","--٪","--%"],
+    ["همه","هەموو","All"],
+    ["طلا و فلزات","زێڕ و کانزاکان","Gold & metals"],
+    ["ارزها","دراوەکان","Currencies"],
+    ["⚙️ اولویت","⚙️ ئەولەویەت","⚙️ Priority"],
+    ["مدیریت پیشرفته یادداشت‌ها، چک‌لیست‌ها و یادآورهای صوتی","بەڕێوەبردنی پێشکەوتووی تێبینی، چێک‌لیست و بیرخەرەوەی دەنگی","Advanced management of notes, checklists and voice reminders"],
+    ["📊 پیشرفت انجام کارها و یادآورها","📊 پێشکەوتنی ئەنجامدانی کار و بیرخەرەوەکان","📊 Task & reminder progress"],
+    ["بر اساس تاریخ تولد و انرژی امروز","بەپێی ڕێکەوتی لەدایکبوون و وزەی ئەمڕۆ","Based on your birth date and today's energy"],
+    ["🎂 برای نمایش روزشمار تولد، سن دقیق و طالع شخصی، تاریخ تولد خود را بالا انتخاب و ثبت کنید.","🎂 بۆ پیشاندانی ڕۆژژمێری لەدایکبوون، تەمەنی ورد و ئاڵعی تایبەت، ڕێکەوتی لەدایکبوونت لە سەرەوە هەڵبژێرە و تۆمار بکە.","🎂 To see your birthday countdown, exact age and personal horoscope, pick and save your birth date above."],
+    ["🌦️ تطبیق خودکار با آب‌وهوا و فصل","🌦️ گونجاندنی خۆکار لەگەڵ کەشوهەوا و وەرز","🌦️ Auto-adapt to weather & season"],
+    ["🔀 چیدمان و جابه‌جایی کارت‌ها","🔀 ڕێکخستن و گواستنەوەی کارتەکان","🔀 Card layout & reordering"],
+    ["تغییر ترتیب دلخواه کارت‌ها در تمام بخش‌ها","گۆڕینی ڕیزبەندی کارتەکان لە هەموو بەشەکان","Reorder cards in all sections"],
+    ["ویرایش","دەستکاری","Edit"],
+    ["🇮🇷 فارسی","🇮🇷 فارسی","🇮🇷 Persian"],
+    ["☀️ کوردی","☀️ کوردی","☀️ Kurdish"],
+    ["☀️ شمسی","☀️ هەتاوی","☀️ Solar Hijri"],
+    ["☀️ هجری شمسی","☀️ کۆچی هەتاوی","☀️ Solar Hijri"],
+    ["🌍 میلادی","🌍 زایینی","🌍 Gregorian"],
+    ["📋 شمسی","📋 هەتاوی","📋 Jalali"],
+    ["📋 میلادی","📋 زایینی","📋 Gregorian"],
+    ["➕ ایجاد یادداشت هوشمند","➕ دروستکردنی تێبینی ژیر","➕ Create smart note"],
+    ["✏️ ویرایش یادداشت هوشمند","✏️ دەستکاری تێبینی ژیر","✏️ Edit smart note"],
+    ["تاریخ یادداشت (شمسی):","ڕێکەوتی تێبینی (هەتاوی):","Note date (Jalali):"],
+    ["دسته‌بندی:","پۆلێن:","Category:"],
+    ["👤 شخصی","👤 کەسی","👤 Personal"],
+    ["💼 کاری و جلسه","💼 کار و کۆبوونەوە","💼 Work & meeting"],
+    ["💰 مالی و چک","💰 دارایی و چێک","💰 Finance & cheque"],
+    ["🛒 خرید","🛒 کڕین","🛒 Shopping"],
+    ["⭐ مهم و فوری","⭐ گرنگ و بەپەلە","⭐ Important & urgent"],
+    ["اولویت:","ئەولەویەت:","Priority:"],
+    ["🟢 عادی","🟢 ئاسایی","🟢 Normal"],
+    ["🟡 متوسط","🟡 ناوەند","🟡 Medium"],
+    ["🔴 فوری / بالا","🔴 بەپەلە / بەرز","🔴 Urgent / High"],
+    ["ساعت هشدار:","کاتی ئاگادارکردنەوە:","Alarm time:"],
+    ["متن یادداشت یا چک‌لیست (هر خط با - یک آیتم تیک‌دار می‌شود):","دەقی تێبینی یان چێک‌لیست (هەر دێڕێک بە - دەبێتە خاڵێکی نیشانەکراو):","Note text or checklist (each line starting with - becomes a checkbox):"],
+    ["🎙️ تایپ صوتی","🎙️ نووسینی دەنگی","🎙️ Voice typing"],
+    ["متن یادداشت را بنویسید... برای ساخت چک‌لیست، اول خط علامت - بگذارید: - آیتم اول - آیتم دوم","دەقی تێبینی بنووسە... بۆ دروستکردنی چێک‌لیست، لە سەرەتای دێڕ نیشانەی - دابنێ: - خاڵی یەکەم - خاڵی دووەم","Write your note... For a checklist, start lines with -: - First item - Second item"],
+    ["رنگ کارت یادداشت:","ڕەنگی کارتی تێبینی:","Note card color:"],
+    ["🔔 یادآوری یک روز زودتر (برای جلسات و موعدهای مهم)","🔔 بیرخستنەوە یەک ڕۆژ پێشتر (بۆ کۆبوونەوە و کاتی گرنگ)","🔔 Remind one day earlier (for meetings & key deadlines)"],
+    ["📌 سنجاق کردن به بالای لیست یادداشت‌ها","📌 چەسپاندن لە سەرەوەی لیستی تێبینیەکان","📌 Pin to top of notes list"],
+    ["📅 ثبت همزمان در تقویم گوگل / گوشی","📅 تۆمارکردنی هاوکات لە ڕۆژژمێری گووگڵ / مۆبایل","📅 Also add to Google / phone calendar"],
+    ["💾 ذخیره یادداشت","💾 پاشەکەوتکردنی تێبینی","💾 Save note"],
+    ["افزودن سریع به Google Calendar","زیادکردنی خێرا بۆ Google Calendar","Quick add to Google Calendar"],
+    ["🎯 مکان من","🎯 شوێنی من","🎯 My location"],
+    ["🔍 جستجوی آنلاین شهر","🔍 گەڕانی ئۆنلاینی شار","🔍 Search city online"],
+    ["مرورگر فعلی از اعلان سیستم پشتیبانی نمی‌کند","وێبگەڕی ئێستا پشتگیری ئاگادارکردنەوەی سیستەم ناکات","This browser does not support system notifications"],
+    ["نمایش عدد روز در نوار بالای گوشی","پیشاندانی ژمارەی ڕۆژ لە هێڵی سەرەوەی مۆبایل","Show the day number in the phone status bar"],
+    ["🌿 ایستگاه زمینی کیفیت هوا (WAQI + EPA NowCast)","🌿 وێستگەی زەوینی کوالیتی هەوا (WAQI + EPA NowCast)","🌿 Ground air-quality station (WAQI + EPA NowCast)"],
+    ["با وارد کردن توکن رایگان","بە داخڵکردنی تۆکنی خۆڕایی","By entering a free token,"],
+    ["اولویت با ایستگاه‌های زمینی فعال شهر است و در صورت آفلاین یا قدیمی بودن ایستگاه‌ها، به‌طور خودکار از موتور لحظه‌ای","ئەولەویەت بە وێستگە زەوینییە چالاکەکانی شارە و ئەگەر ئۆفلاین یان کۆن بن، بە شێوەی خۆکار لە مۆتۆڕی ڕاستەوخۆ","priority goes to active ground stations in your city; if they are offline or outdated, the live engine"],
+    ["استفاده می‌شود:","بەکاردێت:","is used automatically:"],
+    ["ذخیره و تست","پاشەکەوت و تاقیکردنەوە","Save & test"],
+    ["اختیاری — WAQI API Token","ئارەزوومەندانە — WAQI API Token","Optional — WAQI API Token"],
+    ["✨ دستیار هوش مصنوعی یادداشت‌ها (AI)","✨ یاریدەدەری زیرەکی دەستکرد بۆ تێبینی (AI)","✨ AI notes assistant (AI)"],
+    ["اختیاری • محلی","ئارەزوومەندانە • ناوخۆیی","Optional • Local"],
+    ["برای تحلیل جملات پیچیده و چندمرحله‌ای، کلید Gemini API یا لینک Cloudflare Worker خود را وارد کنید (فقط روی گوشی شما ذخیره می‌شود):","بۆ شیکردنەوەی ڕستەی ئاڵۆز و فرە‌قۆناغ، کلیلی Gemini API یان بەستەری Cloudflare Worker داخڵ بکە (تەنیا لەسەر مۆبایلەکەت پاشەکەوت دەکرێت):","To analyze complex multi-step sentences, enter your Gemini API key or Cloudflare Worker link (stored only on your phone):"],
+    ["لینک Cloudflare Worker (اختیاری - مثلاً https://...workers.dev)","بەستەری Cloudflare Worker (ئارەزوومەندانە - بۆ نموونە https://...workers.dev)","Cloudflare Worker link (optional - e.g. https://...workers.dev)"],
+    ["یا کلید Gemini API (مثلاً AIzaSy...)","یان کلیلی Gemini API (بۆ نموونە AIzaSy...)","or Gemini API key (e.g. AIzaSy...)"],
+    ["Google OAuth Client ID (برای نسخه وب/PWA)...","Google OAuth Client ID (بۆ وەشانی وێب/PWA)...","Google OAuth Client ID (for web/PWA version)..."],
+    ["💾 ذخیره تنظیمات AI","💾 پاشەکەوتکردنی ڕێکخستنی AI","💾 Save AI settings"],
+    ["🧪 تست اتصال AI","🧪 تاقیکردنەوەی پەیوەندی AI","🧪 Test AI connection"],
+    ["انتخاب گزینه","هەڵبژاردنی بژاردە","Select option"],
+    ["جستجو...","گەڕان...","Search..."],
+    ["بستن","داخستن","Close"],
+    ["🔎 رفتن به تاریخ دلخواه","🔎 چوون بۆ ڕێکەوتی دڵخواز","🔎 Go to a custom date"],
+    ["سال، ماه و روز مورد نظر را انتخاب کنید تا تقویم مستقیم به آن تاریخ برود:","ساڵ، مانگ و ڕۆژی ویستراو هەڵبژێرە تا ڕۆژژمێر ڕاستەوخۆ بچێت بۆ ئەو ڕێکەوتە:","Choose the year, month and day to jump straight to that date:"],
+    ["نمایش تاریخ در تقویم","پیشاندانی ڕێکەوت لە ڕۆژژمێر","Show date in calendar"],
+    ["امروز","ئەمڕۆ","Today"],
+    ["🔀 جابه‌جایی کارت‌ها فعال است","🔀 گواستنەوەی کارتەکان چالاکە","🔀 Card reordering is on"],
+    ["♻️ پیش‌فرض","♻️ بنەڕەتی","♻️ Default"],
+    ["✅ ذخیره","✅ پاشەکەوت","✅ Save"],
+    ["مبارک باد!","پیرۆز بێت!","Congratulations!"],
+    ["✨ ممنونم!","✨ سوپاس!","✨ Thank you!"],
+    ["✨ نسخه جدید در دسترس است","✨ وەشانی نوێ بەردەستە","✨ A new version is available"],
+    ["✨ فعال‌سازی امکانات هوشمند تقویم","✨ چالاککردنی تایبەتمەندییە ژیرەکانی ڕۆژژمێر","✨ Enable smart calendar features"],
+    ["برای تجربه کامل‌تر SmartCal، اجازه دسترسی به موارد زیر را پیشنهاد می‌کنیم:","بۆ ئەزموونێکی تەواوتری SmartCal، پێشنیار دەکەین ڕێگەی ئەمانەی خوارەوە بدەیت:","For the full SmartCal experience, we suggest allowing access to:"],
+    ["دسترسی اعلان‌ها (Notifications)","دەستپێگەیشتن بە ئاگادارکردنەوەکان (Notifications)","Notifications access"],
+    ["برای یادآوری به‌موقع یادداشت‌ها، هشدارهای زمانی، تولدها و مناسبت‌های شاد شما.","بۆ بیرخستنەوەی بەکاتی تێبینی، ئاگادارکردنەوەی کاتی، لەدایکبوون و بۆنە خۆشەکانت.","For timely reminders of notes, time alerts, birthdays and happy occasions."],
+    ["دسترسی موقعیت مکانی (Location)","دەستپێگەیشتن بە شوێن (Location)","Location access"],
+    ["برای نمایش دقیق آب‌وهوای شهر شما، ساعت طلوع/غروب و تشخیص خودکار تعطیلات اضطراری استانی.","بۆ پیشاندانی وردی کەشوهەوای شارەکەت، کاتی هەڵهاتن/ئاوابوون و دۆزینەوەی خۆکاری پشووی نائاسایی پارێزگا.","To show accurate weather for your city, sunrise/sunset times and auto-detect provincial emergency closures."],
+    ["✅ تأیید و فعال‌سازی","✅ پەسەندکردن و چالاککردن","✅ Confirm & enable"],
+    ["فعلاً نه","ئێستا نا","Not now"],
+    ["عبارتی مثل «نوروز»، «قسط» یا متن یادداشت خود را وارد کنید...","وشەیەک وەک «نەورۆز»، «قیست» یان دەقی تێبینییەکەت بنووسە...","Type a phrase like “Nowruz”, “installment” or your note text..."],
+    ["جستجو در یادداشت‌ها، اقساط، تعطیلات و مناسبت‌ها...","گەڕان لە تێبینی، قیست، پشوو و بۆنەکان...","Search notes, installments, holidays and events..."],
+    ["انصراف","هەڵوەشاندنەوە","Cancel"],
+    ["بازگشت به تاریخ امروز","گەڕانەوە بۆ ڕێکەوتی ئەمڕۆ","Back to today"],
+    ["جستجوی سراسری در یادداشت‌ها، اقساط و تعطیلات","گەڕانی گشتی لە تێبینی، قیست و پشووەکان","Global search in notes, installments and holidays"],
+    ["ابزارهای تاریخ (پرش به تاریخ، مبدل و فاصله)","ئامرازەکانی ڕێکەوت (باز بۆ ڕێکەوت، گۆڕەر و ماوە)","Date tools (jump, converter & difference)"],
+    ["پرش به تاریخ دلخواه","باز بۆ ڕێکەوتی دڵخواز","Jump to a custom date"],
+    ["مبدل تاریخ و محاسبه فاصله دو تاریخ","گۆڕەری ڕێکەوت و هەژمارکردنی ماوەی نێوان دوو ڕێکەوت","Date converter & date difference"],
+    ["انتخاب سبک طراحی","هەڵبژاردنی شێوازی دیزاین","Choose design style"],
+    ["نصب وب‌اپلیکیشن روی گوشی","دامەزراندنی وێب‌ئەپ لەسەر مۆبایل","Install web app on your phone"],
+    ["تنظیمات، زبان و اعلان","ڕێکخستن، زمان و ئاگادارکردنەوە","Settings, language & notifications"],
+    ["انتقال به بالا","گواستنەوە بۆ سەرەوە","Move up"],
+    ["انتقال به پایین","گواستنەوە بۆ خوارەوە","Move down"],
+    ["تشخیص موقعیت دقیق محله با GPS","دۆزینەوەی شوێنی وردی گەڕەک بە GPS","Detect exact neighborhood via GPS"],
+    ["اعلان تغییر وضعیت جوی","ئاگادارکردنەوەی گۆڕانی کەشوهەوا","Weather change alert"],
+    ["ماه/سال قبل","مانگ/ساڵی پێشوو","Previous month/year"],
+    ["ماه/سال بعد","مانگ/ساڵی دواتر","Next month/year"],
+    ["ماه قبل","مانگی پێشوو","Previous month"],
+    ["ماه بعد","مانگی دواتر","Next month"],
+    ["کلیک برای تمام‌صفحه و جابجایی ماهانه/سالانه","کلیک بۆ پڕ‌شاشە و گۆڕینی مانگانە/ساڵانە","Tap for fullscreen & monthly/yearly toggle"],
+    ["تشخیص خودکار کشور محل حضور","دۆزینەوەی خۆکاری وڵاتی شوێنی ئێستا","Auto-detect your current country"],
+    ["جابجایی","ئالوگۆڕ","Swap"],
+    ["خروجی متنی از یادداشت‌ها","دەرهێنانی دەقی تێبینیەکان","Export notes as text"],
+    ["تایپ صوتی هوشمند (فارسی/کوردی/انگلیسی)","نووسینی دەنگی ژیر (فارسی/کوردی/ئینگلیزی)","Smart voice typing (Persian/Kurdish/English)"],
+    ["تحلیل هوشمند جمله پیچیده با هوش مصنوعی (AI)","شیکردنەوەی ژیرانەی ڕستەی ئاڵۆز بە زیرەکی دەستکرد (AI)","Smart analysis of complex sentences with AI"],
+    ["هماهنگی با رنگ و تم گوشی","گونجاندن لەگەڵ ڕەنگ و تیمی مۆبایل","Match phone color & theme"],
+    ["تطبیق خودکار با آب‌وهوا و فصل","گونجاندنی خۆکار لەگەڵ کەشوهەوا و وەرز","Auto-adapt to weather & season"],
+    ["تم و آیکون‌های مناسبتی خودکار","تیم و ئایکۆنی بۆنەیی خۆکار","Automatic festive themes & icons"],
+    ["اعلان تاریخ در نوار وضعیت","ئاگادارکردنەوەی ڕێکەوت لە هێڵی دۆخ","Date notification in status bar"],
+    ["اثر انگشت / قفل گوشی","پەنجەمۆر / قفڵی مۆبایل","Fingerprint / phone lock"],
+    ["🔄 مبدل تاریخ و فاصله دو تاریخ","🔄 گۆڕەری ڕێکەوت و ماوەی نێوان دوو ڕێکەوت","🔄 Date converter & difference"],
+    ["⇄ مبدل نرخ","⇄ گۆڕەری نرخ","⇄ Rate converter"],
+    ["🔄 بررسی بروزرسانی برنامه","🔄 پشکنینی نوێکردنەوەی ئەپ","🔄 Check for app update"],
+    ["📤 خروجی","📤 دەرهێنان","📤 Export"],
+    ["➕ یادداشت جدید","➕ تێبینی نوێ","➕ New note"],
+    ["➕ یادداشت","➕ تێبینی","➕ Note"]
+  ];
+  const norm = s => String(s).replace(/\s+/g," ").trim();
+  const REV = new Map();
+  D.forEach(e => e.forEach(v => { const k = norm(v); if (!REV.has(k)) REV.set(k, e); }));
+  const ATTRS = ["title","placeholder","aria-label"];
+  const IDX = {fa:0, ku:1, en:2};
+  function pick(e){ const l = (typeof cfg !== "undefined" && cfg && cfg.lang) || "fa"; return e[IDX[l] ?? 0]; }
+  function fixNode(n){
+    const raw = n.nodeValue; if (!raw || !raw.trim()) return;
+    const e = REV.get(norm(raw)); if (!e) return;
+    const out = pick(e); if (norm(out) === norm(raw)) return;
+    const lead = raw.match(/^\s*/)[0], trail = raw.match(/\s*$/)[0];
+    n.nodeValue = lead + out + trail;
+  }
+  function fixEl(el){
+    for (const a of ATTRS){
+      const v = el.getAttribute && el.getAttribute(a); if (!v) continue;
+      const e = REV.get(norm(v)); if (!e) continue;
+      const out = pick(e); if (norm(out) !== norm(v)) el.setAttribute(a, out);
+    }
+  }
+  function sweep(root){
+    root = root || document.body; if (!root) return;
+    if (root.nodeType === 3){ fixNode(root); return; }
+    if (root.nodeType !== 1) return;
+    if (/^(SCRIPT|STYLE)$/.test(root.tagName)) return;
+    fixEl(root);
+    root.querySelectorAll && root.querySelectorAll("[title],[placeholder],[aria-label]").forEach(fixEl);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n; while ((n = w.nextNode())) { const p = n.parentNode; if (p && /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)) continue; fixNode(n); }
+  }
+  let busy = false, t = null;
+  window.applyExtraI18n = function(){ if (busy) return; busy = true; try { sweep(document.body); } finally { busy = false; } };
+  function schedule(){ clearTimeout(t); t = setTimeout(window.applyExtraI18n, 60); }
+  function boot(){
+    window.applyExtraI18n();
+    try {
+      new MutationObserver(m => { if (!busy) schedule(); }).observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:ATTRS});
+    } catch(e){}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 400));
+  else setTimeout(boot, 400);
 })();

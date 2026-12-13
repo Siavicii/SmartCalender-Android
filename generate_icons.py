@@ -25,7 +25,7 @@ def to_fa_digits(n):
     return str(n).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
 
 def _download_bytes(url, timeout=15):
-    req = urllib.request.Request(url, headers={"User-Agent": "SmartCal-IconGen/81.8"})
+    req = urllib.request.Request(url, headers={"User-Agent": "SmartCal-IconGen/81.9"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 
@@ -81,26 +81,16 @@ print(f"Using clean non-bold icon font: {f_reg}")
 
 # Supersampled 2x canvas (384 -> 144) for razor-sharp typography
 SCALE = 2
-font_num_1d = ImageFont.truetype(f_reg, 118 * SCALE)
-font_num_2d = ImageFont.truetype(f_reg, 102 * SCALE)
+font_num_1d = ImageFont.truetype(f_reg, 126 * SCALE)
+font_num_2d = ImageFont.truetype(f_reg, 108 * SCALE)
 
 def make_day_icon(day_str, out_path, dark_mode=False, is_rtl=True):
     S = 192 * SCALE
     bg_col = (15, 23, 42, 255) if dark_mode else (255, 255, 255, 255)
-    header_col = (59, 130, 246, 255) if dark_mode else (27, 110, 243, 255)
-    ring_col = (248, 250, 252, 220) if dark_mode else (255, 255, 255, 235)
     num_col = (248, 250, 252, 255) if dark_mode else (15, 23, 42, 255)
 
     img = Image.new("RGBA", (S, S), bg_col)
     draw = ImageDraw.Draw(img)
-
-    # Subtle top calendar accent bar + binder pins
-    bar_h = 40 * SCALE
-    draw.rectangle([0, 0, S, bar_h], fill=header_col)
-    pin_w = 10 * SCALE
-    pin_r = 4 * SCALE
-    draw.rounded_rectangle([54 * SCALE, 12 * SCALE, (54 * SCALE) + pin_w, 28 * SCALE], radius=pin_r, fill=ring_col)
-    draw.rounded_rectangle([128 * SCALE, 12 * SCALE, (128 * SCALE) + pin_w, 28 * SCALE], radius=pin_r, fill=ring_col)
 
     kw = {"direction": "rtl", "language": "fa"} if is_rtl else {}
     f_num = font_num_2d if len(day_str) >= 2 else font_num_1d
@@ -110,7 +100,7 @@ def make_day_icon(day_str, out_path, dark_mode=False, is_rtl=True):
         kw = {}
         nb = draw.textbbox((0, 0), day_str, font=f_num)
     nx = (S - (nb[2] - nb[0])) / 2 - nb[0]
-    ny = (114 * SCALE) - (nb[3] - nb[1]) / 2 - nb[1]
+    ny = (S - (nb[3] - nb[1])) / 2 - nb[1]
     draw.text((nx, ny), day_str, font=f_num, fill=num_col, **kw)
 
     final_img = img.resize((144, 144), Image.Resampling.LANCZOS)

@@ -860,6 +860,31 @@ def main():
 
     changed = False
 
+    def norm_j_key(raw_d):
+        tr_tbl = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩/", "01234567890123456789-")
+        s = str(raw_d or "").translate(tr_tbl).strip()
+        m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})$", s)
+        return f"{int(m.group(1))}-{int(m.group(2))}-{int(m.group(3))}" if m else ""
+
+    def sort_j_key(k):
+        m = re.match(r"^(\d+)-(\d+)-(\d+)$", str(k))
+        return (int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else (9999, 99, 99)
+
+    # Always normalize and preserve all historical emergency dates across runs (even if news is empty)
+    raw_emg = data.get("emergency") if isinstance(data.get("emergency"), dict) else {}
+    emg = {}
+    for rk, rlist in raw_emg.items():
+        nk = norm_j_key(rk)
+        if not nk or not isinstance(rlist, list):
+            continue
+        if nk != rk:
+            changed = True
+        cur_bucket = emg.setdefault(nk, [])
+        for ritem in rlist:
+            if isinstance(ritem, dict) and ritem not in cur_bucket:
+                cur_bucket.append(ritem)
+    data["emergency"] = {k: emg[k] for k in sorted(emg.keys(), key=sort_j_key)}
+
     # Step 1: Check time.ir for current year and next year (امسال و سال آینده)
     if sync_time_ir_calendar(api_key, models, data, jy, today_j):
         changed = True
@@ -928,22 +953,6 @@ def main():
             detected = []
 
         print(f"AI detected {len(detected)} confirmed closures.")
-        def norm_j_key(raw_d):
-            tr_tbl = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩/", "01234567890123456789-")
-            s = str(raw_d or "").translate(tr_tbl).strip()
-            m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})$", s)
-            return f"{int(m.group(1))}-{int(m.group(2))}-{int(m.group(3))}" if m else ""
-
-        raw_emg = data.get("emergency") if isinstance(data.get("emergency"), dict) else {}
-        emg = {}
-        for rk, rlist in raw_emg.items():
-            nk = norm_j_key(rk)
-            if not nk or not isinstance(rlist, list):
-                continue
-            if nk != rk:
-                changed = True
-            emg.setdefault(nk, []).extend(rlist)
-        data["emergency"] = emg
 
         def classify_emergency_item(raw_item):
             raw_title = str(raw_item.get("title", "تعطیلی اضطراری")).strip()
@@ -966,11 +975,11 @@ def main():
                 clean_cities = ["سراسری"]
 
             has_office_or_country_closure = bool(re.search(r"تعطیل", title_norm)) and bool(
-                re.search(r"سراسری|کل کشور|سراسر کشور|عمومی|ادارات|بانک|دستگاه|مراکز دولتی|دولتی|استان", title_norm)
+                re.search(r"سراسری|کل کشور|سراسر کشور|عمومی|ادارات|بانک|دستگاه|مراکز دولتی|دولتی|استان|دادگستری|قوه قضاییه|دفاتر اسناد", title_norm)
             )
-            has_remote_kw = bool(re.search(r"غیرحضوری|مجازی|دورکاری|شبکه شاد|بستر شاد", title_norm))
-            is_schools_only_title = bool(re.search(r"مدارس|دانشگاه|پیش دبستانی|مهدکودک", title_norm)) and not bool(
-                re.search(r"ادارات|بانک|دستگاه|مراکز دولتی|عمومی|سراسری|کل کشور", title_norm)
+            has_remote_kw = bool(re.search(r"غیرحضوری|غیر حضوری|مجازی|دورکاری|شبکه شاد|بستر شاد", title_norm))
+            is_schools_only_title = bool(re.search(r"مدارس|دانشگاه|پیش دبستانی|مهدکودک|کودکستان", title_norm)) and not bool(
+                re.search(r"ادارات|بانک|دستگاه|مراکز دولتی|عمومی|سراسری|کل کشور|دادگستری|قوه قضاییه|دفاتر اسناد", title_norm)
             )
 
             raw_type = str(raw_item.get("type", "")).strip().lower()
@@ -1050,7 +1059,7 @@ def main():
                 entries_to_add.append(classify_emergency_item(item))
 
             for dkey in date_keys:
-                cur_list = emg.setdefault(dkey, [])
+                cur_list = data["emergency"].setdefault(dkey, [])
                 for entry in entries_to_add:
                     if not any(
                         norm_fa_match(x.get("title", "")) == norm_fa_match(entry["title"])
@@ -1060,6 +1069,8 @@ def main():
                     ):
                         cur_list.append(dict(entry))
                         changed = True
+
+        data["emergency"] = {k: data["emergency"][k] for k in sorted(data["emergency"].keys(), key=sort_j_key)}
 
     if changed:
         for path in ("holidays.json", "app/src/main/assets/www/holidays.json"):

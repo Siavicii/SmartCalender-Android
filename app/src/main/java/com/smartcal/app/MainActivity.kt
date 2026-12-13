@@ -574,6 +574,16 @@ class MainActivity : AppCompatActivity() {
         return false
     }
 
+    private fun trNative(fa: String, ku: String, en: String): String {
+        val lang = getSharedPreferences("smartcal_icon_prefs", Context.MODE_PRIVATE)
+            .getString("app_lang", "fa") ?: "fa"
+        return when (lang) {
+            "en" -> en
+            "ku" -> ku
+            else -> fa
+        }
+    }
+
     private fun checkForGitHubUpdate(manual: Boolean = false) {
         networkExecutor.execute {
             var conn: HttpURLConnection? = null
@@ -588,7 +598,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (conn.responseCode != 200) {
                     if (manual) runOnUiThread {
-                        android.widget.Toast.makeText(this@MainActivity, "خطا در ارتباط با سرور گیت‌هاب", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(this@MainActivity, trNative("خطا در ارتباط با سرور گیت‌هاب", "هەڵە لە پەیوەندی بە سێرڤەری گیت‌هاب", "Failed to connect to GitHub"), android.widget.Toast.LENGTH_SHORT).show()
                     }
                     return@execute
                 }
@@ -619,9 +629,9 @@ class MainActivity : AppCompatActivity() {
                         runOnUiThread {
                             if (!isFinishing && !isDestroyed) {
                                 AlertDialog.Builder(this@MainActivity)
-                                    .setTitle("نسخه جدید در دسترس است (v$latestTag)")
-                                    .setMessage("نسخه فعلی شما: $currentVer\nبرای دانلود و نصب نسخه جدید روی دکمه زیر بزنید.")
-                                    .setPositiveButton("دانلود نسخه جدید") { _, _ ->
+                                    .setTitle(trNative("نسخه جدید در دسترس است (v$latestTag)", "وەشانی نوێ بەردەستە (v$latestTag)", "Update Available (v$latestTag)"))
+                                    .setMessage(trNative("نسخه فعلی شما: $currentVer\nبرای دانلود و نصب نسخه جدید روی دکمه زیر بزنید.", "وەشانی ئێستات: $currentVer\nبۆ داگرتن و دامەزراندنی وەشانی نوێ کرتە لە دوگمەی خوارەوە بکە.", "Current version: $currentVer\nTap below to download and install the new version."))
+                                    .setPositiveButton(trNative("دانلود نسخه جدید", "داگرتنی وەشانی نوێ", "Download Update")) { _, _ ->
                                         try {
                                             val dlIntent = Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)).apply {
                                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -629,20 +639,20 @@ class MainActivity : AppCompatActivity() {
                                             startActivity(dlIntent)
                                         } catch (_: Exception) {}
                                     }
-                                    .setNegativeButton("بعداً", null)
+                                    .setNegativeButton(trNative("بعداً", "دواتر", "Later"), null)
                                     .show()
                             }
                         }
                     }
                 } else if (manual) {
                     runOnUiThread {
-                        android.widget.Toast.makeText(this@MainActivity, "شما از آخرین نسخه ($currentVer) استفاده می‌کنید ✅", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(this@MainActivity, trNative("شما از آخرین نسخه ($currentVer) استفاده می‌کنید ✅", "تۆ دوایین وەشان ($currentVer) بەکاردێنیت ✅", "You are on the latest version ($currentVer) ✅"), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (_: Exception) {
                 if (manual) {
                     runOnUiThread {
-                        android.widget.Toast.makeText(this@MainActivity, "خطا در بررسی نسخه جدید (اتصال اینترنت را بررسی کنید)", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(this@MainActivity, trNative("خطا در بررسی نسخه جدید (اتصال اینترنت را بررسی کنید)", "هەڵە لە پشکنینی وەشانی نوێ (ئینتەرنێت بپشکنە)", "Update check failed (check your internet connection)"), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
             } finally {
@@ -1004,7 +1014,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun checkUpdateManual() {
             runOnUiThread {
-                android.widget.Toast.makeText(this@MainActivity, "در حال بررسی نسخه جدید...", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(this@MainActivity, trNative("در حال بررسی نسخه جدید...", "لە پشکنینی وەشانی نوێدایە...", "Checking for updates..."), android.widget.Toast.LENGTH_SHORT).show()
             }
             checkForGitHubUpdate(true)
         }
@@ -1134,7 +1144,7 @@ class MainActivity : AppCompatActivity() {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         val builder = BiometricPrompt.Builder(this@MainActivity)
                             .setTitle("Smart Cal")
-                            .setSubtitle("احراز هویت با اثر انگشت یا قفل گوشی")
+                            .setSubtitle(trNative("احراز هویت با اثر انگشت یا قفل گوشی", "پشتڕاستکردنەوە بە پەنجەمۆر یان قفڵی مۆبایل", "Authenticate with fingerprint or screen lock"))
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                             builder.setAllowedAuthenticators(
                                 BiometricManager.Authenticators.BIOMETRIC_STRONG or
@@ -1145,7 +1155,7 @@ class MainActivity : AppCompatActivity() {
                             @Suppress("DEPRECATION")
                             builder.setDeviceCredentialAllowed(true)
                         } else {
-                            builder.setNegativeButton("انصراف", mainExecutor) { _, _ ->
+                            builder.setNegativeButton(trNative("انصراف", "هەڵوەشاندنەوە", "Cancel"), mainExecutor) { _, _ ->
                                 webView.evaluateJavascript("if(typeof window.onNativeDeviceAuthResult==='function')window.onNativeDeviceAuthResult(false);", null)
                             }
                         }
@@ -1175,7 +1185,7 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
                         @Suppress("DEPRECATION")
-                        val intent = km.createConfirmDeviceCredentialIntent("Smart Cal", "احراز هویت برای باز کردن قفل برنامه")
+                        val intent = km.createConfirmDeviceCredentialIntent("Smart Cal", trNative("احراز هویت برای باز کردن قفل برنامه", "پشتڕاستکردنەوە بۆ کردنەوەی قفڵی ئەپ", "Authenticate to unlock Smart Cal"))
                         if (intent != null) {
                             startActivityForResult(intent, REQ_DEVICE_AUTH)
                         } else {
@@ -1468,7 +1478,7 @@ class MainActivity : AppCompatActivity() {
                         connectTimeout = 9000
                         readTimeout = 9000
                         requestMethod = "GET"
-                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 17) SmartCal/81.8")
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 17) SmartCal/81.9")
                     }
                     if (conn.responseCode in 200..299) {
                         readBoundedText(conn.inputStream)
