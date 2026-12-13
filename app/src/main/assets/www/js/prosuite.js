@@ -1323,12 +1323,24 @@
     let n; while ((n = w.nextNode())) { const p = n.parentNode; if (p && /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)) continue; fixNode(n); }
   }
   let busy = false, t = null;
-  window.applyExtraI18n = function(){ if (busy) return; busy = true; try { sweep(document.body); } finally { busy = false; } };
-  function schedule(){ clearTimeout(t); t = setTimeout(window.applyExtraI18n, 60); }
+  window.applyExtraI18n = function(){
+    if (busy) return;
+    const l = (typeof cfg !== "undefined" && cfg && cfg.lang) || "fa";
+    if (l === "fa" && !window.__extraI18nEverTranslated) return;
+    if (l !== "fa") window.__extraI18nEverTranslated = true;
+    busy = true;
+    try { sweep(document.body); } finally { busy = false; }
+  };
+  function schedule(){
+    const l = (typeof cfg !== "undefined" && cfg && cfg.lang) || "fa";
+    if (l === "fa") return;
+    clearTimeout(t);
+    t = setTimeout(window.applyExtraI18n, 220);
+  }
   function boot(){
     window.applyExtraI18n();
     try {
-      new MutationObserver(m => { if (!busy) schedule(); }).observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:ATTRS});
+      new MutationObserver(() => { if (!busy) schedule(); }).observe(document.body, {childList:true, subtree:true});
     } catch(e){}
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 400));

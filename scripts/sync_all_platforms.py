@@ -41,8 +41,7 @@ def sync_chrome(src_www, chrome_dir, ver):
 
     # Inject Chrome sandbox bridge & CSS into app/index.html
     html = open(os.path.join(src_www, "index.html"), encoding="utf8").read()
-    hook = '<script src="./js/chrome-bridge.js"></script>\n<link rel="stylesheet" href="./css/chrome-ext.css">\n'
-    html = html.replace('<link rel="stylesheet" href="./css/app.css">', hook + '<link rel="stylesheet" href="./css/app.css">', 1)
+    html = html.replace('<link rel="stylesheet" href="./css/app.css">', '<script src="./js/chrome-bridge.js"></script>\n<link rel="stylesheet" href="./css/app.css">\n<link rel="stylesheet" href="./css/chrome-ext.css">', 1)
     open(os.path.join(app_dir, "index.html"), "w", encoding="utf8").write(html)
 
     # Bump version in manifest.json, host.html, newtab.html
