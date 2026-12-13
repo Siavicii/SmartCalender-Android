@@ -870,6 +870,84 @@ def main():
         m = re.match(r"^(\d+)-(\d+)-(\d+)$", str(k))
         return (int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else (9999, 99, 99)
 
+    def j_month_len(jy_, jm_):
+        if jm_ <= 6: return 31
+        if jm_ <= 11: return 30
+        return 30 if (((((jy_ - 474) % 2820) + 474) + 38) * 682) % 2816 < 682 else 29
+
+    def add_j_days(jy_, jm_, jd_, delta):
+        y_, m_, d_ = jy_, jm_, jd_
+        for _ in range(delta):
+            d_ += 1
+            if d_ > j_month_len(y_, m_):
+                d_ = 1
+                m_ += 1
+                if m_ > 12:
+                    m_ = 1
+                    y_ += 1
+        return f"{y_}-{m_}-{d_}"
+
+    def expand_multiday_keys(base_key, title, reason=""):
+        keys = [base_key]
+        m = re.match(r"^(\d+)-(\d+)-(\d+)$", str(base_key))
+        if not m:
+            return keys
+        y0, m0, d0 = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        tr_d = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يکك", "01234567890123456789یکک")
+        txt = f"{title or ''} {reason or ''}".translate(tr_d).replace("‌", " ")
+        txt = re.sub(r"\s+", " ", txt)
+
+        # 1) Explicit day range: "14 تا 17 آذر" or "17 و 18 آذر"
+        for rm in re.finditer(r"(\d{1,2})\s*تا\s*(\d{1,2})", txt):
+            a, b = int(rm.group(1)), int(rm.group(2))
+            if 1 <= a < b <= j_month_len(y0, m0) and (b - a) <= 6:
+                for dd in range(a, b + 1):
+                    k2 = f"{y0}-{m0}-{dd}"
+                    if k2 not in keys: keys.append(k2)
+        for pm in re.finditer(r"(\d{1,2})\s*و\s*(\d{1,2})", txt):
+            a, b = int(pm.group(1)), int(pm.group(2))
+            if 1 <= a <= j_month_len(y0, m0) and 1 <= b <= j_month_len(y0, m0) and abs(b - a) <= 4:
+                for dd in (a, b):
+                    k2 = f"{y0}-{m0}-{dd}"
+                    if k2 not in keys: keys.append(k2)
+
+        # 2) Weekday range / pair: "شنبه و یکشنبه", "از شنبه تا چهارشنبه", "سه شنبه و چهارشنبه"
+        wd_pats = [
+            (0, r"(?<!یک\s)(?<!دو\s)(?<!سه\s)(?<!چهار\s)(?<!پنج\s)شنبه"),
+            (1, r"یک\s*شنبه"),
+            (2, r"دو\s*شنبه"),
+            (3, r"سه\s*شنبه"),
+            (4, r"چهار\s*شنبه"),
+            (5, r"پنج\s*شنبه"),
+        ]
+        found_wds = []
+        for idx_w, pat in wd_pats:
+            if re.search(pat, txt):
+                found_wds.append(idx_w)
+        if len(found_wds) >= 2:
+            span = max(found_wds) - min(found_wds)
+            if 1 <= span <= 5:
+                for step in range(1, span + 1):
+                    k2 = add_j_days(y0, m0, d0, step)
+                    if k2 not in keys: keys.append(k2)
+
+        # 3) "تا پایان هفته" / "تا آخر هفته" -> add up to 2 following school days (max 3 total)
+        if re.search(r"تا\s*(?:پایان|آخر)\s*هفته", txt) and len(keys) == 1:
+            for step in (1, 2):
+                k2 = add_j_days(y0, m0, d0, step)
+                if k2 not in keys: keys.append(k2)
+
+        # 4) Explicit duration: "دو روز" / "2 روز" / "سه روز" / "3 روز" / "چهار روز" / "4 روز"
+        dur_m = re.search(r"(دو|2|سه|3|چهار|4)\s*روز", txt)
+        if dur_m and len(keys) == 1:
+            dmap = {"دو": 2, "2": 2, "سه": 3, "3": 3, "چهار": 4, "4": 4}
+            cnt = dmap.get(dur_m.group(1), 1)
+            for step in range(1, cnt):
+                k2 = add_j_days(y0, m0, d0, step)
+                if k2 not in keys: keys.append(k2)
+
+        return keys
+
     # Always normalize and preserve all historical emergency dates across runs (even if news is empty)
     raw_emg = data.get("emergency") if isinstance(data.get("emergency"), dict) else {}
     emg = {}
@@ -1058,7 +1136,12 @@ def main():
             else:
                 entries_to_add.append(classify_emergency_item(item))
 
+            expanded_keys = []
             for dkey in date_keys:
+                for ek in expand_multiday_keys(dkey, item.get("title", ""), item.get("reason", "")):
+                    if ek not in expanded_keys:
+                        expanded_keys.append(ek)
+            for dkey in expanded_keys:
                 cur_list = data["emergency"].setdefault(dkey, [])
                 for entry in entries_to_add:
                     if not any(

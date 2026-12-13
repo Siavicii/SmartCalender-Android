@@ -17,6 +17,22 @@ def copy_tree(src, dst):
     shutil.copytree(src, dst)
 
 
+def update_readme_version(repo_dir, ver, is_semver=False):
+    rp = os.path.join(repo_dir, "README.md")
+    if not os.path.exists(rp):
+        return
+    full_ver = (ver if ver.count(".") >= 2 else f"{ver}.0") if is_semver else ver
+    txt = open(rp, encoding="utf8").read()
+    # Replace vXX.Y(.Z), SmartCal-vXX.Y.apk, SmartCal-Chrome-vXX.Y.zip, SmartCal-Setup-XX.Y.Z.exe, SmartCal-Portable-XX.Y.Z.exe, Version-vXX.Y
+    txt = re.sub(r"SmartCal-Setup-\d+\.\d+(?:\.\d+)?\.exe", f"SmartCal-Setup-{full_ver}.exe", txt)
+    txt = re.sub(r"SmartCal-Portable-\d+\.\d+(?:\.\d+)?\.exe", f"SmartCal-Portable-{full_ver}.exe", txt)
+    txt = re.sub(r"SmartCal-Chrome-v\d+\.\d+(?:\.\d+)?\.zip", f"SmartCal-Chrome-v{ver}.zip", txt)
+    txt = re.sub(r"SmartCal-v\d+\.\d+(?:\.\d+)?\.apk", f"SmartCal-v{ver}.apk", txt)
+    txt = re.sub(r"Version-v\d+\.\d+(?:\.\d+)?", f"Version-v{ver}", txt)
+    txt = re.sub(r"`v\d+\.\d+(?:\.\d+)?`", f"`v{full_ver}`", txt)
+    open(rp, "w", encoding="utf8").write(txt)
+
+
 def sync_pwa(src_www, src_root, pwa_dir):
     for f in ["index.html", "holidays.json", "daily_fal.json", "version.json", "manifest.json", "sw.js"]:
         shutil.copy2(os.path.join(src_www, f), os.path.join(pwa_dir, f))
@@ -27,7 +43,9 @@ def sync_pwa(src_www, src_root, pwa_dir):
     updater = os.path.join(src_root, "scripts", "ai_holidays_updater.py")
     if os.path.exists(updater) and os.path.isdir(os.path.join(pwa_dir, "scripts")):
         shutil.copy2(updater, os.path.join(pwa_dir, "scripts", "ai_holidays_updater.py"))
-    print(f"[PWA] Synced -> {pwa_dir}")
+    ver = json.load(open(os.path.join(src_root, "version.json"), encoding="utf8"))["version"]
+    update_readme_version(pwa_dir, ver)
+    print(f"[PWA] Synced v{ver} -> {pwa_dir}")
 
 
 def sync_chrome(src_www, chrome_dir, ver):
@@ -56,6 +74,7 @@ def sync_chrome(src_www, chrome_dir, ver):
             t = open(hp, encoding="utf8").read()
             t = re.sub(r"v\d+\.\d+", f"v{ver}", t)
             open(hp, "w", encoding="utf8").write(t)
+    update_readme_version(chrome_dir, ver)
     print(f"[Chrome] Synced v{ver} -> {chrome_dir}")
 
 
@@ -79,6 +98,7 @@ def sync_windows(src_www, win_dir, ver):
     pkg = json.load(open(pkg_path, encoding="utf8"))
     pkg["version"] = ver if ver.count(".") >= 2 else f"{ver}.0"
     open(pkg_path, "w", encoding="utf8").write(json.dumps(pkg, ensure_ascii=False, indent=2) + "\n")
+    update_readme_version(win_dir, ver, is_semver=True)
     print(f"[Windows] Synced v{pkg['version']} -> {win_dir}")
 
 
@@ -94,6 +114,7 @@ def main():
     src_www = os.path.join(src_root, "app", "src", "main", "assets", "www")
     ver = json.load(open(os.path.join(src_root, "version.json"), encoding="utf8"))["version"]
 
+    update_readme_version(src_root, ver)
     if args.pwa and os.path.isdir(args.pwa):
         sync_pwa(src_www, src_root, args.pwa)
     if args.chrome and os.path.isdir(args.chrome):

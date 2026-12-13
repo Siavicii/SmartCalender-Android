@@ -455,6 +455,67 @@ function normMonthDayKey(raw) {
   return m ? `${parseInt(m[1], 10)}-${parseInt(m[2], 10)}` : "";
 }
 
+function expandMultidayEmergencyKeys(baseKey, title, reason) {
+  const keys = [baseKey];
+  const m = /^(\d+)-(\d+)-(\d+)$/.exec(String(baseKey || ""));
+  if (!m) return keys;
+  const y0 = Number(m[1]), m0 = Number(m[2]), d0 = Number(m[3]);
+  const maxD = mLen(y0, m0);
+  const addDays = (delta) => {
+    let y = y0, mo = m0, d = d0;
+    for (let i = 0; i < delta; i++) {
+      d++;
+      if (d > mLen(y, mo)) { d = 1; mo++; if (mo > 12) { mo = 1; y++; } }
+    }
+    return `${y}-${mo}-${d}`;
+  };
+  const txt = `${title || ""} ${reason || ""}`
+    .replace(/[۰-۹]/g, ch => String(ch.charCodeAt(0) - 0x06F0))
+    .replace(/[٠-٩]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+    .replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\u200c/g, " ").replace(/\s+/g, " ");
+
+  // 1) Explicit day range/pair: "14 تا 17" or "17 و 18"
+  for (const rm of txt.matchAll(/\b(\d{1,2})\s*تا\s*(\d{1,2})\b/g)) {
+    const a = Number(rm[1]), b = Number(rm[2]);
+    if (a >= 1 && a < b && b <= maxD && (b - a) <= 6) {
+      for (let dd = a; dd <= b; dd++) { const k = `${y0}-${m0}-${dd}`; if (!keys.includes(k)) keys.push(k); }
+    }
+  }
+  for (const pm of txt.matchAll(/\b(\d{1,2})\s*و\s*(\d{1,2})\b/g)) {
+    const a = Number(pm[1]), b = Number(pm[2]);
+    if (a >= 1 && a <= maxD && b >= 1 && b <= maxD && Math.abs(b - a) <= 4) {
+      for (const dd of [a, b]) { const k = `${y0}-${m0}-${dd}`; if (!keys.includes(k)) keys.push(k); }
+    }
+  }
+  // 2) Weekday pairs/ranges: "شنبه و یکشنبه", "سه شنبه و چهارشنبه", "از شنبه تا چهارشنبه"
+  const wdPats = [
+    [0, /(?:^|\s)شنبه(?:\s|،|$)/],
+    [1, /یک\s*شنبه/],
+    [2, /دو\s*شنبه/],
+    [3, /سه\s*شنبه/],
+    [4, /چهار\s*شنبه/],
+    [5, /پنج\s*شنبه/]
+  ];
+  const foundWds = wdPats.filter(([, re]) => re.test(txt)).map(([i]) => i);
+  if (foundWds.length >= 2) {
+    const span = Math.max(...foundWds) - Math.min(...foundWds);
+    if (span >= 1 && span <= 5) {
+      for (let step = 1; step <= span; step++) { const k = addDays(step); if (!keys.includes(k)) keys.push(k); }
+    }
+  }
+  // 3) "تا پایان هفته" / "تا آخر هفته"
+  if (/تا\s*(?:پایان|آخر)\s*هفته/.test(txt) && keys.length === 1) {
+    for (let step = 1; step <= 2; step++) { const k = addDays(step); if (!keys.includes(k)) keys.push(k); }
+  }
+  // 4) Explicit duration: "دو روز", "سه روز", "چهار روز"
+  const durM = txt.match(/(?:^|\s)(دو|2|سه|3|چهار|4)\s*روز(?:\s|$)/);
+  if (durM && keys.length === 1) {
+    const cnt = { "دو": 2, "2": 2, "سه": 3, "3": 3, "چهار": 4, "4": 4 }[durM[1]] || 1;
+    for (let step = 1; step < cnt; step++) { const k = addDays(step); if (!keys.includes(k)) keys.push(k); }
+  }
+  return keys;
+}
+
 function mergeHolidaysPayloads(docs, existingCache = null) {
   if (!Array.isArray(docs) || !docs.length) return null;
   const merged = {};
@@ -469,12 +530,15 @@ function mergeHolidaysPayloads(docs, existingCache = null) {
       if (!dk) continue;
       const arr = emgObj[rawDk];
       if (!Array.isArray(arr) || !arr.length) continue;
-      if (!mergedEmg[dk]) mergedEmg[dk] = [];
       for (const it of arr) {
         if (!it || !it.title) continue;
         const sig = normFaCity(it.title) + "|" + (Array.isArray(it.cities) ? it.cities.map(normFaCity).sort().join(",") : "");
-        if (!mergedEmg[dk].some(ex => (normFaCity(ex.title) + "|" + (Array.isArray(ex.cities) ? ex.cities.map(normFaCity).sort().join(",") : "")) === sig)) {
-          mergedEmg[dk].push(it);
+        const targetKeys = expandMultidayEmergencyKeys(dk, it.title, it.reason);
+        for (const tk of targetKeys) {
+          if (!mergedEmg[tk]) mergedEmg[tk] = [];
+          if (!mergedEmg[tk].some(ex => (normFaCity(ex.title) + "|" + (Array.isArray(ex.cities) ? ex.cities.map(normFaCity).sort().join(",") : "")) === sig)) {
+            mergedEmg[tk].push(it);
+          }
         }
       }
     }
