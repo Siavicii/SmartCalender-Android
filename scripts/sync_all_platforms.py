@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""
+Smart Cal — Unified Cross-Platform Sync Script
+Syncs the master web core from SmartCalender-Android (app/src/main/assets/www)
+to SmartCalender-PWA, SmartCalender-Chrome, and SmartCalender-Windows.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+
+
+def copy_tree(src, dst):
+    if os.path.exists(dst):
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst)
+
+
+def sync_pwa(src_www, src_root, pwa_dir):
+    for f in ["index.html", "holidays.json", "daily_fal.json", "version.json", "manifest.json", "sw.js"]:
+        shutil.copy2(os.path.join(src_www, f), os.path.join(pwa_dir, f))
+    for sub in ["css/app.css", "js/app.js", "js/prosuite.js"]:
+        os.makedirs(os.path.dirname(os.path.join(pwa_dir, sub)), exist_ok=True)
+        shutil.copy2(os.path.join(src_www, sub), os.path.join(pwa_dir, sub))
+    copy_tree(os.path.join(src_www, "fonts"), os.path.join(pwa_dir, "fonts"))
+    updater = os.path.join(src_root, "scripts", "ai_holidays_updater.py")
+    if os.path.exists(updater) and os.path.isdir(os.path.join(pwa_dir, "scripts")):
+        shutil.copy2(updater, os.path.join(pwa_dir, "scripts", "ai_holidays_updater.py"))
+    print(f"[PWA] Synced -> {pwa_dir}")
+
+
+def sync_chrome(src_www, chrome_dir, ver):
+    app_dir = os.path.join(chrome_dir, "app")
+    for f in ["holidays.json", "daily_fal.json", "version.json"]:
+        shutil.copy2(os.path.join(src_www, f), os.path.join(app_dir, f))
+    for sub in ["css/app.css", "js/app.js", "js/prosuite.js"]:
+        os.makedirs(os.path.dirname(os.path.join(app_dir, sub)), exist_ok=True)
+        shutil.copy2(os.path.join(src_www, sub), os.path.join(app_dir, sub))
+    copy_tree(os.path.join(src_www, "fonts"), os.path.join(app_dir, "fonts"))
+
+    # Inject Chrome sandbox bridge & CSS into app/index.html
+    html = open(os.path.join(src_www, "index.html"), encoding="utf8").read()
+    hook = '<script src="./js/chrome-bridge.js"></script>\n<link rel="stylesheet" href="./css/chrome-ext.css">\n'
+    html = html.replace('<link rel="stylesheet" href="./css/app.css">', hook + '<link rel="stylesheet" href="./css/app.css">', 1)
+    open(os.path.join(app_dir, "index.html"), "w", encoding="utf8").write(html)
+
+    # Bump version in manifest.json, host.html, newtab.html
+    m_path = os.path.join(chrome_dir, "manifest.json")
+    m = json.load(open(m_path, encoding="utf8"))
+    m["version"] = ver
+    open(m_path, "w", encoding="utf8").write(json.dumps(m, ensure_ascii=False, indent=2) + "\n")
+
+    for hf in ["host.html", "newtab.html"]:
+        hp = os.path.join(chrome_dir, hf)
+        if os.path.exists(hp):
+            t = open(hp, encoding="utf8").read()
+            t = re.sub(r"v\d+\.\d+", f"v{ver}", t)
+            open(hp, "w", encoding="utf8").write(t)
+    print(f"[Chrome] Synced v{ver} -> {chrome_dir}")
+
+
+def sync_windows(src_www, win_dir, ver):
+    www_dir = os.path.join(win_dir, "www")
+    for f in ["holidays.json", "daily_fal.json", "version.json"]:
+        shutil.copy2(os.path.join(src_www, f), os.path.join(www_dir, f))
+    for sub in ["css/app.css", "js/app.js", "js/prosuite.js"]:
+        os.makedirs(os.path.dirname(os.path.join(www_dir, sub)), exist_ok=True)
+        shutil.copy2(os.path.join(src_www, sub), os.path.join(www_dir, sub))
+    copy_tree(os.path.join(src_www, "fonts"), os.path.join(www_dir, "fonts"))
+
+    # Inject Windows Electron bridge & CSS into www/index.html
+    html = open(os.path.join(src_www, "index.html"), encoding="utf8").read()
+    hook = '<script src="./js/windows-bridge.js"></script>\n<link rel="stylesheet" href="./css/windows-desktop.css">\n'
+    html = html.replace('<link rel="stylesheet" href="./css/app.css">', hook + '<link rel="stylesheet" href="./css/app.css">', 1)
+    open(os.path.join(www_dir, "index.html"), "w", encoding="utf8").write(html)
+
+    # Bump package.json version (semver x.y.0)
+    pkg_path = os.path.join(win_dir, "package.json")
+    pkg = json.load(open(pkg_path, encoding="utf8"))
+    pkg["version"] = ver if ver.count(".") >= 2 else f"{ver}.0"
+    open(pkg_path, "w", encoding="utf8").write(json.dumps(pkg, ensure_ascii=False, indent=2) + "\n")
+    print(f"[Windows] Synced v{pkg['version']} -> {win_dir}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--src", default=".", help="Path to SmartCalender-Android root")
+    ap.add_argument("--pwa", default="", help="Path to SmartCalender-PWA")
+    ap.add_argument("--chrome", default="", help="Path to SmartCalender-Chrome")
+    ap.add_argument("--windows", default="", help="Path to SmartCalender-Windows")
+    args = ap.parse_args()
+
+    src_root = os.path.abspath(args.src)
+    src_www = os.path.join(src_root, "app", "src", "main", "assets", "www")
+    ver = json.load(open(os.path.join(src_root, "version.json"), encoding="utf8"))["version"]
+
+    if args.pwa and os.path.isdir(args.pwa):
+        sync_pwa(src_www, src_root, args.pwa)
+    if args.chrome and os.path.isdir(args.chrome):
+        sync_chrome(src_www, args.chrome, ver)
+    if args.windows and os.path.isdir(args.windows):
+        sync_windows(src_www, args.windows, ver)
+
+
+if __name__ == "__main__":
+    main()

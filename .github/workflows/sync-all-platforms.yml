@@ -1,0 +1,84 @@
+name: Sync & Publish All Platforms (PWA, Chrome, Windows)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/src/main/assets/www/**'
+      - 'version.json'
+      - 'holidays.json'
+      - 'daily_fal.json'
+  workflow_dispatch:
+
+jobs:
+  sync-platforms:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check CROSS_REPO_PAT secret
+        id: chk
+        env:
+          PAT: ${{ secrets.CROSS_REPO_PAT }}
+        run: |
+          if [ -z "$PAT" ]; then
+            echo "has_pat=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Add a Personal Access Token (repo scope) as secret CROSS_REPO_PAT in SmartCalender-Android to enable automatic cross-repo publishing to PWA, Chrome, and Windows."
+          else
+            echo "has_pat=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout Master (Android)
+        if: steps.chk.outputs.has_pat == 'true'
+        uses: actions/checkout@v4
+        with:
+          path: master
+
+      - name: Checkout PWA
+        if: steps.chk.outputs.has_pat == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Siavicii/SmartCalender-PWA
+          token: ${{ secrets.CROSS_REPO_PAT }}
+          path: pwa
+
+      - name: Checkout Chrome
+        if: steps.chk.outputs.has_pat == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Siavicii/SmartCalender-Chrome
+          token: ${{ secrets.CROSS_REPO_PAT }}
+          path: chrome
+
+      - name: Checkout Windows
+        if: steps.chk.outputs.has_pat == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Siavicii/SmartCalender-Windows
+          token: ${{ secrets.CROSS_REPO_PAT }}
+          path: windows
+
+      - name: Run Unified Cross-Platform Sync
+        if: steps.chk.outputs.has_pat == 'true'
+        run: |
+          python3 master/scripts/sync_all_platforms.py \
+            --src master \
+            --pwa pwa \
+            --chrome chrome \
+            --windows windows
+
+      - name: Commit & Push Updated Platforms
+        if: steps.chk.outputs.has_pat == 'true'
+        run: |
+          VER=$(python3 -c "import json; print(json.load(open('master/version.json'))['version'])")
+          for dir in pwa chrome windows; do
+            cd "$GITHUB_WORKSPACE/$dir"
+            git config user.name "SmartCal Release Bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(sync): auto-sync Smart Cal v${VER} from master"
+              git push origin main
+              echo "Pushed $dir v${VER}"
+            else
+              echo "$dir is already up to date."
+            fi
+          done
