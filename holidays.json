@@ -2179,6 +2179,19 @@
         ],
         "isHoliday": false,
         "source": "ایرنا"
+      },
+      {
+        "title": "دورکاری ادارات شهرستان تفت یزد",
+        "reason": "تصمیم استانداری",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "تفت",
+          "یزد"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
       }
     ],
     "1405-9-30": [
