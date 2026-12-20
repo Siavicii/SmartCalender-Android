@@ -2340,6 +2340,30 @@
         ],
         "isHoliday": true,
         "source": "ایرنا اجتماعی"
+      },
+      {
+        "title": "تعطیلی مدارس کشور",
+        "reason": "تصمیم وزارت آموزش و پرورش",
+        "type": "remote",
+        "nationwide": true,
+        "scope": "schools",
+        "cities": [
+          "سراسری"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "تعطیلی همه واحدهای قضایی و اداری قوه قضاییه",
+        "reason": "صرفه‌جویی در مصرف انرژی",
+        "type": "holiday",
+        "nationwide": true,
+        "scope": "nationwide",
+        "cities": [
+          "سراسری"
+        ],
+        "isHoliday": true,
+        "source": "ایرنا"
       }
     ],
     "1405-10-2": [
