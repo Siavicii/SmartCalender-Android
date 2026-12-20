@@ -1,4 +1,4 @@
-const CACHE_NAME = "smartcal-pwa-v81.9-r1";
+const CACHE_NAME = "smartcal-pwa-v81.9-r2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -47,7 +47,12 @@ self.addEventListener("fetch", e => {
   if (url.origin !== location.origin) return;
 
   // Dynamic data JSONs: network-first with fast cache fallback
-  const isDynamicJson = url.pathname.endsWith("/version.json") ||
+  const isDynamicJson = url.pathname.endsWith("/") ||
+    url.pathname.endsWith("/index.html") ||
+    url.pathname.endsWith("/css/app.css") ||
+    url.pathname.endsWith("/js/app.js") ||
+    url.pathname.endsWith("/js/prosuite.js") ||
+    url.pathname.endsWith("/version.json") ||
     url.pathname.endsWith("/holidays.json") ||
     url.pathname.endsWith("/daily_fal.json");
 

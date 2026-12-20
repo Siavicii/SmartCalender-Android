@@ -3610,11 +3610,18 @@ function applyCfg(){
   const rootStyle = document.documentElement.style;
   const sysDark = isSystemDarkNow();
   const useSysSync = !!cfg.systemSync;
-  const isDark = useSysSync ? sysDark : (cfg.theme==="dark"||(cfg.theme==="auto"&&sysDark));
+
+  // Determine effective UI first (including auto-festive) so dark-only themes (yalda/cyber/amoled) never clash with light mode
+  let effectiveUi = cfg.ui || "ios26";
+  if (cfg.autoFestive !== false) {
+    const autoFest = getAutoFestiveThemeId();
+    if (autoFest) effectiveUi = autoFest;
+  }
+  const isFestiveUi = (effectiveUi === "nowruz" || effectiveUi === "christmas" || effectiveUi === "yalda" || effectiveUi === "birthday");
+  const isDarkOnlyUi = (effectiveUi === "cyber" || effectiveUi === "amoled" || effectiveUi === "yalda");
+  const isDark = isDarkOnlyUi || (useSysSync ? sysDark : (cfg.theme==="dark"||(cfg.theme==="auto"&&sysDark)));
   document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
 
-  // Always preserve the user's chosen UI style; systemSync adapts device Material You color & dark/light mode to it
-  let effectiveUi = cfg.ui || "ios26";
   let effectivePri = (COLORS[cfg.color] || COLORS[0])[isDark ? "d" : "l"];
   let sysInfo = null;
 
@@ -3661,9 +3668,10 @@ function applyCfg(){
     rootStyle.removeProperty("--sub");
   }
 
-  if (cfg.autoFestive !== false) {
-    const autoFest = getAutoFestiveThemeId();
-    if (autoFest) effectiveUi = autoFest;
+  if (isFestiveUi) {
+    rootStyle.removeProperty("--bg");
+    rootStyle.removeProperty("--card");
+    rootStyle.removeProperty("--sub");
   }
   document.documentElement.setAttribute("data-ui", effectiveUi);
   const festChk = document.getElementById("setAutoFestive");
@@ -3673,8 +3681,13 @@ function applyCfg(){
   rootStyle.setProperty("--app-font", fontStack);
   if (typeof applyFontScaleUI === "function") applyFontScaleUI(cfg.fontScale || 100);
   if (typeof updateSystemSyncLabels === "function") updateSystemSyncLabels();
-  rootStyle.setProperty("--pri", effectivePri);
-  rootStyle.setProperty("--pri-bg", effectivePri + "26");
+  if (isFestiveUi) {
+    rootStyle.removeProperty("--pri");
+    rootStyle.removeProperty("--pri-bg");
+  } else {
+    rootStyle.setProperty("--pri", effectivePri);
+    rootStyle.setProperty("--pri-bg", effectivePri + "26");
+  }
 
   const sysChk = document.getElementById("setSystemSync");
   if (sysChk) sysChk.checked = useSysSync;
