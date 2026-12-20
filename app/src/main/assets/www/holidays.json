@@ -2242,6 +2242,18 @@
         ],
         "isHoliday": false,
         "source": "ایرنا"
+      },
+      {
+        "title": "تعطیلی مراکز معاینه فنی خودروهای تهران",
+        "reason": "قطعی و به‌روزرسانی سامانه سیمفا",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "تهران"
+        ],
+        "isHoliday": true,
+        "source": "ایسنا اجتماعی"
       }
     ],
     "1405-10-1": [
@@ -2280,6 +2292,68 @@
         ],
         "isHoliday": false,
         "source": "ایرنا"
+      },
+      {
+        "title": "تعطیلی سراسری ادارات و مراکز دولتی کشور",
+        "reason": "مدیریت مصرف انرژی",
+        "type": "holiday",
+        "nationwide": true,
+        "scope": "nationwide",
+        "cities": [
+          "سراسری"
+        ],
+        "isHoliday": true,
+        "source": "فرارو"
+      },
+      {
+        "title": "برگزاری آموزش مجازی مدارس در روز سه‌شنبه اول دی",
+        "reason": "مدیریت مصرف انرژی",
+        "type": "remote",
+        "nationwide": true,
+        "scope": "schools",
+        "cities": [
+          "سراسری"
+        ],
+        "isHoliday": false,
+        "source": "فرارو"
+      },
+      {
+        "title": "تعطیلی مراکز معاینه فنی خودروهای تهران",
+        "reason": "قطعی و به‌روزرسانی سامانه سیمفا",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "تهران"
+        ],
+        "isHoliday": true,
+        "source": "ایسنا اجتماعی"
+      },
+      {
+        "title": "تعطیلی تمامی واحدهای قضایی و اداری قوه قضاییه",
+        "reason": "صرفه‌جویی در مصرف انرژی",
+        "type": "holiday",
+        "nationwide": true,
+        "scope": "nationwide",
+        "cities": [
+          "سراسری"
+        ],
+        "isHoliday": true,
+        "source": "ایرنا اجتماعی"
+      }
+    ],
+    "1405-10-2": [
+      {
+        "title": "تعطیلی مراکز معاینه فنی خودروهای تهران",
+        "reason": "قطعی و به‌روزرسانی سامانه سیمفا",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "تهران"
+        ],
+        "isHoliday": true,
+        "source": "ایسنا اجتماعی"
       }
     ]
   },
