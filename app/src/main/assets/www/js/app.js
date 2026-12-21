@@ -375,6 +375,18 @@ const IR_OFFICIAL_YEAR_HOL={"1405":{"1-1":[["عید سعید فطر (تعطیل 
 const REMOTE_IR_HOL_KEY="smartcal_remote_ir_hol_v1";
 const EMG_ARCHIVE_KEY="smartcal_emg_archive_v1";
 let remoteIrHol=safeStorageJson(REMOTE_IR_HOL_KEY,{});
+(function cleanupSnowballedEmgOnce() {
+  try {
+    if (localStorage.getItem("smartcal_emg_fix_v81_9c") !== "1") {
+      localStorage.removeItem(EMG_ARCHIVE_KEY);
+      if (remoteIrHol && remoteIrHol.emergency) {
+        delete remoteIrHol.emergency;
+        localStorage.setItem(REMOTE_IR_HOL_KEY, JSON.stringify(remoteIrHol));
+      }
+      localStorage.setItem("smartcal_emg_fix_v81_9c", "1");
+    }
+  } catch (e) {}
+})();
 (function restorePersistentEmgArchive() {
   const savedEmg = safeStorageJson(EMG_ARCHIVE_KEY, {});
   if (savedEmg && typeof savedEmg === "object" && Object.keys(savedEmg).length) {
@@ -505,16 +517,17 @@ function expandMultidayEmergencyKeys(baseKey, title, reason) {
       nums.forEach(dd => pushK(`${y0}-${m0}-${dd}`));
     }
   }
-  // 4) Weekday pairs/ranges: "شنبه و یکشنبه", "شنبه، یکشنبه و دوشنبه", "از شنبه تا چهارشنبه"
+  // 4) Weekday pairs/ranges: strip compound weekdays first so "سه شنبه" NEVER falsely matches standalone "شنبه"
+  const txtNoCompoundWd = txt.replace(/(?:یک|دو|سه|چهار|پنج)\s*شنبه/g, " ");
   const wdPats = [
-    [0, /(?:^|\s)شنبه(?:\s|،|,|$)/],
-    [1, /یک\s*شنبه/],
-    [2, /دو\s*شنبه/],
-    [3, /سه\s*شنبه/],
-    [4, /چهار\s*شنبه/],
-    [5, /پنج\s*شنبه/]
+    [0, () => /(?:^|\s)شنبه(?:\s|،|,|$)/.test(txtNoCompoundWd)],
+    [1, () => /یک\s*شنبه/.test(txt)],
+    [2, () => /دو\s*شنبه/.test(txt)],
+    [3, () => /سه\s*شنبه/.test(txt)],
+    [4, () => /چهار\s*شنبه/.test(txt)],
+    [5, () => /پنج\s*شنبه/.test(txt)]
   ];
-  const foundWds = wdPats.filter(([, re]) => re.test(txt)).map(([i]) => i);
+  const foundWds = wdPats.filter(([, fn]) => fn()).map(([i]) => i);
   if (foundWds.length >= 2) {
     const span = Math.max(...foundWds) - Math.min(...foundWds);
     if (span >= 1 && span <= 5) {
@@ -578,11 +591,11 @@ function mergeHolidaysPayloads(docs, existingCache = null) {
       for (const it of arr) {
         if (!it || !it.title) continue;
         const sig = normFaCity(it.title) + "|" + (Array.isArray(it.cities) ? it.cities.map(normFaCity).sort().join(",") : "");
-        const targetKeys = expandMultidayEmergencyKeys(dk, it.title, it.reason);
+        const targetKeys = it._expanded ? [dk] : expandMultidayEmergencyKeys(dk, it.title, it.reason);
         for (const tk of targetKeys) {
           if (!mergedEmg[tk]) mergedEmg[tk] = [];
           if (!mergedEmg[tk].some(ex => (normFaCity(ex.title) + "|" + (Array.isArray(ex.cities) ? ex.cities.map(normFaCity).sort().join(",") : "")) === sig)) {
-            mergedEmg[tk].push(it);
+            mergedEmg[tk].push(tk === dk ? it : { ...it, _expanded: true });
           }
         }
       }
