@@ -2266,6 +2266,18 @@
         ],
         "isHoliday": true,
         "source": "مهر اجتماعی"
+      },
+      {
+        "title": "تعطیلی مراکز معاینه فنی کرج",
+        "reason": "به‌روزرسانی سامانه سیمفا",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "کرج"
+        ],
+        "isHoliday": true,
+        "source": "مهر"
       }
     ],
     "1405-10-1": [
@@ -2412,6 +2424,30 @@
         ],
         "isHoliday": true,
         "source": "مهر اجتماعی"
+      },
+      {
+        "title": "تعطیلی ادارات دولتی تهران",
+        "reason": "تصمیمات مدیریت شهری",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "تهران"
+        ],
+        "isHoliday": true,
+        "source": "ایسنا"
+      },
+      {
+        "title": "تعطیلی مراکز معاینه فنی کرج",
+        "reason": "به‌روزرسانی سامانه سیمفا",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "کرج"
+        ],
+        "isHoliday": true,
+        "source": "مهر"
       }
     ],
     "1405-10-2": [
@@ -2438,6 +2474,18 @@
         ],
         "isHoliday": true,
         "source": "مهر اجتماعی"
+      },
+      {
+        "title": "تعطیلی مراکز معاینه فنی کرج",
+        "reason": "به‌روزرسانی سامانه سیمفا",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "کرج"
+        ],
+        "isHoliday": true,
+        "source": "مهر"
       }
     ]
   },
