@@ -11,7 +11,7 @@ function safeStorageJson(key, fallback) {
 
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v81.9";
+  const VER = "v82.0";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -377,13 +377,13 @@ const EMG_ARCHIVE_KEY="smartcal_emg_archive_v1";
 let remoteIrHol=safeStorageJson(REMOTE_IR_HOL_KEY,{});
 (function cleanupSnowballedEmgOnce() {
   try {
-    if (localStorage.getItem("smartcal_emg_fix_v81_9c") !== "1") {
+    if (localStorage.getItem("smartcal_emg_fix_v82_0") !== "1") {
       localStorage.removeItem(EMG_ARCHIVE_KEY);
       if (remoteIrHol && remoteIrHol.emergency) {
         delete remoteIrHol.emergency;
         localStorage.setItem(REMOTE_IR_HOL_KEY, JSON.stringify(remoteIrHol));
       }
-      localStorage.setItem("smartcal_emg_fix_v81_9c", "1");
+      localStorage.setItem("smartcal_emg_fix_v82_0", "1");
     }
   } catch (e) {}
 })();
@@ -642,9 +642,19 @@ function saveMergedHolidaysToStorage(merged, updateRemoteTs = false) {
   if (!merged) return;
   remoteIrHol = merged;
   try {
-    localStorage.setItem(REMOTE_IR_HOL_KEY, JSON.stringify(merged));
-    if (merged.emergency && Object.keys(merged.emergency).length) {
-      localStorage.setItem(EMG_ARCHIVE_KEY, JSON.stringify(merged.emergency));
+    // Strip runtime _expanded items before saving so localStorage only ever stores canonical dates
+    const cleanEmg = {};
+    if (merged.emergency && typeof merged.emergency === "object") {
+      for (const [dk, arr] of Object.entries(merged.emergency)) {
+        if (!Array.isArray(arr)) continue;
+        const canon = arr.filter(x => x && !x._expanded);
+        if (canon.length) cleanEmg[dk] = canon;
+      }
+    }
+    const cleanPayload = { ...merged, emergency: cleanEmg };
+    localStorage.setItem(REMOTE_IR_HOL_KEY, JSON.stringify(cleanPayload));
+    if (Object.keys(cleanEmg).length) {
+      localStorage.setItem(EMG_ARCHIVE_KEY, JSON.stringify(cleanEmg));
     }
     if (updateRemoteTs) {
       localStorage.setItem(REMOTE_IR_HOL_KEY + "_ts", String(Date.now()));
@@ -10629,7 +10639,7 @@ setTimeout(() => { try { applySavedCardOrders(); } catch (e) {} }, 60);
 
 
 // ====== IN-APP SMART UPDATE NOTIFIER (v70.3) ======
-const APP_CURRENT_VER = "81.9";
+const APP_CURRENT_VER = "82.0";
 let _pendingUpdateInfo = null;
 
 function cmpSemVer(a, b) {

@@ -1478,7 +1478,7 @@ class MainActivity : AppCompatActivity() {
                         connectTimeout = 9000
                         readTimeout = 9000
                         requestMethod = "GET"
-                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 17) SmartCal/81.9")
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 17) SmartCal/82.0")
                     }
                     if (conn.responseCode in 200..299) {
                         readBoundedText(conn.inputStream)

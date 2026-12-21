@@ -936,16 +936,17 @@ def main():
                 for dd in nums:
                     push_k(f"{y0}-{m0}-{dd}")
 
-        # 4) Weekday pairs / ranges: "شنبه و یکشنبه", "شنبه، یکشنبه و دوشنبه", "از شنبه تا چهارشنبه"
-        wd_pats = [
-            (0, r"(?<!یک\s)(?<!دو\s)(?<!سه\s)(?<!چهار\s)(?<!پنج\s)شنبه"),
-            (1, r"یک\s*شنبه"),
-            (2, r"دو\s*شنبه"),
-            (3, r"سه\s*شنبه"),
-            (4, r"چهار\s*شنبه"),
-            (5, r"پنج\s*شنبه"),
+        # 4) Weekday pairs / ranges: strip compound weekdays first so "سه شنبه" never matches standalone "شنبه"
+        txt_no_compound_wd = re.sub(r"(?:یک|دو|سه|چهار|پنج)\s*شنبه", " ", txt)
+        wd_checks = [
+            (0, bool(re.search(r"(?:^|\s)شنبه(?:\s|،|,|$)", txt_no_compound_wd))),
+            (1, bool(re.search(r"یک\s*شنبه", txt))),
+            (2, bool(re.search(r"دو\s*شنبه", txt))),
+            (3, bool(re.search(r"سه\s*شنبه", txt))),
+            (4, bool(re.search(r"چهار\s*شنبه", txt))),
+            (5, bool(re.search(r"پنج\s*شنبه", txt))),
         ]
-        found_wds = [idx_w for idx_w, pat in wd_pats if re.search(pat, txt)]
+        found_wds = [idx_w for idx_w, ok in wd_checks if ok]
         if len(found_wds) >= 2:
             span = max(found_wds) - min(found_wds)
             if 1 <= span <= 5:

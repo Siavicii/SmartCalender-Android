@@ -25,7 +25,7 @@ def to_fa_digits(n):
     return str(n).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
 
 def _download_bytes(url, timeout=15):
-    req = urllib.request.Request(url, headers={"User-Agent": "SmartCal-IconGen/81.9"})
+    req = urllib.request.Request(url, headers={"User-Agent": "SmartCal-IconGen/82.0"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 
