@@ -2364,6 +2364,18 @@
         ],
         "isHoliday": true,
         "source": "ایرنا"
+      },
+      {
+        "title": "تعطیلی مدارس استان تهران",
+        "reason": "مدیریت مصرف انرژی و برنامه فعالیت پس از شب یلدا",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "تهران"
+        ],
+        "isHoliday": true,
+        "source": "ایرنا"
       }
     ],
     "1405-10-2": [
