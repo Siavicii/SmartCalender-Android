@@ -2254,6 +2254,18 @@
         ],
         "isHoliday": true,
         "source": "ایسنا اجتماعی"
+      },
+      {
+        "title": "تعطیلی مراکز معاینه فنی خودرو در کرج",
+        "reason": "به‌روزرسانی سامانه سیمفا",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "کرج"
+        ],
+        "isHoliday": true,
+        "source": "مهر اجتماعی"
       }
     ],
     "1405-10-1": [
@@ -2376,6 +2388,30 @@
         ],
         "isHoliday": true,
         "source": "ایرنا"
+      },
+      {
+        "title": "تعطیلی سراسری بورس‌ها",
+        "reason": "مصوبه هیئت‌وزیران در خصوص تعطیلی سراسری",
+        "type": "holiday",
+        "nationwide": true,
+        "scope": "nationwide",
+        "cities": [
+          "سراسری"
+        ],
+        "isHoliday": true,
+        "source": "تابناک"
+      },
+      {
+        "title": "تعطیلی مراکز معاینه فنی خودرو در کرج",
+        "reason": "به‌روزرسانی سامانه سیمفا",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "کرج"
+        ],
+        "isHoliday": true,
+        "source": "مهر اجتماعی"
       }
     ],
     "1405-10-2": [
@@ -2390,6 +2426,18 @@
         ],
         "isHoliday": true,
         "source": "ایسنا اجتماعی"
+      },
+      {
+        "title": "تعطیلی مراکز معاینه فنی خودرو در کرج",
+        "reason": "به‌روزرسانی سامانه سیمفا",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "کرج"
+        ],
+        "isHoliday": true,
+        "source": "مهر اجتماعی"
       }
     ]
   },
