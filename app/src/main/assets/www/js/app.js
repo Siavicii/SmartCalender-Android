@@ -11,7 +11,7 @@ function safeStorageJson(key, fallback) {
 
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v82.0";
+  const VER = "v82.1";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -30,8 +30,7 @@ function safeStorageJson(key, fallback) {
       }
     }
     document.addEventListener("visibilitychange", () => {
-      const calActive = document.getElementById("view-cal")?.classList.contains("active");
-      document.body?.classList.toggle("atm-paused", document.hidden || !calActive);
+      document.body?.classList.toggle("atm-paused", !!document.hidden);
     });
   } catch (e) {}
 })();
@@ -702,10 +701,12 @@ async function loadBundledLocalHolidays() {
   if (location.protocol === "file:") return false;
   const localDoc = await fetchHolidayDoc("./holidays.json", 3000);
   if (!localDoc) return false;
+  const prevEmgDays = Object.keys((remoteIrHol && remoteIrHol.emergency) || {}).length;
   const merged = mergeHolidaysPayloads([localDoc], remoteIrHol);
   if (merged) {
+    const nextEmgDays = Object.keys(merged.emergency || {}).length;
     saveMergedHolidaysToStorage(merged, false);
-    if (typeof render === "function") render();
+    if (nextEmgDays !== prevEmgDays && typeof render === "function") render();
     return true;
   }
   return false;
@@ -2225,11 +2226,14 @@ function updateNavActivePill(instant = false) {
 }
 window.addEventListener("resize", () => updateNavActivePill(true));
 
+const _tabScrollMem = { cal: 0, mkt: 0, fal: 0, notes: 0 };
 function switchTab(t, swipeDir = 0){
   if (!TAB_ORDER.includes(t)) return;
   if (typeof triggerHaptic === "function") triggerHaptic("light");
   const targetView = document.getElementById("view-"+t);
   if (targetView && targetView.classList.contains("active")) return;
+
+  try { _tabScrollMem[activeTabId] = window.scrollY || 0; } catch (e) {}
 
   const prevIdx = TAB_ORDER.indexOf(activeTabId);
   const nextIdx = TAB_ORDER.indexOf(t);
@@ -2250,15 +2254,16 @@ function switchTab(t, swipeDir = 0){
   });
   document.querySelectorAll(".nbtn").forEach(b => b.classList.remove("act"));
 
-  if (t === "fal") {
+  // Pre-hydrate empty tab DOM synchronously from local cache if first visit so tab never slides in blank
+  if (t === "fal" && !document.getElementById("falContent")?.children.length) {
+    try { renderFal(true, false); } catch (e) {}
+  } else if (t === "mkt" && !lastMarketPayload) {
     try {
-      if (typeof fetchAiDailyFal === "function") {
-        fetchAiDailyFal(true, false);
-      } else {
-        if (typeof rollFreshFalEntropy === "function") rollFreshFalEntropy();
-        renderFal(true, false);
-      }
+      const cachedMkt = JSON.parse(localStorage.getItem(PWA_MKT_CACHE_KEY) || "null");
+      if (cachedMkt) renderMarket(cachedMkt, true);
     } catch (e) {}
+  } else if (t === "notes" && !document.getElementById("allNotesBox")?.children.length) {
+    try { renderAllNotes(); } catch (e) {}
   }
 
   if (targetView) {
@@ -2267,27 +2272,27 @@ function switchTab(t, swipeDir = 0){
   }
   const navBtn = document.getElementById("nav-"+t);
   if (navBtn) navBtn.classList.add("act");
-  document.body.classList.toggle("atm-paused", t !== "cal" || document.hidden);
+  document.body.classList.toggle("atm-paused", !!document.hidden);
   updateNavActivePill(false);
-  try { window.scrollTo(0, 0); } catch (e) {}
+  try { window.scrollTo({ top: _tabScrollMem[t] || 0, behavior: "instant" }); } catch (e) { try { window.scrollTo(0, 0); } catch (_) {} }
 
-  // Defer heavier DOM/network work until AFTER the 140ms tab transition completes so switching is 100% lag-free
+  // Defer heavier refresh/network work until AFTER the 210ms GPU tab transition completes
   if (window.__tabWorkTimer) clearTimeout(window.__tabWorkTimer);
   window.__tabWorkTimer = setTimeout(() => {
     if (activeTabId !== t) return;
-    if (t === "notes") {
+    if (t === "fal") {
+      try {
+        if (typeof fetchAiDailyFal === "function") fetchAiDailyFal(true, false);
+      } catch (e) {}
+    } else if (t === "notes") {
       try { renderAllNotes(); } catch (e) {}
     } else if (t === "mkt") {
-      try {
-        const cachedMkt = JSON.parse(localStorage.getItem(PWA_MKT_CACHE_KEY) || "null");
-        if (cachedMkt && !lastMarketPayload) renderMarket(cachedMkt, true);
-      } catch (e) {}
       if (Date.now() - lastMktTabFetchMs > 45000) {
         lastMktTabFetchMs = Date.now();
-        setTimeout(() => { if (activeTabId === "mkt") try { fetchMarket(false); } catch (e) {} }, 120);
+        setTimeout(() => { if (activeTabId === "mkt") try { fetchMarket(false); } catch (e) {} }, 80);
       }
     }
-  }, 180);
+  }, 220);
 }
 
 // Global horizontal swipe gesture to switch between the 4 main tabs smoothly
@@ -2345,6 +2350,23 @@ function switchTab(t, swipeDir = 0){
 
 let currentWeatherCode=null;
 let currentWeatherIsDay=true;
+(function hydrateCachedWeatherAtmOnBoot(){
+  try {
+    const rawCfg = safeStorageJson("cal_cfg_v4", {});
+    const cStr = String(rawCfg.city || "35.6892,51.3890,تهران");
+    const cParts = cStr.split(",");
+    const cName = cParts[2] || "تهران";
+    const cKey = `${Number(cParts[0]).toFixed(2)}_${Number(cParts[1]).toFixed(2)}`;
+    const wCached = safeStorageJson("w_cache_" + cKey, null) || safeStorageJson("w_cache_" + cName, null);
+    const cw = wCached && (wCached.current_weather || wCached.current);
+    if (cw) {
+      const code = cw.weathercode ?? cw.weather_code;
+      if (code !== undefined && code !== null) currentWeatherCode = Number(code);
+      if (cw.is_day !== undefined) currentWeatherIsDay = Number(cw.is_day) === 1;
+      else { const hr = new Date().getHours(); currentWeatherIsDay = hr >= 6 && hr < 18; }
+    }
+  } catch (e) {}
+})();
 function getSeasonMeta(jm){
   if(jm<=3)return{id:"spring",name:tr("بهار 🌸","بەهار 🌸","Spring 🌸"),colorIdx:1};
   if(jm<=6)return{id:"summer",name:tr("تابستان ☀️","هاوین ☀️","Summer ☀️"),colorIdx:4};
@@ -2528,11 +2550,15 @@ function applyAtmosphereSync(){
   body.classList.add(atmClass);
   buildWeatherAtmLayer(sceneKey, season.id);
 
+  const activeUiNow = document.documentElement.getAttribute("data-ui") || cfg.ui || "ios26";
+  const isFestNow = (activeUiNow === "nowruz" || activeUiNow === "christmas" || activeUiNow === "yalda" || activeUiNow === "birthday");
   const sysDark = isSystemDarkNow();
-  const isDark = (cfg.ui === "cyber" || cfg.ui === "amoled" || cfg.ui === "yalda") || cfg.theme === "dark" || (cfg.theme === "auto" && sysDark);
+  const isDark = (activeUiNow === "cyber" || activeUiNow === "amoled" || activeUiNow === "yalda") || cfg.theme === "dark" || (cfg.theme === "auto" && sysDark);
   const c = COLORS[targetColor] || COLORS[0];
-  document.documentElement.style.setProperty("--pri", isDark ? c.d : c.l);
-  document.documentElement.style.setProperty("--pri-bg", (isDark ? c.d : c.l) + "26");
+  if (!isFestNow) {
+    document.documentElement.style.setProperty("--pri", isDark ? c.d : c.l);
+    document.documentElement.style.setProperty("--pri-bg", (isDark ? c.d : c.l) + "26");
+  }
   if (window.AndroidBridge && window.AndroidBridge.syncWidgetTheme) {
     try { window.AndroidBridge.syncWidgetTheme(cfg.ui || "ios26", cfg.theme || "auto", isDark ? c.d : c.l, cfg.calType || "jalali", cfg.lang || "fa"); } catch (e) {}
   }
@@ -8041,12 +8067,17 @@ function initConvInputs(){
 }
 
 function switchConvSubTab(mode) {
-  const isDiff = mode === "diff";
-  document.getElementById("convTabConvert")?.classList.toggle("act", !isDiff);
+  const isConv = (mode !== "diff" && mode !== "age");
+  const isDiff = (mode === "diff");
+  const isAge  = (mode === "age");
+  document.getElementById("convTabConvert")?.classList.toggle("act", isConv);
   document.getElementById("convTabDiff")?.classList.toggle("act", isDiff);
-  if (document.getElementById("convSubConvert")) document.getElementById("convSubConvert").style.display = isDiff ? "none" : "flex";
+  document.getElementById("convTabAge")?.classList.toggle("act", isAge);
+  if (document.getElementById("convSubConvert")) document.getElementById("convSubConvert").style.display = isConv ? "flex" : "none";
   if (document.getElementById("convSubDiff")) document.getElementById("convSubDiff").style.display = isDiff ? "flex" : "none";
+  if (document.getElementById("convSubAge")) document.getElementById("convSubAge").style.display = isAge ? "flex" : "none";
   if (isDiff) initDiffInputs();
+  if (isAge && typeof window.initAgeCalcInputs === "function") window.initAgeCalcInputs();
 }
 
 function initDiffInputs() {
@@ -8911,33 +8942,7 @@ function renderFal(skipPostcard = false, animate = true){
 }
 
 initPwaInstallAndSw();
-(function initMinimalSplash(){
-  const el = document.getElementById("smartSplash");
-  if (!el) return;
-  const gNow = new Date();
-  const jNow = toJ(gNow.getFullYear(), gNow.getMonth() + 1, gNow.getDate());
-  const cType = (typeof cfg !== "undefined" && cfg?.calType) || "jalali";
-  const isKu = (cType === "kurdish" || cfg?.lang === "ku");
-  const isEn = (cfg?.lang === "en");
-
-  const dayEl = document.getElementById("splashDayNum");
-  const metaEl = document.getElementById("splashMetaRow");
-  const titleEl = document.getElementById("splashAppTitle");
-
-  if (dayEl) {
-    dayEl.textContent = cType === "gregorian" ? String(gNow.getDate()) : fa(jNow.jd);
-  }
-  if (metaEl) {
-    const mName = cType === "gregorian" ? GM_EN[gNow.getMonth()] : (isKu ? KM[jNow.jm - 1] : JM[jNow.jm - 1]);
-    const yDisp = cType === "gregorian" ? toLatDigits(gNow.getFullYear()) : (cType === "kurdish" ? fa(jNow.jy + 1321) : fa(jNow.jy));
-    metaEl.textContent = `${mName} ${yDisp}`;
-  }
-  if (titleEl) {
-    titleEl.textContent = isEn ? "Smart Calendar" : (isKu ? "ڕۆژژمێری زیرەک • Smart Cal" : "تقویم هوشمند • Smart Cal");
-  }
-
-  // Unified splash dismissal is handled smoothly by window.__dismissSmartSplash()
-})();
+// Splash screen title & subtitle are pre-hydrated synchronously in index.html for zero-flicker boot
 
 // Automatic GitHub Pages / Web Update Checker (detects new commits/updates without manual cache clear)
 (function(){
@@ -9126,12 +9131,7 @@ let gcalEvents = safeStorageJson(GCAL_STORE_KEY, []);
 let gcalAccessToken = "";
 
 try { applyCfg(); } catch(e) { console.error("applyCfg err:", e); }
-try {
-  var smr = document.getElementById("splashMetaRow");
-  if (smr && typeof tr === "function") {
-    smr.textContent = tr("تقویم هوشمند جامع", "ڕۆژژمێری زیرەکی گشتی", "Smart All-in-One Calendar");
-  }
-} catch(e) {}
+
 try { render(); } catch(e) { console.error("render err:", e); }
 try { document.documentElement.classList.add("app-ready"); } catch(e) {}
 try { requestAnimationFrame(() => updateNavActivePill(true)); } catch(e) {}
@@ -10498,6 +10498,7 @@ const CARD_LABELS = {
   weatherCard:   () => tr("🌤️ کارت آب‌وهوا", "🌤️ کارتی کەشوهەوا", "🌤️ Weather Card"),
   calCard:       () => tr("📅 کارت تقویم", "📅 کارتی ڕۆژژمێر", "📅 Calendar Card"),
   dayDetailCard: () => tr("📝 جزئیات روز و یادداشت", "📝 وردەکاریی ڕۆژ", "📝 Day Details & Notes"),
+  countdownCard: () => tr("⏳ روزشمار رویدادها", "⏳ ڕۆژژمێری بۆنەکان", "⏳ Event Countdowns"),
   monthEvCard:   () => tr("📌 مناسبت‌های ماه", "📌 بۆنەکانی مانگ", "📌 Month Events"),
   mktGoldBlock:  () => tr("🪙 بازار طلا و سکه", "🪙 بازاڕی زێڕ و سکە", "🪙 Gold & Coins"),
   mktFxBlock:    () => tr("💵 نرخ ارزهای خارجی", "💵 نرخی دراوەکان", "💵 Foreign Exchange"),
@@ -10639,7 +10640,7 @@ setTimeout(() => { try { applySavedCardOrders(); } catch (e) {} }, 60);
 
 
 // ====== IN-APP SMART UPDATE NOTIFIER (v70.3) ======
-const APP_CURRENT_VER = "82.0";
+const APP_CURRENT_VER = "82.1";
 let _pendingUpdateInfo = null;
 
 function cmpSemVer(a, b) {

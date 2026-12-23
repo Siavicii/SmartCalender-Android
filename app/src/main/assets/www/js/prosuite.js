@@ -1346,3 +1346,663 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 400));
   else setTimeout(boot, 400);
 })();
+
+/* =========================================================================
+   SmartCal v82.1 — Practical Daily Companion Suite (FA / KU / EN)
+   1) Smart Event Countdowns (Auto Milestones + Custom User Countdowns)
+   2) Share / Copy Selected Day Full Briefing Card
+   3) Focus Pomodoro Timer + 100% Offline WebAudio Ambient Soundscape
+   4) Daily Habit Tracker with 7-Day Visual Streak Strip
+   5) Exact Age & Life Stats Calculator (3rd tab in Converter Modal)
+   ========================================================================= */
+(function(){
+  const CD_KEY = "smartcal_countdowns_v1";
+  const HABIT_KEY = "smartcal_habits_v1";
+  const POMO_KEY = "smartcal_pomo_stats_v1";
+
+  const safeLoad = (k, fb) => {
+    try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) ?? fb) : fb; } catch { return fb; }
+  };
+  const safeSave = (k, v) => {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+  };
+  const getTodayJ = () => {
+    if (typeof tod !== "undefined" && tod && tod.jy) return tod;
+    const d = new Date();
+    return typeof toJ === "function" ? toJ(d.getFullYear(), d.getMonth() + 1, d.getDate()) : { jy: 1405, jm: 10, jd: 2 };
+  };
+  const fmtD = n => (typeof fa === "function") ? fa(n) : String(n);
+  const getMonthList = () => {
+    if (typeof cfg !== "undefined" && cfg?.lang === "ku" && typeof KM !== "undefined") return KM;
+    if (typeof getJM === "function") return getJM();
+    return ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+  };
+
+  // --- 1. SMART EVENT COUNTDOWNS ---
+  function initCountdownSelects() {
+    const dS = document.getElementById("cdDaySel");
+    const mS = document.getElementById("cdMonSel");
+    const yS = document.getElementById("cdYearSel");
+    if (!dS || !mS || !yS) return;
+    const tj = getTodayJ();
+    const keepD = dS.value || String(tj.jd);
+    const keepM = mS.value || String(tj.jm);
+    const keepY = yS.value || String(tj.jy);
+    dS.innerHTML = ""; mS.innerHTML = ""; yS.innerHTML = "";
+    for (let d = 1; d <= 31; d++) dS.innerHTML += `<option value="${d}">${fmtD(d)}</option>`;
+    getMonthList().forEach((m, i) => { mS.innerHTML += `<option value="${i + 1}">${fmtD(i + 1)} - ${m}</option>`; });
+    for (let y = tj.jy; y <= tj.jy + 6; y++) yS.innerHTML += `<option value="${y}">${fmtD(y)}</option>`;
+    dS.value = keepD; mS.value = keepM; yS.value = keepY;
+  }
+
+  window.toggleCountdownForm = function(forceState) {
+    const box = document.getElementById("cdFormBox");
+    if (!box) return;
+    const open = (typeof forceState === "boolean") ? forceState : (box.style.display === "none");
+    if (open) initCountdownSelects();
+    box.style.display = open ? "flex" : "none";
+    if (typeof triggerHaptic === "function") triggerHaptic("light");
+  };
+
+  window.saveCustomCountdown = function() {
+    const tit = (document.getElementById("cdTitleInp")?.value || "").trim();
+    if (!tit) {
+      if (typeof showAppNotice === "function") showAppNotice(tr("لطفاً عنوان رویداد را بنویسید.", "تکایە ناونیشانی بۆنەکە بنووسە.", "Please enter an event title."));
+      return;
+    }
+    const ico = document.getElementById("cdEmojiSel")?.value || "🎯";
+    const jy = Number(document.getElementById("cdYearSel")?.value);
+    const jm = Number(document.getElementById("cdMonSel")?.value);
+    const maxD = typeof mLen === "function" ? mLen(jy, jm) : 30;
+    const jd = Math.min(Number(document.getElementById("cdDaySel")?.value) || 1, maxD);
+    const list = safeLoad(CD_KEY, []);
+    list.push({ id: "cd_" + Date.now(), ico, title: tit, jy, jm, jd, createdJdn: typeof j2d === "function" ? j2d(getTodayJ().jy, getTodayJ().jm, getTodayJ().jd) : 0 });
+    safeSave(CD_KEY, list);
+    document.getElementById("cdTitleInp").value = "";
+    toggleCountdownForm(false);
+    renderCountdowns();
+  };
+
+  window.removeCustomCountdown = function(id, ev) {
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    const list = safeLoad(CD_KEY, []).filter(x => x && x.id !== id);
+    safeSave(CD_KEY, list);
+    if (typeof triggerHaptic === "function") triggerHaptic("light");
+    renderCountdowns();
+  };
+
+  window.jumpToCountdownDate = function(jy, jm, jd) {
+    if (typeof selectCalendarDay === "function" && typeof syncViewToCalType === "function") {
+      sel = { jy, jm, jd };
+      syncViewToCalType((cfg && cfg.calType) || "jalali");
+      render();
+      if (typeof triggerHaptic === "function") triggerHaptic("light");
+    }
+  };
+
+  function findNextOfficialHoliday(tj, todayJdn) {
+    if (typeof getEv !== "function" || typeof d2j !== "function") return null;
+    for (let step = 1; step <= 75; step++) {
+      const dt = d2j(todayJdn + step);
+      const evs = getEv(dt.jy, dt.jm, dt.jd) || [];
+      const hol = evs.find(e => e && e[1] === 1);
+      if (hol) {
+        const rawT = typeof trEvTitle === "function" ? trEvTitle(hol[0]) : String(hol[0]);
+        const cleanT = rawT.replace(/\s*\((?:تعطیل رسمی|Official Holiday|پشووی فەرمی)\)/g, "").trim();
+        return { ico: "🏖️", title: cleanT, jy: dt.jy, jm: dt.jm, jd: dt.jd, daysLeft: step, totalSpan: 30, builtin: true };
+      }
+    }
+    return null;
+  }
+
+  window.renderCountdowns = function() {
+    const box = document.getElementById("countdownListBox");
+    if (!box || typeof j2d !== "function") return;
+    const tj = getTodayJ();
+    const todayJdn = j2d(tj.jy, tj.jm, tj.jd);
+    const items = [];
+
+    // Built-in 1: Next Official Holiday
+    const nextHol = findNextOfficialHoliday(tj, todayJdn);
+    if (nextHol) items.push(nextHol);
+
+    // Built-in 2: Upcoming Nowruz (or Yalda in autumn)
+    if (tj.jm >= 7 && tj.jm <= 9) {
+      const yaldaJdn = j2d(tj.jy, 9, 30);
+      if (yaldaJdn >= todayJdn) {
+        items.push({ ico: "🍉", title: tr("شب یلدا", "شەوی یەڵدا", "Yalda Night"), jy: tj.jy, jm: 9, jd: 30, daysLeft: yaldaJdn - todayJdn, totalSpan: 90, builtin: true });
+      }
+    }
+    const nextNowruzYr = (tj.jm === 1 && tj.jd === 1) ? tj.jy : tj.jy + 1;
+    const nowruzJdn = j2d(nextNowruzYr, 1, 1);
+    items.push({
+      ico: "🌸",
+      title: tr(`نوروز ${fmtD(nextNowruzYr)}`, `نەورۆزی ${fmtD(nextNowruzYr + 1321)}`, `Nowruz ${nextNowruzYr}`),
+      jy: nextNowruzYr, jm: 1, jd: 1,
+      daysLeft: Math.max(0, nowruzJdn - todayJdn),
+      totalSpan: 365,
+      builtin: true
+    });
+
+    // Built-in 3: User's Birthday if configured
+    if (typeof birthCfg !== "undefined" && birthCfg && birthCfg.m && birthCfg.d) {
+      let by = tj.jy;
+      let bJdn = j2d(by, birthCfg.m, Math.min(birthCfg.d, mLen(by, birthCfg.m)));
+      if (bJdn < todayJdn) { by++; bJdn = j2d(by, birthCfg.m, Math.min(birthCfg.d, mLen(by, birthCfg.m))); }
+      items.push({
+        ico: "🎂",
+        title: tr("جشن تولد شما", "ڕۆژی لەدایکبوونت", "Your Birthday"),
+        jy: by, jm: birthCfg.m, jd: Math.min(birthCfg.d, mLen(by, birthCfg.m)),
+        daysLeft: bJdn - todayJdn,
+        totalSpan: 365,
+        builtin: true
+      });
+    }
+
+    // Custom User Countdowns
+    const custom = safeLoad(CD_KEY, []);
+    custom.forEach(c => {
+      if (!c || !c.jy) return;
+      const tJdn = j2d(c.jy, c.jm, c.jd);
+      const dl = tJdn - todayJdn;
+      if (dl < -7) return; // hide expired >7 days ago
+      const span = Math.max(7, tJdn - (c.createdJdn || (todayJdn - 14)));
+      items.push({ ...c, daysLeft: dl, totalSpan: span, builtin: false });
+    });
+
+    items.sort((a, b) => a.daysLeft - b.daysLeft);
+    const mArr = getMonthList();
+    const isKuCal = (typeof cfg !== "undefined" && (cfg.calType === "kurdish" || cfg.lang === "ku"));
+
+    box.innerHTML = items.slice(0, 6).map(it => {
+      const dl = it.daysLeft;
+      const badgeTxt = dl === 0
+        ? tr("🎉 امروز!", "🎉 ئەمڕۆ!", "🎉 Today!")
+        : (dl > 0
+          ? `${fmtD(dl)} ${tr("روز مانده", "ڕۆژ ماوە", "days left")}`
+          : `${fmtD(Math.abs(dl))} ${tr("روز پیش", "ڕۆژ پێش", "days ago")}`);
+      const pct = dl <= 0 ? 100 : Math.max(6, Math.min(96, Math.round((1 - dl / Math.max(1, it.totalSpan)) * 100)));
+      const dispY = isKuCal ? (it.jy + 1321) : it.jy;
+      const dateStr = `${fmtD(it.jd)} ${mArr[it.jm - 1]} ${fmtD(dispY)}`;
+      const safeEsc = typeof esc === "function" ? esc(it.title) : it.title;
+      return `<div class="cd-item" onclick="jumpToCountdownDate(${it.jy},${it.jm},${it.jd})">
+        <div class="cd-top">
+          <span class="cd-tit">${it.ico || "⏳"} ${safeEsc}</span>
+          <span class="cd-badge ${dl === 0 ? 'today' : ''}">${badgeTxt}</span>
+        </div>
+        <div class="cd-bar"><i style="width:${pct}%"></i></div>
+        <div class="cd-sub">
+          <span>📅 ${dateStr}</span>
+          ${!it.builtin ? `<button type="button" class="cd-del" onclick="removeCustomCountdown('${it.id}',event)" title="${tr('حذف','سڕینەوە','Remove')}">✕</button>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+  };
+
+  // --- 2. SHARE / COPY SELECTED DAY BRIEFING ---
+  window.shareSelectedDayBriefing = async function() {
+    const dt = (typeof sel !== "undefined" && sel) ? sel : getTodayJ();
+    const g = typeof toG === "function" ? toG(dt.jy, dt.jm, dt.jd) : { gy: 2026, gm: 12, gd: 23 };
+    const mFa = getMonthList()[dt.jm - 1];
+    const mKu = (typeof getKM === "function" ? getKM() : mFa)[dt.jm - 1];
+    const mEn = (typeof GM_EN !== "undefined" ? GM_EN : ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"])[g.gm - 1];
+    const wdIdx = typeof wDay === "function" ? wDay(dt.jy, dt.jm, dt.jd) : 0;
+    const wdName = typeof getWD_SAT === "function" ? getWD_SAT()[wdIdx] : "";
+
+    const lines = [
+      `📅 ${wdName} ${fmtD(dt.jd)} ${mFa} ${fmtD(dt.jy)}`,
+      `🏔️ ${fmtD(dt.jd)} ${mKu} ${fmtD(dt.jy + 1321)}  |  🌍 ${g.gd} ${mEn} ${g.gy}`
+    ];
+    if (typeof getEv === "function") {
+      const evs = getEv(dt.jy, dt.jm, dt.jd) || [];
+      if (evs.length) {
+        lines.push("📌 " + evs.map(e => (typeof trEvTitle === "function" ? trEvTitle(e[0]) : e[0])).join(" • "));
+      }
+    }
+    const wTempTxt = document.getElementById("wTemp")?.textContent?.trim();
+    const wCityTxt = document.getElementById("wCity")?.textContent?.trim();
+    if (wTempTxt && wTempTxt !== "--°" && wCityTxt) {
+      lines.push(`🌤️ ${wCityTxt}: ${wTempTxt}`);
+    }
+    lines.push("✨ Smart Cal");
+    const fullText = lines.join("\n");
+
+    if (navigator.share && !window.AndroidBridge) {
+      try { await navigator.share({ title: "Smart Cal", text: fullText }); return; } catch {}
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(fullText);
+    } catch {}
+    if (typeof showAppNotice === "function") {
+      showAppNotice(tr("✅ خلاصه کامل روز در حافظه (Clipboard) کپی شد!", "✅ کورتەی تەواوی ڕۆژ لە کلیپ‌بۆرد کۆپی کرا!", "✅ Day briefing copied to clipboard!"));
+    }
+  };
+
+  // --- 3. FOCUS POMODORO + 100% OFFLINE WEBAUDIO SOUNDSCAPE ---
+  let pomoTotalSec = 25 * 60;
+  let pomoRemSec = 25 * 60;
+  let pomoMode = "focus";
+  let pomoRunning = false;
+  let pomoEndTs = 0;
+  let pomoTickId = null;
+
+  let ambCtx = null, ambNodes = [], ambMode = "off";
+
+  function stopAmbientNodes() {
+    ambNodes.forEach(n => { try { if (n.stop) n.stop(); if (n.disconnect) n.disconnect(); } catch {} });
+    ambNodes = [];
+  }
+
+  window.setAmbientSound = function(mode, btn) {
+    ambMode = mode || "off";
+    document.querySelectorAll("[data-amb]").forEach(b => b.classList.toggle("act", b.getAttribute("data-amb") === ambMode));
+    stopAmbientNodes();
+    if (ambMode === "off") return;
+    try {
+      if (!ambCtx) ambCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ambCtx.state === "suspended") ambCtx.resume();
+      const sr = ambCtx.sampleRate;
+      const len = sr * 3;
+      const buf = ambCtx.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        if (ambMode === "rain") {
+          data[i] = white * 0.35;
+        } else {
+          lastOut = (lastOut + (0.02 * white)) / 1.02;
+          data[i] = lastOut * 2.8;
+        }
+      }
+      const src = ambCtx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      const filter = ambCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = ambMode === "rain" ? 1350 : (ambMode === "waves" ? 480 : 320);
+
+      const gain = ambCtx.createGain();
+      gain.gain.value = ambMode === "rain" ? 0.14 : 0.22;
+
+      if (ambMode === "waves") {
+        const lfo = ambCtx.createOscillator();
+        const lfoGain = ambCtx.createGain();
+        lfo.frequency.value = 0.14; // gentle 7-second ocean wave swell
+        lfoGain.gain.value = 0.13;
+        lfo.connect(lfoGain);
+        lfoGain.connect(gain.gain);
+        lfo.start();
+        ambNodes.push(lfo, lfoGain);
+      }
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ambCtx.destination);
+      src.start();
+      ambNodes.push(src, filter, gain);
+    } catch {}
+  };
+
+  function getTodayStatsKey() {
+    const tj = getTodayJ();
+    return `${tj.jy}-${tj.jm}-${tj.jd}`;
+  }
+
+  function renderPomoUI() {
+    const tEl = document.getElementById("pomoTimeTxt");
+    const mEl = document.getElementById("pomoModeLbl");
+    const bEl = document.getElementById("pomoToggleBtn");
+    const rEl = document.getElementById("pomoRingProg");
+    const sEl = document.getElementById("pomoStatsLine");
+    if (!tEl) return;
+    const mm = String(Math.floor(pomoRemSec / 60)).padStart(2, "0");
+    const ss = String(pomoRemSec % 60).padStart(2, "0");
+    tEl.textContent = fmtD(`${mm}:${ss}`);
+    if (mEl) {
+      mEl.textContent = pomoMode === "focus"
+        ? tr("تمرکز عمیق", "تەرکیزی قووڵ", "Deep Focus")
+        : (pomoMode === "short" ? tr("استراحت کوتاه", "پشووی کورت", "Short Break") : tr("استراحت بلند", "پشووی درێژ", "Long Break"));
+    }
+    if (bEl) {
+      bEl.textContent = pomoRunning
+        ? tr("⏸ توقف موقت", "⏸ وەستان", "⏸ Pause")
+        : tr("▶ شروع تمرکز", "▶ دەستپێکی تەرکیز", "▶ Start Focus");
+    }
+    if (rEl) {
+      const circ = 326.73;
+      const frac = Math.max(0, Math.min(1, pomoRemSec / Math.max(1, pomoTotalSec)));
+      rEl.style.strokeDashoffset = String((circ * (1 - frac)).toFixed(2));
+    }
+    if (sEl) {
+      const st = safeLoad(POMO_KEY, {});
+      const cur = st[getTodayStatsKey()] || { sessions: 0, mins: 0 };
+      sEl.textContent = tr(
+        `امروز: ${fmtD(cur.sessions)} جلسه تکمیل‌شده (${fmtD(cur.mins)} دقیقه تمرکز)`,
+        `ئەمڕۆ: ${fmtD(cur.sessions)} دانیشتن (${fmtD(cur.mins)} خولەک تەرکیز)`,
+        `Today: ${cur.sessions} session(s) (${cur.mins} min focused)`
+      );
+    }
+  }
+
+  window.setPomoPreset = function(mins, mode, btn) {
+    clearInterval(pomoTickId);
+    pomoRunning = false;
+    pomoMode = mode || "focus";
+    pomoTotalSec = mins * 60;
+    pomoRemSec = pomoTotalSec;
+    ["pomoPre25","pomoPre5","pomoPre15"].forEach(id => document.getElementById(id)?.classList.remove("act"));
+    if (btn) btn.classList.add("act");
+    if (typeof triggerHaptic === "function") triggerHaptic("light");
+    renderPomoUI();
+  };
+
+  window.togglePomoTimer = function() {
+    if (typeof triggerHaptic === "function") triggerHaptic("medium");
+    if (pomoRunning) {
+      pomoRemSec = Math.max(0, Math.ceil((pomoEndTs - Date.now()) / 1000));
+      pomoRunning = false;
+      clearInterval(pomoTickId);
+      renderPomoUI();
+      return;
+    }
+    if (pomoRemSec <= 0) pomoRemSec = pomoTotalSec;
+    pomoRunning = true;
+    pomoEndTs = Date.now() + pomoRemSec * 1000;
+    clearInterval(pomoTickId);
+    pomoTickId = setInterval(() => {
+      const left = Math.max(0, Math.ceil((pomoEndTs - Date.now()) / 1000));
+      pomoRemSec = left;
+      renderPomoUI();
+      if (left <= 0) {
+        clearInterval(pomoTickId);
+        pomoRunning = false;
+        if (pomoMode === "focus") {
+          const st = safeLoad(POMO_KEY, {});
+          const k = getTodayStatsKey();
+          const cur = st[k] || { sessions: 0, mins: 0 };
+          cur.sessions += 1;
+          cur.mins += Math.round(pomoTotalSec / 60);
+          st[k] = cur;
+          safeSave(POMO_KEY, st);
+        }
+        pomoRemSec = pomoTotalSec;
+        renderPomoUI();
+        if (typeof playAlarmTone === "function") playAlarmTone();
+        const doneTit = tr("⏱️ پایان جلسه تمرکز!", "⏱️ کۆتایی کاتی تەرکیز!", "⏱️ Focus Session Complete!");
+        const doneMsg = tr("خسته نباشید! زمان یک استراحت کوتاه است.", "دەستخۆش! کاتی پشوویەکی کورتە.", "Great job! Time for a short break.");
+        if (typeof showAppNotice === "function") showAppNotice(doneTit + " " + doneMsg);
+        try {
+          if (window.AndroidBridge && typeof window.AndroidBridge.showAlertNotification === "function") {
+            window.AndroidBridge.showAlertNotification(doneTit, doneMsg);
+          } else if ("Notification" in window && Notification.permission === "granted") {
+            new Notification(doneTit, { body: doneMsg });
+          }
+        } catch {}
+      }
+    }, 500);
+    renderPomoUI();
+  };
+
+  window.resetPomoTimer = function() {
+    clearInterval(pomoTickId);
+    pomoRunning = false;
+    pomoRemSec = pomoTotalSec;
+    if (typeof triggerHaptic === "function") triggerHaptic("light");
+    renderPomoUI();
+  };
+
+  window.switchFocusHabitTab = function(tab) {
+    const isF = tab !== "habits";
+    document.getElementById("fhTabFocus")?.classList.toggle("act", isF);
+    document.getElementById("fhTabHabits")?.classList.toggle("act", !isF);
+    const pF = document.getElementById("fhPaneFocus");
+    const pH = document.getElementById("fhPaneHabits");
+    if (pF) pF.style.display = isF ? "grid" : "none";
+    if (pH) pH.style.display = isF ? "none" : "flex";
+    if (!isF) renderHabits();
+    if (typeof triggerHaptic === "function") triggerHaptic("light");
+  };
+
+  window.openFocusStudioFromMenu = function() {
+    if (typeof switchTab === "function") switchTab("notes");
+    setTimeout(() => {
+      const el = document.getElementById("focusHabitStudio");
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 240);
+  };
+
+  // --- 4. DAILY HABIT TRACKER & 7-DAY STREAK ---
+  function getDefaultHabits() {
+    return [
+      { id: "hb_water", ico: "💧", fa: "نوشیدن ۸ لیوان آب", ku: "خواردنەوەی ٨ پەرداخ ئاو", en: "Drink 8 glasses of water", log: {} },
+      { id: "hb_read",  ico: "📖", fa: "۲۰ دقیقه مطالعه مفید", ku: "٢٠ خولەک خوێندنەوە", en: "20 min daily reading", log: {} },
+      { id: "hb_walk",  ico: "🏃", fa: "پیاده‌روی و تحرک روزانه", ku: "پیاسە و وەرزشی ڕۆژانە", en: "Daily walk & exercise", log: {} }
+    ];
+  }
+
+  function loadHabits() {
+    const saved = safeLoad(HABIT_KEY, null);
+    if (Array.isArray(saved)) return saved;
+    const defs = getDefaultHabits();
+    safeSave(HABIT_KEY, defs);
+    return defs;
+  }
+
+  window.addDailyHabit = function() {
+    const inp = document.getElementById("habitTitleInp");
+    const tit = (inp?.value || "").trim();
+    if (!tit) return;
+    const ico = document.getElementById("habitEmojiSel")?.value || "✨";
+    const list = loadHabits();
+    list.push({ id: "hb_" + Date.now(), ico, title: tit, log: {} });
+    safeSave(HABIT_KEY, list);
+    if (inp) inp.value = "";
+    if (typeof triggerHaptic === "function") triggerHaptic("light");
+    renderHabits();
+  };
+
+  window.toggleHabitToday = function(id) {
+    if (typeof j2d !== "function") return;
+    const tj = getTodayJ();
+    const tJdn = String(j2d(tj.jy, tj.jm, tj.jd));
+    const list = loadHabits();
+    const item = list.find(x => x && x.id === id);
+    if (!item) return;
+    if (!item.log || typeof item.log !== "object") item.log = {};
+    if (item.log[tJdn]) delete item.log[tJdn];
+    else item.log[tJdn] = 1;
+    safeSave(HABIT_KEY, list);
+    if (typeof triggerHaptic === "function") triggerHaptic("medium");
+    renderHabits();
+  };
+
+  window.deleteDailyHabit = function(id, ev) {
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    const list = loadHabits().filter(x => x && x.id !== id);
+    safeSave(HABIT_KEY, list);
+    renderHabits();
+  };
+
+  window.renderHabits = function() {
+    const box = document.getElementById("habitListBox");
+    if (!box || typeof j2d !== "function") return;
+    const tj = getTodayJ();
+    const todayJdn = j2d(tj.jy, tj.jm, tj.jd);
+    const l = (typeof cfg !== "undefined" && cfg?.lang) || "fa";
+    const list = loadHabits();
+
+    if (!list.length) {
+      box.innerHTML = `<div style="font-size:11.5px;color:var(--sec);text-align:center;padding:8px">${tr("اولین عادت روزانه خود را از کادر بالا اضافه کنید.", "یەکەم خووی ڕۆژانەت لە سەرەوە زیاد بکە.", "Add your first daily habit above.")}</div>`;
+      return;
+    }
+
+    box.innerHTML = list.map(h => {
+      const log = h.log || {};
+      const doneToday = !!log[String(todayJdn)];
+      let streak = 0;
+      let cursor = doneToday ? todayJdn : (todayJdn - 1);
+      while (log[String(cursor)]) { streak++; cursor--; }
+
+      let dotsHtml = "";
+      for (let d = 6; d >= 0; d--) {
+        const on = !!log[String(todayJdn - d)];
+        dotsHtml += `<span class="habit-dot ${on ? 'on' : ''}"></span>`;
+      }
+      const dispTitle = h.title || h[l] || h.fa || "";
+      const safeEsc = typeof esc === "function" ? esc(dispTitle) : dispTitle;
+      return `<div class="habit-row ${doneToday ? 'done-today' : ''}">
+        <div class="habit-main" onclick="toggleHabitToday('${h.id}')">
+          <span class="habit-chk">${doneToday ? "✓" : ""}</span>
+          <span class="habit-tit">${h.ico || "✨"} ${safeEsc}</span>
+        </div>
+        <div class="habit-meta">
+          <div class="habit-dots" title="${tr('۷ روز اخیر','٧ ڕۆژی ڕابردوو','Last 7 days')}">${dotsHtml}</div>
+          <span class="habit-streak">🔥 ${fmtD(streak)}</span>
+          <button type="button" class="cd-del" onclick="deleteDailyHabit('${h.id}',event)" title="${tr('حذف','سڕینەوە','Delete')}">✕</button>
+        </div>
+      </div>`;
+    }).join("");
+  };
+
+  // --- 5. EXACT AGE & LIFE STATS CALCULATOR ---
+  window.initAgeCalcInputs = function() {
+    const dS = document.getElementById("ageDaySel");
+    const mS = document.getElementById("ageMonSel");
+    const yS = document.getElementById("ageYearSel");
+    if (!dS || !mS || !yS) return;
+    const tj = getTodayJ();
+    const defY = (typeof birthCfg !== "undefined" && birthCfg?.y) ? birthCfg.y : 1378;
+    const defM = (typeof birthCfg !== "undefined" && birthCfg?.m) ? birthCfg.m : 1;
+    const defD = (typeof birthCfg !== "undefined" && birthCfg?.d) ? birthCfg.d : 1;
+    const keepD = dS.value || String(defD);
+    const keepM = mS.value || String(defM);
+    const keepY = yS.value || String(defY);
+    dS.innerHTML = ""; mS.innerHTML = ""; yS.innerHTML = "";
+    for (let d = 1; d <= 31; d++) dS.innerHTML += `<option value="${d}">${fmtD(d)}</option>`;
+    getMonthList().forEach((m, i) => { mS.innerHTML += `<option value="${i + 1}">${fmtD(i + 1)} - ${m}</option>`; });
+    for (let y = tj.jy; y >= 1300; y--) yS.innerHTML += `<option value="${y}">${fmtD(y)}</option>`;
+    dS.value = keepD; mS.value = keepM; yS.value = keepY;
+  };
+
+  window.openAgeCalculatorModal = function() {
+    if (typeof initConvInputs === "function") initConvInputs();
+    if (typeof switchConvSubTab === "function") switchConvSubTab("age");
+    initAgeCalcInputs();
+    calcExactAgeStats();
+    if (typeof pushModalState === "function") pushModalState();
+    document.getElementById("convModal")?.classList.add("open");
+  };
+
+  window.calcExactAgeStats = function() {
+    const resEl = document.getElementById("ageStatsRes");
+    if (!resEl || typeof j2d !== "function" || typeof toG !== "function") return;
+    const by = Number(document.getElementById("ageYearSel")?.value) || 1378;
+    const bm = Number(document.getElementById("ageMonSel")?.value) || 1;
+    const bd = Math.min(Number(document.getElementById("ageDaySel")?.value) || 1, mLen(by, bm));
+    const tj = getTodayJ();
+    const bJdn = j2d(by, bm, bd);
+    const tJdn = j2d(tj.jy, tj.jm, tj.jd);
+    if (bJdn > tJdn) {
+      resEl.textContent = tr("تاریخ تولد نمی‌تواند در آینده باشد!", "ڕێکەوتی لەدایکبوون نابێت لە داهاتوودا بێت!", "Birth date cannot be in the future!");
+      return;
+    }
+    let yrs = tj.jy - by, mos = tj.jm - bm, days = tj.jd - bd;
+    if (days < 0) {
+      const prevM = tj.jm === 1 ? 12 : tj.jm - 1;
+      const prevY = tj.jm === 1 ? tj.jy - 1 : tj.jy;
+      days += mLen(prevY, prevM);
+      mos--;
+    }
+    if (mos < 0) { mos += 12; yrs--; }
+
+    const totalDays = tJdn - bJdn;
+    const totalHours = totalDays * 24;
+    const birthWd = typeof getWD_SAT === "function" ? getWD_SAT()[wDay(by, bm, bd)] : "";
+    const bg = toG(by, bm, bd);
+    const gMonths = typeof GM_EN !== "undefined" ? GM_EN : ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+    let nextBy = tj.jy;
+    let nextJdn = j2d(nextBy, bm, Math.min(bd, mLen(nextBy, bm)));
+    if (nextJdn < tJdn) { nextBy++; nextJdn = j2d(nextBy, bm, Math.min(bd, mLen(nextBy, bm))); }
+    const nextBdayLeft = nextJdn - tJdn;
+
+    const fmtN = n => typeof fmtNum === "function" ? fmtNum(n) : fmtD(n);
+    resEl.innerHTML = `
+      <div style="font-size:13.5px;font-weight:800;color:var(--pri)">
+        🎂 ${fmtD(yrs)} ${tr("سال و","ساڵ و","yr,")} ${fmtD(mos)} ${tr("ماه و","مانگ و","mo,")} ${fmtD(days)} ${tr("روز","ڕۆژ","days")}
+      </div>
+      <div style="font-size:11.5px;color:var(--sec);margin-top:3px">
+        🌍 ${bg.gd} ${gMonths[bg.gm - 1]} ${bg.gy}  •  🏔️ ${fmtD(bd)} ${(typeof getKM === "function" ? getKM() : getMonthList())[bm - 1]} ${fmtD(by + 1321)}
+      </div>
+      <div class="age-stat-grid">
+        <div class="age-stat-box"><b>${birthWd}</b><span>${tr("روز تولد در هفته","ڕۆژی لەدایکبوون","Born on")}</span></div>
+        <div class="age-stat-box"><b>${nextBdayLeft === 0 ? "🎉" : fmtD(nextBdayLeft) + " " + tr("روز","ڕۆژ","days")}</b><span>${tr("تا تولد بعدی","تا لەدایکبوونی داهاتوو","To next birthday")}</span></div>
+        <div class="age-stat-box"><b>${fmtN(totalDays)}</b><span>${tr("کل روزهای زندگی","کۆی ڕۆژانی تەمەن","Total days lived")}</span></div>
+        <div class="age-stat-box"><b>${fmtN(totalHours)}</b><span>${tr("کل ساعات زندگی","کۆی کاتژمێرەکان","Total hours lived")}</span></div>
+      </div>
+    `;
+  };
+
+  // --- 6. HOOK TRILINGUAL LOCALIZATION & RENDER UPDATES ---
+  function localizeCompanionFeatures() {
+    const s = (id, faT, kuT, enT) => { const el = document.getElementById(id); if (el) el.textContent = tr(faT, kuT, enT); };
+    const p = (id, faT, kuT, enT) => { const el = document.getElementById(id); if (el) el.placeholder = tr(faT, kuT, enT); };
+    const ti = (id, faT, kuT, enT) => { const el = document.getElementById(id); if (el) el.title = tr(faT, kuT, enT); };
+
+    s("topToolAgeTxt", "محاسبه سن دقیق", "هەژماری تەمەنی ورد", "Exact Age Calc");
+    ti("openAgeCalcTool", "محاسبه دقیق سن، روز تولد و آمار زندگی", "هەژمارکردنی وردی تەمەن و ڕۆژی لەدایکبوون", "Exact age, birth weekday & life stats");
+    s("topToolFocusTxt", "تمرکز و عادت‌ها", "تەرکیز و خووەکان", "Focus & Habits");
+    ti("openFocusTool", "تایمر تمرکز پومودورو، صدای محیطی و عادت‌های روزانه", "تایمەری تەرکیز، دەنگی ئارام و خووەکانی ڕۆژانە", "Pomodoro focus timer, ambient sound & daily habits");
+
+    s("shareDayBriefBtn", "📤 اشتراک", "📤 هاوبەشی", "📤 Share");
+    ti("shareDayBriefBtn", "اشتراک‌گذاری یا کپی خلاصه کامل این روز", "هاوبەشکردن یان کۆپیی کورتەی ئەم ڕۆژە", "Share or copy full summary of this day");
+
+    s("cdCardTitle", "⏳ روزشمار رویدادها و مناسبت‌های پیش‌رو", "⏳ ڕۆژژمێری بۆنە و ئامانجەکانی داهاتوو", "⏳ Upcoming Events & Milestones");
+    s("cdCardSub", "شمارش معکوس هوشمند تا تعطیلات، نوروز و هدف‌های شخصی شما", "ژماردنەوەی پێچەوانە تا پشوو، نەورۆز و ئامانجەکانت", "Live countdowns to holidays, Nowruz & your personal goals");
+    s("cdToggleAddBtn", "➕ روزشمار", "➕ ڕۆژژمێر", "➕ Add");
+    p("cdTitleInp", "عنوان رویداد (مثلاً: سفر، آزمون، تحویل پروژه...)", "ناونیشانی بۆنە (گەشت، تاقیکردنەوە، پڕۆژە...)", "Event title (e.g. Trip, Exam, Project deadline...)");
+    s("cdCancelBtn", "انصراف", "هەڵوەشاندنەوە", "Cancel");
+    s("cdSaveBtn", "💾 ثبت روزشمار", "💾 تۆمارکردن", "💾 Save Countdown");
+
+    s("fhStudioTitle", "⏱️ استودیو تمرکز پومودورو و عادت‌های روزانه", "⏱️ ستۆدیۆی تەرکیز و خووەکانی ڕۆژانە", "⏱️ Focus Pomodoro & Daily Habits");
+    s("fhStudioSub", "تایمر تمرکز با صدای محیطی آفلاین + زنجیره پیوستگی عادت‌ها", "تایمەری تەرکیز بە دەنگی ئارامی ئۆفلاین + زنجیرەی خووەکان", "Focus timer with offline ambient sound + daily habit streaks");
+    s("fhTabFocus", "⏱️ تمرکز", "⏱️ تەرکیز", "⏱️ Focus");
+    s("fhTabHabits", "🔥 عادت‌ها", "🔥 خووەکان", "🔥 Habits");
+    s("pomoPre25", "🎯 ۲۵ دقیقه", "🎯 ٢٥ خولەک", "🎯 25m");
+    s("pomoPre5", "☕ ۵ دقیقه", "☕ ٥ خولەک", "☕ 5m");
+    s("pomoPre15", "🌿 ۱۵ دقیقه", "🌿 ١٥ خولەک", "🌿 15m");
+    s("pomoSoundLbl", "🎧 صدای محیطی:", "🎧 دەنگی ژینگەیی:", "🎧 Ambient:");
+    s("ambBtnOff", "🔇 خاموش", "🔇 بێدەنگ", "🔇 Off");
+    s("ambBtnRain", "🌧️ باران", "🌧️ باران", "🌧️ Rain");
+    s("ambBtnWaves", "🌊 موج دریا", "🌊 شەپۆل", "🌊 Waves");
+    s("ambBtnFocus", "🧘 نویز عمیق", "🧘 نۆیزی قووڵ", "🧘 Deep");
+    p("habitTitleInp", "عادت روزانه جدید (مثلاً: ۲۰ دقیقه مطالعه)...", "خووی ڕۆژانەی نوێ (بۆ نموونە: ٢٠ خولەک خوێندنەوە)...", "New daily habit (e.g. 20 min reading)...");
+
+    s("convTabAge", "🎂 سن دقیق", "🎂 تەمەنی ورد", "🎂 Exact Age");
+    s("ageBirthLbl", "تاریخ تولد (شمسی):", "ڕێکەوتی لەدایکبوون (هەتاوی):", "Birth Date (Jalali):");
+    s("calcAgeBtn", "🎂 محاسبه دقیق سن و آمار زندگی", "🎂 هەژمارکردنی وردی تەمەن", "🎂 Calculate Exact Age & Stats");
+    const ageRes = document.getElementById("ageStatsRes");
+    if (ageRes && !ageRes.querySelector(".age-stat-grid")) {
+      ageRes.textContent = tr("تاریخ تولد را انتخاب کنید", "ڕێکەوتی لەدایکبوون هەڵبژێرە", "Select your birth date");
+    }
+
+    initCountdownSelects();
+    initAgeCalcInputs();
+    if (ageRes && ageRes.querySelector(".age-stat-grid")) calcExactAgeStats();
+    renderCountdowns();
+    renderPomoUI();
+    renderHabits();
+  }
+
+  const _prevProLang = window.applyProSuiteLanguageUI;
+  window.applyProSuiteLanguageUI = function() {
+    if (typeof _prevProLang === "function") _prevProLang.apply(this, arguments);
+    try { localizeCompanionFeatures(); } catch {}
+  };
+
+  setTimeout(() => {
+    try { localizeCompanionFeatures(); } catch {}
+  }, 180);
+})();

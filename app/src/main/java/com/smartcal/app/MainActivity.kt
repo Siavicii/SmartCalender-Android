@@ -260,9 +260,12 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, true)
         enableHighRefreshRate()
         val isNightNow = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val bootBgColor = if (isNightNow) Color.parseColor("#0F172A") else Color.parseColor("#F4F6FA")
+        val defaultBootBg = if (isNightNow) Color.parseColor("#0F172A") else Color.parseColor("#F4F6FA")
+        val iconPrefs = getSharedPreferences("smartcal_icon_prefs", Context.MODE_PRIVATE)
+        val bootBgColor = if (iconPrefs.contains("boot_bg_color")) iconPrefs.getInt("boot_bg_color", defaultBootBg) else defaultBootBg
+        val isLightBootBg = ColorUtils.calculateLuminance(bootBgColor) > 0.45
         window.decorView.setBackgroundColor(bootBgColor)
-        applySystemBars(bootBgColor, !isNightNow)
+        applySystemBars(bootBgColor, isLightBootBg)
         webView = WebView(this).apply {
             setBackgroundColor(bootBgColor)
             setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
@@ -770,6 +773,10 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 try {
                     val parsedColor = Color.parseColor(hexColor)
+                    getSharedPreferences("smartcal_icon_prefs", Context.MODE_PRIVATE)
+                        .edit().putInt("boot_bg_color", parsedColor).apply()
+                    window.decorView.setBackgroundColor(parsedColor)
+                    if (this@MainActivity::webView.isInitialized) webView.setBackgroundColor(parsedColor)
                     // Use actual color luminance so light backgrounds ALWAYS get dark/black icons
                     val isLightBg = ColorUtils.calculateLuminance(parsedColor) > 0.45
                     applySystemBars(parsedColor, isLightBg)
@@ -1478,7 +1485,7 @@ class MainActivity : AppCompatActivity() {
                         connectTimeout = 9000
                         readTimeout = 9000
                         requestMethod = "GET"
-                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 17) SmartCal/82.0")
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 17) SmartCal/82.1")
                     }
                     if (conn.responseCode in 200..299) {
                         readBoundedText(conn.inputStream)

@@ -808,13 +808,13 @@ body.atm-cloudy { background-image: linear-gradient(180deg, rgba(100,116,139,0.2
 body.atm-fog { background-image: linear-gradient(180deg, rgba(148,163,184,0.32) 0%, rgba(100,116,139,0.18) 50%, rgba(148,163,184,0.10) 100%) !important; }
 
 /* Cohesive Weather Card Atmospheric Sheen */
-body.atm-rain #weatherCard { border-color: rgba(56,189,248,0.42); box-shadow: 0 8px 24px -10px rgba(14,116,144,0.35); }
-body.atm-storm #weatherCard { border-color: rgba(129,140,248,0.50); box-shadow: 0 8px 26px -10px rgba(67,56,202,0.45); }
-body.atm-snow #weatherCard { border-color: rgba(186,230,253,0.58); box-shadow: 0 8px 24px -10px rgba(56,189,248,0.32); }
-body.atm-clear #weatherCard { border-color: rgba(245,158,11,0.42); box-shadow: 0 8px 24px -10px rgba(245,158,11,0.28); }
-body.atm-night-clear #weatherCard { border-color: rgba(129,140,248,0.40); box-shadow: 0 8px 24px -10px rgba(79,70,229,0.30); }
-body.atm-fog #weatherCard { border-color: rgba(148,163,184,0.45); }
-body.atm-cloudy #weatherCard { border-color: rgba(148,163,184,0.36); }
+body.atm-rain #weatherCard, body.atm-rain .view.active > .card:first-child { border-color: rgba(56,189,248,0.42); box-shadow: 0 8px 24px -10px rgba(14,116,144,0.35); }
+body.atm-storm #weatherCard, body.atm-storm .view.active > .card:first-child { border-color: rgba(129,140,248,0.50); box-shadow: 0 8px 26px -10px rgba(67,56,202,0.45); }
+body.atm-snow #weatherCard, body.atm-snow .view.active > .card:first-child { border-color: rgba(186,230,253,0.58); box-shadow: 0 8px 24px -10px rgba(56,189,248,0.32); }
+body.atm-clear #weatherCard, body.atm-clear .view.active > .card:first-child { border-color: rgba(245,158,11,0.42); box-shadow: 0 8px 24px -10px rgba(245,158,11,0.28); }
+body.atm-night-clear #weatherCard, body.atm-night-clear .view.active > .card:first-child { border-color: rgba(129,140,248,0.40); box-shadow: 0 8px 24px -10px rgba(79,70,229,0.30); }
+body.atm-fog #weatherCard, body.atm-fog .view.active > .card:first-child { border-color: rgba(148,163,184,0.45); }
+body.atm-cloudy #weatherCard, body.atm-cloudy .view.active > .card:first-child { border-color: rgba(148,163,184,0.36); }
 
 /* Dedicated GPU-Only Living Weather & Season Visual Layer */
 #weatherAtmLayer {
@@ -968,7 +968,7 @@ body.atm-paused #weatherAtmLayer * {
 
 
 
-/* Sleek Minimalist Splash Screen (Seamless Edge-to-Edge, No Boxy Square) */
+/* Sleek Zero-Flicker Splash Screen (Pre-hydrated Theme Match, GPU Smooth Cross-Reveal) */
 #smartSplash {
   position: fixed;
   inset: 0;
@@ -977,74 +977,64 @@ body.atm-paused #weatherAtmLayer * {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 15px;
   background: var(--bg, #F4F6FA);
   color: var(--txt, #0F172A);
-  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s ease;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.32s ease;
   will-change: opacity, transform;
   pointer-events: auto;
   padding: env(safe-area-inset-top, 0px) 24px env(safe-area-inset-bottom, 0px);
 }
-@media (prefers-color-scheme: dark) {
-  #smartSplash { background: var(--bg, #0F172A); color: var(--txt, #F8FAFC); }
+[data-theme="dark"] #smartSplash {
+  background: var(--bg, #0F172A);
+  color: var(--txt, #F8FAFC);
 }
 #smartSplash.hide {
   opacity: 0;
-  transform: scale(1.045);
+  transform: translate3d(0, 0, 0) scale(1.02);
   visibility: hidden;
   pointer-events: none;
 }
 .splash-emblem {
-  width: 78px;
-  height: 78px;
+  width: 76px;
+  height: 76px;
   border-radius: 22px;
   background: #1F2B3B;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22);
-  opacity: 0;
-  transform: scale(0.82) translateY(8px);
-  animation: splashLogoIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.24);
+  transform: scale(0.95);
+  animation: splashLogoIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .splash-emblem svg {
-  width: 48px;
-  height: 48px;
-  animation: splashCalPulse 1.6s ease-in-out infinite;
-}
-@keyframes splashCalPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.06); }
+  width: 46px;
+  height: 46px;
 }
 .splash-title {
   font-family: 'Plus Jakarta Sans', 'Vazirmatn', 'Inter', sans-serif;
-  font-size: 19px;
+  font-size: 18.5px;
   font-weight: 800;
   letter-spacing: -0.3px;
   color: var(--txt, #0F172A);
-  opacity: 0;
-  transform: translateY(8px);
-  animation: splashTextIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards;
 }
 .splash-sub-row {
   font-family: 'Vazirmatn', 'Plus Jakarta Sans', sans-serif;
   font-size: 12px;
   font-weight: 600;
   color: var(--sec, #64748B);
-  margin-top: -10px;
-  opacity: 0;
-  animation: splashTextIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.22s forwards;
+  margin-top: -9px;
 }
 .splash-bar {
-  width: 84px;
+  width: 82px;
   height: 3.5px;
   border-radius: 99px;
-  background: rgba(100, 116, 139, 0.2);
+  background: rgba(100, 116, 139, 0.22);
   overflow: hidden;
   position: relative;
   margin-top: 2px;
-  opacity: 0;
-  animation: splashTextIn 0.4s ease 0.24s forwards;
 }
 .splash-bar::after {
   content: "";
@@ -1053,28 +1043,19 @@ body.atm-paused #weatherAtmLayer * {
   width: 44%;
   border-radius: 99px;
   background: var(--pri, #1B6EF3);
-  animation: splashSlide 0.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: splashSlide 0.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 .app {
-  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 body.app-booting .app {
   opacity: 0;
-  transform: translateY(12px);
+  transform: translate3d(0, 8px, 0);
 }
-html[data-boot-dark="1"],
-html[data-boot-dark="1"] body,
-html[data-boot-dark="1"] #smartSplash {
-  background: #0F172A !important;
-  color: #F8FAFC !important;
-}
-html[data-boot-dark="1"] .splash-title { color: #F8FAFC !important; }
-html[data-boot-dark="1"] .splash-sub-row { color: #94A3B8 !important; }
 @keyframes splashLogoIn {
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-@keyframes splashTextIn {
-  to { opacity: 1; transform: translateY(0); }
+  to { transform: scale(1); }
 }
 @keyframes splashSlide {
   0% { transform: translateX(-110%); }
@@ -1901,34 +1882,10 @@ body.layout-edit-mode #layoutEditBanner {
 /* =========================================================================
    FLUID MOTION & SPRING ANIMATION ENGINE (SPLASH, TABS, CALENDAR, MODALS)
    ========================================================================= */
-#smartSplash {
-  transition: opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
-              visibility 0.58s ease !important;
-}
-.app {
-  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.52s cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-body.app-booting .app {
-  opacity: 0;
-  transform: translateY(14px) scale(0.988);
-}
-
-/* Smooth Tab View Transitions */
+/* Unified Smooth Tab View Transitions (120Hz GPU Directional Glide, Zero Empty-Frame Blink) */
 @keyframes viewSmoothIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-.view.active {
-  animation: viewSmoothIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
+  from { opacity: 0.62; transform: translate3d(0, 7px, 0); }
+  to   { opacity: 1;    transform: translate3d(0, 0, 0); }
 }
 .nbtn {
   transition: background 0.24s cubic-bezier(0.22, 1, 0.36, 1),
@@ -2011,23 +1968,12 @@ body.app-booting .app {
    INSTANT ZERO-LAG TAB SWITCHING & HORIZONTAL SWIPE TRANSITIONS
    ========================================================================= */
 @keyframes tabSlideInFromLeft {
-  from { opacity: 0.35; transform: translate3d(-24px, 0, 0); }
+  from { opacity: 0.62; transform: translate3d(-14px, 0, 0); }
   to   { opacity: 1;    transform: translate3d(0, 0, 0); }
 }
 @keyframes tabSlideInFromRight {
-  from { opacity: 0.35; transform: translate3d(24px, 0, 0); }
+  from { opacity: 0.62; transform: translate3d(14px, 0, 0); }
   to   { opacity: 1;    transform: translate3d(0, 0, 0); }
-}
-.view.active {
-  animation: viewSmoothIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
-  contain: layout style;
-}
-.view.active.tab-dir-left {
-  animation: tabSlideInFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.view.active.tab-dir-right {
-  animation: tabSlideInFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .nbtn {
   touch-action: manipulation;
@@ -2792,11 +2738,6 @@ button, .ibtn, .nbtn, .dcell, .m-ev, .tag, .pill, .fchip, .w-city-btn {
 }
 .view {
   contain: layout style;
-  will-change: transform, opacity;
-}
-.view.active {
-  animation-duration: 0.16s !important;
-  animation-timing-function: cubic-bezier(0.2, 0.85, 0.3, 1) !important;
 }
 .nav, .bnav, nav.nav {
   background: var(--card) !important;
@@ -2812,10 +2753,7 @@ html, body {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
-.view.active {
-  animation-duration: 0.14s !important;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
+
 
 /* v71.0 Zero-Block Cold Start & Lag-Free Market/Tab Switching */
 .card {
@@ -2956,22 +2894,15 @@ html:not(.app-ready) .view.active {
   transform: translateY(-1px) scale(1.06);
 }
 
-/* Silky Cross-Fade + Subtle Depth Tab Transition (Zero horizontal jump) */
-@keyframes liquidTabIn {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.988);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
+/* Unified 120Hz Directional Tab Glide + Cross-Fade (Zero Opacity-0 Flash) */
+.view.active {
+  animation: viewSmoothIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.view.active,
-.view.active.tab-dir-left,
+.view.active.tab-dir-left {
+  animation: tabSlideInFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 .view.active.tab-dir-right {
-  animation: liquidTabIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both !important;
-  will-change: transform, opacity;
+  animation: tabSlideInFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Tactile micro-press on interactive buttons */
@@ -3550,4 +3481,261 @@ html:not(.app-ready) .view.active {
   .bar .actions > .ibtn,
   .bar .actions > .top-tools-wrap { flex: 0 0 auto; }
   .bar .actions > .top-tools-wrap > .ibtn { width: auto; }
+}
+
+/* =========================================================================
+   v82.1 NEW FEATURES: SMART COUNTDOWNS, POMODORO RING, HABIT STREAKS & AGE STATS
+   ========================================================================= */
+.cd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.cd-item {
+  position: relative;
+  background: var(--sub);
+  border: 1px solid var(--brd);
+  border-radius: 14px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.18s ease;
+}
+.cd-item:hover { border-color: color-mix(in srgb, var(--pri) 45%, var(--brd)); }
+.cd-item:active { transform: scale(0.98); }
+.cd-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.cd-tit {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--txt);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cd-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--pri-bg);
+  color: var(--pri);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.cd-badge.today {
+  background: rgba(16, 185, 129, 0.18);
+  color: var(--grn, #10B981);
+}
+.cd-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--sec);
+}
+.cd-bar {
+  height: 4px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--txt) 9%, transparent);
+  overflow: hidden;
+}
+.cd-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--pri), #10B981);
+}
+.cd-del {
+  border: none;
+  background: transparent;
+  color: var(--sec);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+}
+.cd-del:hover { color: var(--hol); }
+
+/* Focus Pomodoro + Ambient Soundscape */
+.fh-focus-pane {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 12px;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--brd);
+  border-radius: 15px;
+  padding: 11px 12px;
+}
+@media (max-width: 390px) {
+  .fh-focus-pane { grid-template-columns: 1fr; justify-items: center; }
+}
+.pomo-ring-wrap {
+  position: relative;
+  width: 106px;
+  height: 106px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pomo-svg {
+  width: 106px;
+  height: 106px;
+  transform: rotate(-90deg);
+}
+.pomo-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--txt) 10%, transparent);
+  stroke-width: 7.5;
+}
+.pomo-prog {
+  fill: none;
+  stroke: var(--pri);
+  stroke-width: 7.5;
+  stroke-linecap: round;
+  stroke-dasharray: 326.73;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.45s ease;
+}
+.pomo-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.pomo-time {
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--txt);
+  line-height: 1.1;
+}
+.pomo-mode-lbl {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--sec);
+  margin-top: 2px;
+}
+.pomo-controls-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.pomo-sound-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+/* Daily Habit Tracker & 7-Day Streak */
+.habit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: var(--card);
+  border: 1px solid var(--brd);
+}
+.habit-row.done-today {
+  border-color: color-mix(in srgb, var(--grn, #10B981) 45%, var(--brd));
+  background: color-mix(in srgb, var(--grn, #10B981) 7%, var(--card));
+}
+.habit-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.habit-chk {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1.8px solid var(--brd);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
+  background: var(--sub);
+}
+.habit-row.done-today .habit-chk {
+  background: var(--grn, #10B981);
+  border-color: var(--grn, #10B981);
+  color: #fff;
+}
+.habit-tit {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.habit-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.habit-dots {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.habit-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--txt) 14%, transparent);
+}
+.habit-dot.on {
+  background: var(--grn, #10B981);
+  box-shadow: 0 0 5px rgba(16, 185, 129, 0.45);
+}
+.habit-streak {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #F59E0B;
+  background: rgba(245, 158, 11, 0.14);
+  padding: 2px 6px;
+  border-radius: 99px;
+}
+.age-stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.age-stat-box {
+  background: var(--card);
+  border: 1px solid var(--brd);
+  border-radius: 11px;
+  padding: 7px 9px;
+  text-align: center;
+}
+.age-stat-box b {
+  display: block;
+  font-size: 13px;
+  color: var(--pri);
+}
+.age-stat-box span {
+  font-size: 10.5px;
+  color: var(--sec);
 }
