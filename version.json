@@ -1,6 +1,6 @@
 {
-  "version": "82.9",
+  "version": "83.0",
   "updated_at": "2026-12-25",
-  "notes": "نسخه ۸۲٫۹: بخش تولد و مناسبت‌های شاد ماژول مستقل شد؛ app.js به حدود هفت هزار خط رسید",
+  "notes": "نسخه ۸۳٫۰: ماژولار شدن کامل‌تر؛ آب‌وهوا، مکان‌یابی و تم مناسبتی مستقل شدند",
   "apk_url": "https://github.com/Siavicii/SmartCalender-Android/releases/latest"
 }
