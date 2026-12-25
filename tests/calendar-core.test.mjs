@@ -23,7 +23,7 @@ function extract(startMarker, endMarker) {
 const ctx = {};
 vm.createContext(ctx);
 vm.runInContext(
-  extract("const div=", "// Official Iranian Calendar Events") +
+  fs.readFileSync(path.join(path.dirname(appPath), "calendar-core.js"), "utf8") +
     extract("const BASE_EV=", "const IR_OFFICIAL_YEAR_HOL=") +
     extract("function normJalaliDateKey", "function expandMultidayEmergencyKeys") +
     extract("function nextJalaliDay", "function getHappyUserOccasions") +
