@@ -9,6 +9,11 @@ on:
       - 'holidays.json'
       - 'daily_fal.json'
   workflow_dispatch:
+# Serialize sync runs so two pushes to Android main cannot race each other
+# when publishing to the platform repos.
+concurrency:
+  group: sync-all-platforms
+  cancel-in-progress: false
 
 jobs:
   sync-platforms:
@@ -76,7 +81,20 @@ jobs:
             git add -A
             if ! git diff --cached --quiet; then
               git commit -m "chore(sync): auto-sync Smart Cal v${VER} from master"
-              git push origin main
+              # The target main may have moved since checkout (e.g. a PR merged
+              # while this run was syncing). Rebase onto it and retry instead
+              # of failing with a non-fast-forward rejection.
+              for attempt in 1 2 3; do
+                if git push origin main; then
+                  break
+                fi
+                if [ "$attempt" = "3" ]; then
+                  echo "::error::Push to $dir failed after 3 attempts"
+                  exit 1
+                fi
+                echo "Push to $dir rejected (attempt $attempt); rebasing onto latest main..."
+                git pull --rebase origin main
+              done
               echo "Pushed $dir v${VER}"
             else
               echo "$dir is already up to date."
