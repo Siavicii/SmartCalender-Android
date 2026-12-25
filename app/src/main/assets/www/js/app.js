@@ -361,6 +361,8 @@ const div=(a,b)=>~~(a/b),mod=(a,b)=>a-~~(a/b)*b;
 function jalCal(jy){const br=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];let gy=jy+621,leapJ=-14,jp=br[0],jm,jump,leap,n,i;for(i=1;i<br.length;i++){jm=br[i];jump=jm-jp;if(jy<jm)break;leapJ+=div(jump,33)*8+div(mod(jump,33),4);jp=jm}n=jy-jp;leapJ+=div(n,33)*8+div(mod(n,33)+3,4);if(mod(jump,33)===4&&jump-n===4)leapJ++;let leapG=div(gy,4)-div((div(gy,100)+1)*3,4)-150,march=20+leapJ-leapG;if(jump-n<6)n=n-jump+div(jump+4,33)*33;leap=mod(mod(n+1,33)-1,4);if(leap===-1)leap=4;return{leap,gy,march}}
 const isLeap=y=>jalCal(y).leap===0;
 const mLen=(y,m)=>m<=6?31:m<=11?30:isLeap(y)?30:29;
+const isValidJalaliDate=(y,m,d)=>Number.isInteger(y)&&Number.isInteger(m)&&Number.isInteger(d)&&m>=1&&m<=12&&d>=1&&d<=mLen(y,m);
+const isValidGregorianDate=(y,m,d)=>{if(!Number.isInteger(y)||!Number.isInteger(m)||!Number.isInteger(d)||m<1||m>12||d<1)return false;const leap=(y%4===0&&y%100!==0)||y%400===0;return d<=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][m-1]};
 const g2d=(gy,gm,gd)=>{let d=div((gy+div(gm-8,6)+100100)*1461,4)+div(153*mod(gm+9,12)+2,5)+gd-34840408;return d-div(div(gy+100100+div(gm-8,6),100)*3,4)+752};
 function d2g(jdn){let j=4*jdn+139361631;j+=div(div(4*jdn+183187720,146097)*3,4)*4-3908;let i=div(mod(j,1461),4)*5+308,gd=div(mod(i,153),5)+1,gm=mod(div(i,153),12)+1,gy=div(j,1461)-100100+div(8-gm,6);return{gy,gm,gd}}
 function j2d(jy,jm,jd){const r=jalCal(jy);return g2d(r.gy,3,r.march)+(jm-1)*31-div(jm,7)*(jm-7)+jd-1}
@@ -8102,11 +8104,17 @@ function initDiffInputs() {
 function calcDateDiff() {
   const y1 = Number(document.getElementById("d1Year").value);
   const m1 = Number(document.getElementById("d1Mon").value);
-  const d1 = Math.min(Number(document.getElementById("d1Day").value), mLen(y1, m1));
+  const d1 = Number(document.getElementById("d1Day").value);
 
   const y2 = Number(document.getElementById("d2Year").value);
   const m2 = Number(document.getElementById("d2Mon").value);
-  const d2 = Math.min(Number(document.getElementById("d2Day").value), mLen(y2, m2));
+  const d2 = Number(document.getElementById("d2Day").value);
+
+  if (!isValidJalaliDate(y1, m1, d1) || !isValidJalaliDate(y2, m2, d2)) {
+    const resEl = document.getElementById("diffRes");
+    if (resEl) resEl.innerHTML = `⚠️ <b>${tr("تاریخ نامعتبر است؛ لطفاً روز و ماه را بررسی کنید.", "ڕێکەوتەکە دروست نییە؛ تکایە ڕۆژ و مانگەکە بپشکنە.", "Invalid date; please check the day and month.")}</b>`;
+    return;
+  }
 
   const jdn1 = j2d(y1, m1, d1);
   const jdn2 = j2d(y2, m2, d2);
@@ -8155,10 +8163,17 @@ function runConvert(){
   const mode=document.getElementById("convMode").value;
   const d=+document.getElementById("cDay").value,m=+document.getElementById("cMon").value,y=+document.getElementById("cYear").value;
   let j,g;
+  const valid = mode==="j2g" ? isValidJalaliDate(y,m,d)
+    : mode==="k2g" ? isValidJalaliDate(y-1321,m,d)
+    : isValidGregorianDate(y,m,d);
+  if(!valid){
+    document.getElementById("convRes").innerHTML=`⚠️ <b>${tr("تاریخ نامعتبر است؛ لطفاً روز و ماه را بررسی کنید.", "ڕێکەوتەکە دروست نییە؛ تکایە ڕۆژ و مانگەکە بپشکنە.", "Invalid date; please check the day and month.")}</b>`;
+    return;
+  }
   if(mode==="j2g"){
-    const day=Math.min(d,mLen(y,m));j={jy:y,jm:m,jd:day};g=toG(y,m,day);
+    j={jy:y,jm:m,jd:d};g=toG(y,m,d);
   }else if(mode==="k2g"){
-    const jy=y-1321;const day=Math.min(d,mLen(jy,m));j={jy,jm:m,jd:day};g=toG(jy,m,day);
+    const jy=y-1321;j={jy,jm:m,jd:d};g=toG(jy,m,d);
   }else{
     g={gy:y,gm:m,gd:d};j=toJ(y,m,d);
   }
