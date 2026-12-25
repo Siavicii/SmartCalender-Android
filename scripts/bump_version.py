@@ -54,7 +54,7 @@ def main():
 
     replace(WWW / "sw.js", r'const CACHE_NAME = "smartcal-pwa-v[^-"]+-r\d+"',
             f'const CACHE_NAME = "smartcal-pwa-v{new_ver}-r1"', dry, "sw.js CACHE_NAME")
-    print("Done. Next: update CHANGELOG.md + version.json notes, commit, push.")
+    print("Done. Next: update CHANGELOG.md, version.json notes AND README.md version/features, commit, push.")
 
 if __name__ == "__main__":
     main()
