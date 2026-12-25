@@ -162,3 +162,13 @@ test("invalid dates are rejected by the validators", () => {
   assert.equal(isValidGregorianDate(2000, 2, 29), true);
   assert.equal(isValidGregorianDate(2026, 4, 31), false);
 });
+
+test("vernal equinox and year animal", () => {
+  const eq = ctx.calcVernalEquinoxIRST(1405);
+  assert.ok(eq.jy === 1404 || eq.jy === 1405);
+  assert.ok(eq.jd === 1 || eq.jd === 30 || eq.jd === 29);
+  const ms = ctx.getEquinoxUtcMs(eq);
+  assert.ok(Number.isFinite(ms));
+  const animal = ctx.getYearAnimalInfo(1405);
+  assert.ok(animal && typeof animal === "object");
+});

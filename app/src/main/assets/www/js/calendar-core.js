@@ -151,3 +151,91 @@ function nextJalaliDay(jy, jm, jd) {
   if (jm < 12) return { jy, jm: jm + 1, jd: 1 };
   return { jy: jy + 1, jm: 1, jd: 1 };
 }
+
+// --- Vernal equinox + year animal (extracted from app.js) ---
+// ====== لحظه تحویل سال (اعتدال بهاری دقیق نجومی) و حیوان سال (۱۲ حیوان تقویم شرق آسیا و ایران) ======
+const YEAR_ANIMALS_12 = [
+  { fa: "موش (موش)", ku: "مشک", en: "Rat", ico: "🐭" },
+  { fa: "گاو (بقر)", ku: "گا", en: "Ox", ico: "🐮" },
+  { fa: "ببر (پلنگ)", ku: "پڵنگ", en: "Tiger", ico: "🐯" },
+  { fa: "خرگوش", ku: "کەروێشک", en: "Rabbit", ico: "🐰" },
+  { fa: "نهنگ (اژدها)", ku: "نەهەنگ", en: "Dragon", ico: "🐲" },
+  { fa: "مار", ku: "مار", en: "Snake", ico: "🐍" },
+  { fa: "اسب", ku: "ئەسپ", en: "Horse", ico: "🐴" },
+  { fa: "گوسفند (بز)", ku: "مەڕ", en: "Goat", ico: "🐐" },
+  { fa: "میمون (حمدونه)", ku: "مەیموون", en: "Monkey", ico: "🐵" },
+  { fa: "مرغ (خروس)", ku: "کەڵەشێر", en: "Rooster", ico: "🐔" },
+  { fa: "سگ", ku: "سەگ", en: "Dog", ico: "🐶" },
+  { fa: "خوک", ku: "بەراز", en: "Pig", ico: "🐷" }
+];
+
+// Official Iranian Calendar Reference Table + Full 24-Term Meeus Astronomical Equinox Fallback (IRST UTC+03:30)
+const OFFICIAL_TAHVIL_IRST = {
+  1400: { jm: 12, jd: 30, jyRef: 1399, h: 13, m: 7,  s: 28 },
+  1401: { jm: 12, jd: 29, jyRef: 1400, h: 19, m: 3,  s: 26 },
+  1402: { jm: 1,  jd: 1,  jyRef: 1402, h: 0,  m: 54, s: 28 },
+  1403: { jm: 1,  jd: 1,  jyRef: 1403, h: 6,  m: 36, s: 26 },
+  1404: { jm: 12, jd: 30, jyRef: 1403, h: 12, m: 31, s: 30 },
+  1405: { jm: 12, jd: 29, jyRef: 1404, h: 18, m: 15, s: 59 },
+  1406: { jm: 12, jd: 29, jyRef: 1405, h: 23, m: 54, s: 43 },
+  1407: { jm: 1,  jd: 1,  jyRef: 1407, h: 5,  m: 47, s: 8  },
+  1408: { jm: 1,  jd: 1,  jyRef: 1408, h: 11, m: 31, s: 42 },
+  1409: { jm: 12, jd: 30, jyRef: 1408, h: 17, m: 21, s: 54 },
+  1410: { jm: 12, jd: 29, jyRef: 1409, h: 23, m: 11, s: 7  }
+};
+
+function getYearAnimalInfo(jy) {
+  // 1405 is Year of the Horse (اسب - index 6): (1405 - 1399) % 12 = 6
+  const idx = (((jy - 1399) % 12) + 12) % 12;
+  return YEAR_ANIMALS_12[idx];
+}
+
+function calcVernalEquinoxIRST(jy) {
+  if (OFFICIAL_TAHVIL_IRST[jy]) {
+    const o = OFFICIAL_TAHVIL_IRST[jy];
+    const g = toG(o.jyRef, o.jm, o.jd);
+    return {
+      targetJy: jy,
+      jy: o.jyRef, jm: o.jm, jd: o.jd,
+      gy: g.gy, gm: g.gm, gd: g.gd,
+      h: o.h, m: o.m, s: o.s
+    };
+  }
+  // Full 24-term Jean Meeus Astronomical Algorithm for March Equinox (Table 27.B & 27.C)
+  const gy = jy + 621;
+  const Y = (gy - 2000) / 1000;
+  const Y2 = Y * Y, Y3 = Y2 * Y, Y4 = Y3 * Y;
+  let JDE0 = 2451623.80984 + 365242.37404 * Y + 0.05169 * Y2 - 0.00411 * Y3 - 0.00057 * Y4;
+  const T = (JDE0 - 2451545.0) / 36525;
+  const W = 35999.373 * T - 2.47;
+  const dL = 1 + 0.0334 * Math.cos(W * Math.PI / 180) + 0.0007 * Math.cos(2 * W * Math.PI / 180);
+  const terms = [
+    [485,324.96,1934.136],[203,337.23,32964.467],[199,342.08,20.186],[182,27.85,445267.112],
+    [156,73.14,45036.886],[136,171.52,22518.443],[77,222.54,65928.934],[74,296.72,3034.906],
+    [70,243.58,9037.513],[58,119.81,33718.147],[52,297.17,150.678],[50,21.02,2281.226],
+    [45,247.54,29929.562],[44,325.15,31555.956],[29,60.93,4443.417],[18,155.12,67555.328],
+    [17,288.79,4562.452],[16,198.04,62894.029],[14,199.76,31436.921],[12,95.39,14577.848],
+    [12,287.11,31931.756],[12,320.81,34777.259],[9,227.73,1222.114],[8,15.45,16859.074]
+  ];
+  let S = 0;
+  for (let i = 0; i < terms.length; i++) {
+    S += terms[i][0] * Math.cos((terms[i][1] + terms[i][2] * T) * Math.PI / 180);
+  }
+  JDE0 += (0.00001 * S) / dL;
+  // Convert TT to UT (~69.2s deltaT) then to IRST (UTC + 3.5h)
+  const unixMs = (JDE0 - 2440587.5) * 86400000 - 69200 + (3.5 * 3600000);
+  const dt = new Date(unixMs);
+  const uGy = dt.getUTCFullYear(), uGm = dt.getUTCMonth() + 1, uGd = dt.getUTCDate();
+  const jEquiv = toJ(uGy, uGm, uGd);
+  return {
+    targetJy: jy,
+    jy: jEquiv.jy, jm: jEquiv.jm, jd: jEquiv.jd,
+    gy: uGy, gm: uGm, gd: uGd,
+    h: dt.getUTCHours(), m: dt.getUTCMinutes(), s: dt.getUTCSeconds()
+  };
+}
+
+function getEquinoxUtcMs(eq) {
+  // eq.gy/gm/gd + eq.h/m/s are in IRST (UTC+03:30)
+  return Date.UTC(eq.gy, eq.gm - 1, eq.gd, eq.h, eq.m, eq.s) - (3.5 * 3600000);
+}
