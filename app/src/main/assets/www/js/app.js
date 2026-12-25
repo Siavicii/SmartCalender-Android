@@ -11,7 +11,7 @@ function safeStorageJson(key, fallback) {
 
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v82.4";
+  const VER = "v82.5";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -10241,7 +10241,7 @@ setTimeout(() => { try { applySavedCardOrders(); } catch (e) {} }, 60);
 
 
 // ====== IN-APP SMART UPDATE NOTIFIER (v70.3) ======
-const APP_CURRENT_VER = "82.4";
+const APP_CURRENT_VER = "82.5";
 let _pendingUpdateInfo = null;
 
 function cmpSemVer(a, b) {

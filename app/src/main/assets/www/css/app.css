@@ -3750,3 +3750,15 @@ button,a,[onclick]{-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* Distinct day markers: holiday = red circle, occasion = violet diamond,
+   reminder = amber bar, note = green circle. Fixed colors so themes
+   cannot make holiday and occasion look the same. */
+.dot{width:5px;height:5px;background:#7C3AED;border-radius:1px;transform:rotate(45deg)}
+.dot.hol-ev{width:6px;height:6px;background:#DC2626;border-radius:50%;transform:none}
+.dot.rem-ev{width:7px;height:3px;background:#D97706;border-radius:2px;transform:none}
+.dot.note{width:5px;height:5px;background:#059669;border-radius:50%;transform:none}
+.day.sel .dot{background:#DDD6FE}
+.day.sel .dot.hol-ev{background:#FECACA}
+.day.sel .dot.rem-ev{background:#FDE68A}
+.day.sel .dot.note{background:#A7F3D0}
