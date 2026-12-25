@@ -24,7 +24,7 @@ const ctx = {};
 vm.createContext(ctx);
 vm.runInContext(
   fs.readFileSync(path.join(path.dirname(appPath), "calendar-core.js"), "utf8") +
-    extract("const BASE_EV=", "const IR_OFFICIAL_YEAR_HOL=") +
+    fs.readFileSync(path.join(path.dirname(appPath), "holidays-data.js"), "utf8") +
     extract("function normJalaliDateKey", "function expandMultidayEmergencyKeys") +
     extract("function nextJalaliDay", "function getHappyUserOccasions") +
     ";Object.assign(this,{jalCal,isLeap,mLen,isValidJalaliDate,isValidGregorianDate,g2d,d2g,j2d,d2j,toG,toJ,wDay,BASE_EV,normJalaliDateKey,normMonthDayKey,nextJalaliDay});",
