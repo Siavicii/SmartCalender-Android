@@ -1,6 +1,6 @@
 <div align="center">
 
-# 📅 Smart Cal — تقویم هوشمند اندروید (`v82.7`)
+# 📅 Smart Cal — تقویم هوشمند اندروید (`v82.8`)
 
 **تقویم جامع سه‌زبانه (هجری شمسی، کوردی و میلادی) با آیکون عددی پویا، تعطیلات اضطراری هوشمند، آب‌وهوا و کیفیت هوا، نرخ لحظه‌ای طلا و ارز، یادداشت صوتی و طالع روزانه**
 
@@ -41,7 +41,7 @@
 
 ## 📥 دانلود و نصب
 
-1. آخرین نسخه فایل امضاشده `SmartCal-v82.7.apk` را از صفحه **[GitHub Releases](https://github.com/Siavicii/SmartCalender-Android/releases/latest)** دانلود کنید.
+1. آخرین نسخه فایل امضاشده `SmartCal-v82.8.apk` را از صفحه **[GitHub Releases](https://github.com/Siavicii/SmartCalender-Android/releases/latest)** دانلود کنید.
 2. فایل APK را روی گوشی اندرویدی خود نصب کنید (سازگار با اندروید ۷.۰ به بالا).
 3. برای نمایش خودکار تاریخ در نوار وضعیت و یادآورها، دسترسی اعلان‌ها را هنگام اولین اجرا تأیید کنید.
 
@@ -71,7 +71,7 @@
 ## 🧪 توسعه
 
 - هسته مشترک چهار پلتفرم (اندروید، وب، کروم، ویندوز) در این ریپو نگهداری می‌شود و به‌صورت خودکار همگام می‌شود.
-- ماژول‌های مستقل: `calendar-core.js` (ریاضیات تقویم و تحویل سال)، `holidays-data.js`، `i18n-data.js` و `sanitize.js` و `world-data.js`.
+- ماژول‌های مستقل: `calendar-core.js` (ریاضیات تقویم و تحویل سال)، `holidays-data.js`، `i18n-data.js` و `sanitize.js` و `world-data.js`، `horoscope.js`، `ai-notes.js` و `dynamic-icon.js`.
 - اجرای تست‌ها: `node --test tests/calendar-core.test.mjs tests/backup-sanitize.test.mjs tests/holidays-doc.test.mjs tests/proxy-worker.test.mjs`
 - افزایش نسخه: `python3 scripts/bump_version.py <version>` و ثبت تغییرات در [CHANGELOG.md](CHANGELOG.md)
 

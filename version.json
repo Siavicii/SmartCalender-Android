@@ -1,6 +1,6 @@
 {
-  "version": "82.7",
+  "version": "82.8",
   "updated_at": "2026-12-25",
-  "notes": "نسخه ۸۲٫۷: داده مناسبت‌های جهانی و کشورها ماژول مستقل شد",
+  "notes": "نسخه ۸۲٫۸: ماژولار شدن بیشتر؛ فال و کارت پستال، یادداشت هوشمند و آیکون پویا فایل‌های مستقل شدند",
   "apk_url": "https://github.com/Siavicii/SmartCalender-Android/releases/latest"
 }

@@ -1,5 +1,8 @@
 # تغییرات SmartCal
 
+## ۸۲٫۸ — ۲۰۲۶-۱۲-۲۵
+- جدا شدن horoscope.js، ai-notes.js و dynamic-icon.js از app.js
+
 ## ۸۲٫۷ — ۲۰۲۶-۱۲-۲۵
 - جدا شدن داده مناسبت‌های جهانی و کشورها در world-data.js
 

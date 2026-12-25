@@ -36,7 +36,7 @@ def update_readme_version(repo_dir, ver, is_semver=False):
 def sync_pwa(src_www, src_root, pwa_dir):
     for f in ["index.html", "holidays.json", "daily_fal.json", "version.json", "manifest.json", "sw.js"]:
         shutil.copy2(os.path.join(src_www, f), os.path.join(pwa_dir, f))
-    for sub in ["css/app.css", "js/calendar-core.js", "js/holidays-data.js", "js/i18n-data.js", "js/sanitize.js", "js/world-data.js", "js/app.js", "js/prosuite.js"]:
+    for sub in ["css/app.css", "js/calendar-core.js", "js/holidays-data.js", "js/i18n-data.js", "js/sanitize.js", "js/world-data.js", "js/ai-notes.js", "js/horoscope.js", "js/dynamic-icon.js", "js/app.js", "js/prosuite.js"]:
         os.makedirs(os.path.dirname(os.path.join(pwa_dir, sub)), exist_ok=True)
         shutil.copy2(os.path.join(src_www, sub), os.path.join(pwa_dir, sub))
     copy_tree(os.path.join(src_www, "fonts"), os.path.join(pwa_dir, "fonts"))
@@ -52,7 +52,7 @@ def sync_chrome(src_www, chrome_dir, ver):
     app_dir = os.path.join(chrome_dir, "app")
     for f in ["holidays.json", "daily_fal.json", "version.json"]:
         shutil.copy2(os.path.join(src_www, f), os.path.join(app_dir, f))
-    for sub in ["css/app.css", "js/calendar-core.js", "js/holidays-data.js", "js/i18n-data.js", "js/sanitize.js", "js/world-data.js", "js/app.js", "js/prosuite.js"]:
+    for sub in ["css/app.css", "js/calendar-core.js", "js/holidays-data.js", "js/i18n-data.js", "js/sanitize.js", "js/world-data.js", "js/ai-notes.js", "js/horoscope.js", "js/dynamic-icon.js", "js/app.js", "js/prosuite.js"]:
         os.makedirs(os.path.dirname(os.path.join(app_dir, sub)), exist_ok=True)
         shutil.copy2(os.path.join(src_www, sub), os.path.join(app_dir, sub))
     copy_tree(os.path.join(src_www, "fonts"), os.path.join(app_dir, "fonts"))
@@ -82,7 +82,7 @@ def sync_windows(src_www, win_dir, ver):
     www_dir = os.path.join(win_dir, "www")
     for f in ["holidays.json", "daily_fal.json", "version.json"]:
         shutil.copy2(os.path.join(src_www, f), os.path.join(www_dir, f))
-    for sub in ["css/app.css", "js/calendar-core.js", "js/holidays-data.js", "js/i18n-data.js", "js/sanitize.js", "js/world-data.js", "js/app.js", "js/prosuite.js"]:
+    for sub in ["css/app.css", "js/calendar-core.js", "js/holidays-data.js", "js/i18n-data.js", "js/sanitize.js", "js/world-data.js", "js/ai-notes.js", "js/horoscope.js", "js/dynamic-icon.js", "js/app.js", "js/prosuite.js"]:
         os.makedirs(os.path.dirname(os.path.join(www_dir, sub)), exist_ok=True)
         shutil.copy2(os.path.join(src_www, sub), os.path.join(www_dir, sub))
     copy_tree(os.path.join(src_www, "fonts"), os.path.join(www_dir, "fonts"))
