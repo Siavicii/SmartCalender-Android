@@ -1,6 +1,6 @@
 {
-  "version": "82.8",
+  "version": "82.9",
   "updated_at": "2026-12-25",
-  "notes": "نسخه ۸۲٫۸: ماژولار شدن بیشتر؛ فال و کارت پستال، یادداشت هوشمند و آیکون پویا فایل‌های مستقل شدند",
+  "notes": "نسخه ۸۲٫۹: بخش تولد و مناسبت‌های شاد ماژول مستقل شد؛ app.js به حدود هفت هزار خط رسید",
   "apk_url": "https://github.com/Siavicii/SmartCalender-Android/releases/latest"
 }
