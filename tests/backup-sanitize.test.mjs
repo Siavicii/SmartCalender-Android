@@ -22,7 +22,7 @@ function extract(startMarker, endMarker) {
 const ctx = {};
 vm.createContext(ctx);
 vm.runInContext(
-  extract("const div=", "// Official Iranian Calendar Events") +
+  fs.readFileSync(path.join(path.dirname(appPath), "calendar-core.js"), "utf8") +
     extract("const BACKUP_SECRET_KEYS", "function exportBackup()") +
     ";Object.assign(this,{stripBackupSecrets,sanitizeBackupNotes,sanitizeBackup});",
   ctx
