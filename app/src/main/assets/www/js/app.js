@@ -5332,6 +5332,12 @@ function fetchUrlNativePromise(targetUrl, timeoutMs = 5000) {
   });
 }
 
+// Dedicated SmartCal proxy (see worker/smartcal-proxy.js). Set this to the
+// deployed worker URL, e.g. "https://smartcal-proxy.<subdomain>.workers.dev".
+// Once set, it is tried before any public proxy; public proxies below are a
+// temporary fallback until the worker is deployed, then they get removed.
+const SMARTCAL_PROXY_BASE = "";
+
 async function fetchTextViaProxy(targetUrl, timeoutMs = 6500) {
   if (window.AndroidBridge && typeof window.AndroidBridge.fetchUrlNativeAsync === "function") {
     const nativeTxt = await fetchUrlNativePromise(targetUrl, Math.min(timeoutMs, 8500));
@@ -5339,6 +5345,7 @@ async function fetchTextViaProxy(targetUrl, timeoutMs = 6500) {
   }
   const attempts = [
     { url: targetUrl, unwrapJson: false },
+    ...(SMARTCAL_PROXY_BASE ? [{ url: SMARTCAL_PROXY_BASE + "/?url=" + encodeURIComponent(targetUrl), unwrapJson: false }] : []),
     { url: "https://api.allorigins.win/raw?url=" + encodeURIComponent(targetUrl), unwrapJson: false },
     { url: "https://api.allorigins.win/get?url=" + encodeURIComponent(targetUrl), unwrapJson: true },
     { url: "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(targetUrl), unwrapJson: false },
