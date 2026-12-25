@@ -2510,6 +2510,79 @@
         ],
         "isHoliday": false,
         "source": "خبرآنلاین"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس مقطع ابتدایی استان البرز",
+        "reason": "آلودگی هوا و برودت هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "کرج",
+          "البرز"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس و مهدکودک‌های برخی مناطق کشور بر اساس تصمیمات استانی",
+        "reason": "آلودگی هوا و برودت هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "ارومیه",
+          "ماکو",
+          "شاهین‌دژ",
+          "همدان",
+          "اراک",
+          "شازند",
+          "اهواز",
+          "کارون",
+          "حمیدیه",
+          "ملاثانی"
+        ],
+        "isHoliday": false,
+        "source": "شناسنامه قانون"
+      },
+      {
+        "title": "اجرای طرح زوج و فرد از درب منازل در پایتخت",
+        "reason": "آلودگی هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "تهران"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
+      },
+      {
+        "title": "غیرحضوری شدن تمامی مدارس استان مرکزی",
+        "reason": "آلودگی هوا و برودت شدید دما",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "اراک",
+          "مرکزی"
+        ],
+        "isHoliday": false,
+        "source": "خبرگزاری مهر"
+      }
+    ],
+    "1405-10-6": [
+      {
+        "title": "اجرای طرح زوج و فرد از درب منازل در پایتخت",
+        "reason": "آلودگی هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "تهران"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
       }
     ]
   },
