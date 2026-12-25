@@ -1,5 +1,8 @@
 # تغییرات SmartCal
 
+## ۸۳٫۱ — ۲۰۲۶-۱۲-۲۵
+- رفع اشکال safeStorageJson که بارگذاری ماژول‌های آب‌وهوا و آیکون را در وب می‌شکست
+
 ## ۸۳٫۰ — ۲۰۲۶-۱۲-۲۵
 - جدا شدن weather.js، location.js و festive-theme.js از app.js
 
