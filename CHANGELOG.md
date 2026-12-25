@@ -1,5 +1,8 @@
 # تغییرات SmartCal
 
+## ۸۲٫۹ — ۲۰۲۶-۱۲-۲۵
+- جدا شدن happy-occasions.js از app.js
+
 ## ۸۲٫۸ — ۲۰۲۶-۱۲-۲۵
 - جدا شدن horoscope.js، ai-notes.js و dynamic-icon.js از app.js
 
