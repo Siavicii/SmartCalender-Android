@@ -118,3 +118,16 @@ function sanitizeBackup(obj) {
   return (clean.cfg || clean.notes || clean.birthCfg) ? clean : null;
 }
 // [backup-sanitize:end]
+
+// Shared storage helper: modules loaded before app.js use it at top level.
+function safeStorageJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null || raw === undefined || raw === "") return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed === null || parsed === undefined ? fallback : parsed;
+  } catch (e) {
+    return fallback;
+  }
+}
+
