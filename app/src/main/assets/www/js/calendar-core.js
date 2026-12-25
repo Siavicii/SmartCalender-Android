@@ -17,3 +17,137 @@ function j2d(jy,jm,jd){const r=jalCal(jy);return g2d(r.gy,3,r.march)+(jm-1)*31-d
 function d2j(jdn){let gy=d2g(jdn).gy,jy=gy-621,r=jalCal(jy),k=jdn-g2d(gy,3,r.march),jm,jd;if(k>=0){if(k<=185)return{jy,jm:1+div(k,31),jd:mod(k,31)+1};k-=186}else{jy--;k+=179;if(r.leap===1)k++}return{jy,jm:7+div(k,30),jd:mod(k,30)+1}}
 const toG=(y,m,d)=>d2g(j2d(y,m,d)),toJ=(y,m,d)=>d2j(g2d(y,m,d));
 const wDay=(y,m,d)=>{const g=toG(y,m,d);return(new Date(g.gy,g.gm-1,g.gd).getDay()+1)%7};
+
+// --- Date-key helpers (extracted from app.js, Phase 3 step 4) ---
+function normJalaliDateKey(raw) {
+  const s = String(raw || "")
+    .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/\//g, "-")
+    .trim();
+  const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  return m ? `${parseInt(m[1], 10)}-${parseInt(m[2], 10)}-${parseInt(m[3], 10)}` : "";
+}
+function normMonthDayKey(raw) {
+  const s = String(raw || "")
+    .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/\//g, "-")
+    .trim();
+  const m = s.match(/^(\d{1,2})-(\d{1,2})$/);
+  return m ? `${parseInt(m[1], 10)}-${parseInt(m[2], 10)}` : "";
+}
+
+function expandMultidayEmergencyKeys(baseKey, title, reason) {
+  const keys = [baseKey];
+  const m = /^(\d+)-(\d+)-(\d+)$/.exec(String(baseKey || ""));
+  if (!m) return keys;
+  const y0 = Number(m[1]), m0 = Number(m[2]), d0 = Number(m[3]);
+  const maxD = mLen(y0, m0);
+  const pushK = k => { if (k && !keys.includes(k)) keys.push(k); };
+  const addDays = (yS, mS, dS, delta) => {
+    let y = yS, mo = mS, d = dS;
+    for (let i = 0; i < delta; i++) {
+      d++;
+      if (d > mLen(y, mo)) { d = 1; mo++; if (mo > 12) { mo = 1; y++; } }
+    }
+    return `${y}-${mo}-${d}`;
+  };
+  const txt = `${title || ""} ${reason || ""}`
+    .replace(/[۰-۹]/g, ch => String(ch.charCodeAt(0) - 0x06F0))
+    .replace(/[٠-٩]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+    .replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\u200c/g, " ").replace(/\s+/g, " ");
+
+  const jmMap = { "فروردین":1,"اردیبهشت":2,"خرداد":3,"تیر":4,"مرداد":5,"شهریور":6,"مهر":7,"آبان":8,"آذر":9,"دی":10,"بهمن":11,"اسفند":12 };
+  const jmPat = Object.keys(jmMap).join("|");
+
+  // 1) Month-crossing range: "29 آذر تا 2 دی" / "29 آذر لغایت 2 دی"
+  const mc = txt.match(new RegExp(`(?:^|\\s)(\\d{1,2})\\s*(${jmPat})\\s*(?:تا|الی|لغایت)\\s*(\\d{1,2})\\s*(${jmPat})(?:\\s|،|$)`));
+  if (mc) {
+    const da = Number(mc[1]), ma = jmMap[mc[2]], db = Number(mc[3]), mb = jmMap[mc[4]];
+    const ya = y0, yb = mb < ma ? y0 + 1 : y0;
+    const endK = `${yb}-${mb}-${db}`;
+    pushK(`${ya}-${ma}-${da}`);
+    for (let step = 1; step <= 14; step++) {
+      const nxt = addDays(ya, ma, da, step);
+      pushK(nxt);
+      if (nxt === endK) break;
+    }
+  }
+  // 2) Same-month range: "14 تا 17" / "14 الی 17" / "14 لغایت 17"
+  for (const rm of txt.matchAll(/\b(\d{1,2})\s*(?:تا|الی|لغایت)\s*(\d{1,2})\b/g)) {
+    const a = Number(rm[1]), b = Number(rm[2]);
+    if (a >= 1 && a < b && b <= maxD && (b - a) <= 10) {
+      for (let dd = a; dd <= b; dd++) pushK(`${y0}-${m0}-${dd}`);
+    }
+  }
+  // 3) Comma/conjunction day lists: "14، 15 و 16 آذر" or "17 و 18 آذر"
+  for (const lm of txt.matchAll(/\b(\d{1,2})(?:\s*[،,]\s*(\d{1,2}))*\s*و\s*(\d{1,2})\b/g)) {
+    const nums = (lm[0].match(/\d{1,2}/g) || []).map(Number);
+    if (nums.length >= 2 && nums.every(n => n >= 1 && n <= maxD) && (Math.max(...nums) - Math.min(...nums)) <= 6) {
+      nums.forEach(dd => pushK(`${y0}-${m0}-${dd}`));
+    }
+  }
+  // 4) Weekday pairs/ranges: strip compound weekdays first so "سه شنبه" NEVER falsely matches standalone "شنبه"
+  const txtNoCompoundWd = txt.replace(/(?:یک|دو|سه|چهار|پنج)\s*شنبه/g, " ");
+  const wdPats = [
+    [0, () => /(?:^|\s)شنبه(?:\s|،|,|$)/.test(txtNoCompoundWd)],
+    [1, () => /یک\s*شنبه/.test(txt)],
+    [2, () => /دو\s*شنبه/.test(txt)],
+    [3, () => /سه\s*شنبه/.test(txt)],
+    [4, () => /چهار\s*شنبه/.test(txt)],
+    [5, () => /پنج\s*شنبه/.test(txt)]
+  ];
+  const foundWds = wdPats.filter(([, fn]) => fn()).map(([i]) => i);
+  if (foundWds.length >= 2) {
+    const span = Math.max(...foundWds) - Math.min(...foundWds);
+    if (span >= 1 && span <= 5) {
+      for (let step = 1; step <= span; step++) pushK(addDays(y0, m0, d0, step));
+    }
+  }
+  // 5) Relative phrases: "امروز، فردا و پس فردا" / "امروز و فردا" / "فردا و پس فردا"
+  if (/امروز\s*[،,]\s*فردا\s*و\s*پس\s*فردا/.test(txt)) {
+    for (const step of [1, 2]) pushK(addDays(y0, m0, d0, step));
+  } else if (/(?:امروز\s*و\s*فردا|فردا\s*و\s*پس\s*فردا)/.test(txt) && keys.length === 1) {
+    pushK(addDays(y0, m0, d0, 1));
+  }
+  // 6) End-of-week: "تا پایان هفته" / "تا آخر هفته" / "کل هفته" (exact weekday aware)
+  if (/(?:تا\s*(?:پایان|آخر|انتهای)\s*هفته|کل\s*هفته|در\s*طول\s*هفته)/.test(txt) && keys.length === 1) {
+    let span = 2;
+    try {
+      const satIdx = wDay(y0, m0, d0); // Sat=0 .. Fri=6
+      const endWd = satIdx <= 3 ? 4 : 5;
+      span = Math.max(1, Math.min(5, endWd - satIdx));
+    } catch (e) {}
+    for (let step = 1; step <= span; step++) pushK(addDays(y0, m0, d0, step));
+  }
+  // 7) End-of-month: "تا پایان ماه" / "تا آخر آذر/دی/..."
+  if (new RegExp(`تا\\s*(?:پایان|آخر|انتهای)\\s*(?:ماه|${jmPat})`).test(txt) && keys.length === 1) {
+    const remDays = Math.min(14, Math.max(0, maxD - d0));
+    for (let step = 1; step <= remDays; step++) pushK(addDays(y0, m0, d0, step));
+  }
+  // 8) Explicit duration: "دو روز", "سه روز", "48 ساعت", "72 ساعت", "یک هفته"
+  if (keys.length === 1) {
+    if (/(?:یک|1)\s*هفته|(?:هفت|7)\s*روز/.test(txt)) {
+      for (let step = 1; step <= 6; step++) pushK(addDays(y0, m0, d0, step));
+    } else if (/(?:^|\s)72\s*ساعت(?:\s|$)/.test(txt)) {
+      for (const step of [1, 2]) pushK(addDays(y0, m0, d0, step));
+    } else if (/(?:^|\s)48\s*ساعت(?:\s|$)/.test(txt)) {
+      pushK(addDays(y0, m0, d0, 1));
+    } else {
+      const durM = txt.match(/(?:^|\s)(دو|2|سه|3|چهار|4|پنج|5)\s*روز(?:\s|$)/);
+      if (durM) {
+        const cnt = { "دو": 2, "2": 2, "سه": 3, "3": 3, "چهار": 4, "4": 4, "پنج": 5, "5": 5 }[durM[1]] || 1;
+        for (let step = 1; step < cnt; step++) pushK(addDays(y0, m0, d0, step));
+      }
+    }
+  }
+  return keys;
+}
+
+function nextJalaliDay(jy, jm, jd) {
+  const len = mLen(jy, jm);
+  if (jd < len) return { jy, jm, jd: jd + 1 };
+  if (jm < 12) return { jy, jm: jm + 1, jd: 1 };
+  return { jy: jy + 1, jm: 1, jd: 1 };
+}
