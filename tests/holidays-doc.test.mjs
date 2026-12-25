@@ -23,7 +23,6 @@ const ctx = {};
 vm.createContext(ctx);
 vm.runInContext(
   fs.readFileSync(path.join(path.dirname(appPath), "calendar-core.js"), "utf8") +
-    extract("function normJalaliDateKey", "function expandMultidayEmergencyKeys") +
     extract("// [holidays-doc-sanitize:start]", "// [holidays-doc-sanitize:end]") +
     ";Object.assign(this,{sanitizeHolidaysDoc});",
   ctx
