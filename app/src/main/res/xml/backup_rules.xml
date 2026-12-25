@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pre-Android 12 Auto Backup rules.
+     The WebView profile (app_webview) holds localStorage: user notes and
+     user-supplied API keys. It must never enter cloud backup; the app's own
+     export/import is the way to move that data. -->
+<full-backup-content>
+    <exclude domain="root" path="app_webview/" />
+    <exclude domain="file" path="app_webview/" />
+</full-backup-content>
