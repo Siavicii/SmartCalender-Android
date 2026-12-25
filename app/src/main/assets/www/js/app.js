@@ -8190,8 +8190,57 @@ function runConvert(){
 }
 
 // Backup & Restore
+// A backup file is untrusted input: strip API keys on export and validate
+// structure/types on import so crafted notes/settings cannot inject markup.
+const BACKUP_SECRET_KEYS = /^(waqiToken|iqairKey|apiKey|token|secret|password)$/i;
+function stripBackupSecrets(value, depth = 0) {
+  if (depth > 6 || value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.slice(0, 1000).map(v => stripBackupSecrets(v, depth + 1));
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (BACKUP_SECRET_KEYS.test(k) || k === "__proto__" || k === "constructor" || k === "prototype") continue;
+    out[k] = stripBackupSecrets(v, depth + 1);
+  }
+  return out;
+}
+function sanitizeBackupNotes(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out = {};
+  for (const [k, list] of Object.entries(raw)) {
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(k);
+    if (!m || !isValidJalaliDate(+m[1], +m[2], +m[3]) || !Array.isArray(list)) continue;
+    const clean = [];
+    for (const item of list.slice(0, 500)) {
+      const n = typeof item === "string" ? { t: item } : item;
+      if (!n || typeof n !== "object" || typeof n.t !== "string") continue;
+      clean.push({
+        t: n.t.slice(0, 5000),
+        tm: /^([01]\d|2[0-3]):[0-5]\d$/.test(n.tm || "") ? n.tm : "",
+        cat: typeof n.cat === "string" ? n.cat.slice(0, 40) : "شخصی",
+        prio: ["high", "med", "normal", "low"].includes(n.prio) ? n.prio : "normal",
+        col: /^(#[0-9a-fA-F]{3,8}|rgba?\(\d{1,3},\d{1,3},\d{1,3}(,0?\.\d+)?\))$/.test(n.col || "") ? n.col : "",
+        clDone: Array.isArray(n.clDone) ? n.clDone.filter(x => Number.isInteger(x) && x >= 0 && x < 1000).slice(0, 500) : [],
+        pin: !!n.pin, done: !!n.done, fired: !!n.fired,
+        alarmId: typeof n.alarmId === "string" ? n.alarmId.slice(0, 64) : ""
+      });
+    }
+    if (clean.length) out[`${+m[1]}-${+m[2]}-${+m[3]}`] = clean;
+  }
+  return out;
+}
+function sanitizeBackup(obj) {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+  const clean = {};
+  if (obj.cfg && typeof obj.cfg === "object" && !Array.isArray(obj.cfg)) clean.cfg = stripBackupSecrets(obj.cfg);
+  if (obj.notes) { const n = sanitizeBackupNotes(obj.notes); if (n) clean.notes = n; }
+  const b = obj.birthCfg;
+  if (b && typeof b === "object" && isValidJalaliDate(b.y, b.m, b.d)) {
+    clean.birthCfg = { y: b.y, m: b.m, d: b.d, name: typeof b.name === "string" ? b.name.slice(0, 80) : "" };
+  }
+  return (clean.cfg || clean.notes || clean.birthCfg) ? clean : null;
+}
 function exportBackup(){
-  const data=JSON.stringify({cfg,notes,birthCfg});
+  const data=JSON.stringify({cfg:stripBackupSecrets(cfg),notes,birthCfg});
   const ta=document.getElementById("backupText");
   ta.value=data;ta.select();
   navigator.clipboard&&navigator.clipboard.writeText(data);
@@ -8200,8 +8249,14 @@ function exportBackup(){
 function importBackup(){
   try{
     localStorage.setItem("cal_safety_snapshot_v26", JSON.stringify({cfg,notes,birthCfg,ts:Date.now()}));
-    const obj=JSON.parse(document.getElementById("backupText").value.trim());
-    if(obj.cfg){cfg=obj.cfg;localStorage.setItem("cal_cfg_v4",JSON.stringify(cfg));}
+    const obj=sanitizeBackup(JSON.parse(document.getElementById("backupText").value.trim()));
+    if(!obj) throw new Error("invalid backup");
+    if(obj.cfg){
+      // Keep this device's API keys; backups no longer carry them.
+      if(cfg.waqiToken) obj.cfg.waqiToken=cfg.waqiToken;
+      if(cfg.iqairKey) obj.cfg.iqairKey=cfg.iqairKey;
+      cfg=obj.cfg;localStorage.setItem("cal_cfg_v4",JSON.stringify(cfg));
+    }
     if(obj.notes){notes=obj.notes;localStorage.setItem("cal_notes_v4",JSON.stringify(notes));
   updateOpenNotesBadge();}
     if(obj.birthCfg){birthCfg=obj.birthCfg;localStorage.setItem("cal_birth_v1",JSON.stringify(birthCfg));}
