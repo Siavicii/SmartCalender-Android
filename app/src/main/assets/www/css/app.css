@@ -3739,3 +3739,14 @@ html:not(.app-ready) .view.active {
   font-size: 10.5px;
   color: var(--sec);
 }
+
+/* Accessibility pass (ui-ux-pro-max review, 2026-12-25):
+   visible keyboard focus, larger touch targets, readable minimum text. */
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:6px}
+.ibtn{min-height:40px;font-size:12px}
+.bar .ibtn{min-height:42px;font-size:12px}
+.pill{min-height:36px}
+button,a,[onclick]{-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
