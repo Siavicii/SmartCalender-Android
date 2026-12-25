@@ -3762,3 +3762,9 @@ button,a,[onclick]{-webkit-tap-highlight-color:transparent}
 .day.sel .dot.hol-ev{background:#FECACA}
 .day.sel .dot.rem-ev{background:#FDE68A}
 .day.sel .dot.note{background:#A7F3D0}
+
+/* Legend matches the day markers exactly. */
+.leg-ico.leg-hol{background:#DC2626;border-radius:50%}
+.leg-ico.leg-rem{background:#D97706;width:12px;height:5px;border-radius:3px}
+.leg-ico.leg-note{background:#059669;border-radius:50%}
+.leg-ico.leg-ev{background:#7C3AED;border-radius:2px;transform:rotate(45deg)}
