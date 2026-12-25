@@ -6,6 +6,7 @@ const ASSETS = [
   "./js/calendar-core.js",
   "./js/holidays-data.js",
   "./js/i18n-data.js",
+  "./js/sanitize.js",
   "./js/app.js",
   "./js/prosuite.js",
   "./manifest.json",

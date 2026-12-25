@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appPath = process.env.SMARTCAL_APP_JS || path.join(here, "..", "app", "src", "main", "assets", "www", "js", "app.js");
-const src = fs.readFileSync(appPath, "utf8");
+const src = fs.readFileSync(path.join(path.dirname(appPath), "sanitize.js"), "utf8") + "\n" + fs.readFileSync(appPath, "utf8");
 
 function extract(startMarker, endMarker) {
   const start = src.indexOf(startMarker);
