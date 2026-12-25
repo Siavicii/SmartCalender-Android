@@ -1,5 +1,8 @@
 # تغییرات SmartCal
 
+## ۸۳٫۰ — ۲۰۲۶-۱۲-۲۵
+- جدا شدن weather.js، location.js و festive-theme.js از app.js
+
 ## ۸۲٫۹ — ۲۰۲۶-۱۲-۲۵
 - جدا شدن happy-occasions.js از app.js
 

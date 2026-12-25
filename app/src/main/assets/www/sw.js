@@ -1,4 +1,4 @@
-const CACHE_NAME = "smartcal-pwa-v82.9-r1";
+const CACHE_NAME = "smartcal-pwa-v83.0-r1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -12,6 +12,9 @@ const ASSETS = [
   "./js/horoscope.js",
   "./js/dynamic-icon.js",
   "./js/happy-occasions.js",
+  "./js/location.js",
+  "./js/festive-theme.js",
+  "./js/weather.js",
   "./js/app.js",
   "./js/prosuite.js",
   "./manifest.json",
