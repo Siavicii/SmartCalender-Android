@@ -666,6 +666,71 @@ function saveMergedHolidaysToStorage(merged, updateRemoteTs = false) {
   }
 }
 
+// [holidays-doc-sanitize:start]
+// Validate + sanitize a holidays.json document before it is merged or stored.
+// Remote copies come from several mirrors; anything that does not match the
+// expected shape is dropped instead of trusted.
+function sanitizeHolidaysDoc(d) {
+  if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+  const capStr = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
+  const out = {};
+  let recognized = false;
+  for (const k of Object.keys(d)) {
+    if (/^\d{4}$/.test(k) && Number(k) >= 1300 && Number(k) <= 1500 && d[k] && typeof d[k] === "object" && !Array.isArray(d[k])) {
+      const year = {};
+      for (const rawMd of Object.keys(d[k]).slice(0, 400)) {
+        const md = normMonthDayKey(rawMd);
+        if (!md) continue;
+        const [mm, dd] = md.split("-").map(Number);
+        if (!isValidJalaliDate(Number(k), mm, dd)) continue;
+        const rawEntries = d[k][rawMd];
+        if (!Array.isArray(rawEntries)) continue;
+        const entries = [];
+        for (const e of rawEntries.slice(0, 10)) {
+          if (Array.isArray(e) && typeof e[0] === "string" && e[0]) entries.push([e[0].slice(0, 200), e[1] ? 1 : 0]);
+          else if (typeof e === "string" && e) entries.push([e.slice(0, 200), 0]);
+        }
+        if (entries.length) year[md] = entries;
+      }
+      if (Object.keys(year).length) { out[k] = year; recognized = true; }
+    }
+  }
+  if (d.emergency && typeof d.emergency === "object" && !Array.isArray(d.emergency)) {
+    const emg = {};
+    for (const rawDk of Object.keys(d.emergency).slice(0, 1000)) {
+      const dk = normJalaliDateKey(rawDk);
+      if (!dk || !Array.isArray(d.emergency[rawDk])) continue;
+      const [ey, em, ed] = dk.split("-").map(Number);
+      if (!isValidJalaliDate(ey, em, ed)) continue;
+      const items = [];
+      for (const it of d.emergency[rawDk].slice(0, 50)) {
+        if (!it || typeof it !== "object" || typeof it.title !== "string" || !it.title) continue;
+        items.push({
+          title: it.title.slice(0, 300),
+          reason: capStr(it.reason, 500),
+          type: capStr(it.type, 40),
+          scope: capStr(it.scope, 40),
+          source: capStr(it.source, 120),
+          nationwide: !!it.nationwide,
+          isHoliday: !!it.isHoliday,
+          cities: Array.isArray(it.cities) ? it.cities.filter(c => typeof c === "string").slice(0, 100).map(c => c.slice(0, 80)) : []
+        });
+      }
+      if (items.length) emg[dk] = items;
+    }
+    out.emergency = emg;
+    recognized = true;
+  }
+  if (d._meta && typeof d._meta === "object" && !Array.isArray(d._meta)) {
+    out._meta = {
+      source: capStr(d._meta.source, 120),
+      last_time_ir_check_ts: Number(d._meta.last_time_ir_check_ts) || 0
+    };
+  }
+  return recognized ? out : null;
+}
+// [holidays-doc-sanitize:end]
+
 async function fetchHolidayDoc(u, timeoutMs = 6500) {
   const fullUrl = u + (u.includes("?") ? "&" : "?") + "t=" + Date.now();
   try {
@@ -674,26 +739,23 @@ async function fetchHolidayDoc(u, timeoutMs = 6500) {
     const r = await fetch(fullUrl, { cache: "no-store", signal: ctrl.signal });
     clearTimeout(tid);
     if (r && r.ok) {
-      const d = await r.json();
-      if (d && typeof d === "object" && !Array.isArray(d)) return d;
+      const d = sanitizeHolidaysDoc(await r.json());
+      if (d) return d;
     }
   } catch (e) {}
   if (u.startsWith("https://")) {
     try {
       if (window.NativePlatformBridge && typeof window.NativePlatformBridge.fetchUrlAsync === "function") {
         const txt = await window.NativePlatformBridge.fetchUrlAsync(fullUrl, timeoutMs);
-        if (txt) { const d = JSON.parse(txt); if (d && typeof d === "object" && !Array.isArray(d)) return d; }
+        if (txt) { const d = sanitizeHolidaysDoc(JSON.parse(txt)); if (d) return d; }
       } else if (window.AndroidBridge && typeof window.AndroidBridge.fetchUrlNativeAsync === "function" && typeof fetchUrlNativePromise === "function") {
         const txt = await fetchUrlNativePromise(fullUrl, timeoutMs);
-        if (txt) { const d = JSON.parse(txt); if (d && typeof d === "object" && !Array.isArray(d)) return d; }
+        if (txt) { const d = sanitizeHolidaysDoc(JSON.parse(txt)); if (d) return d; }
       }
     } catch (e) {}
-    if (u.includes("raw.githubusercontent.com") && typeof fetchTextViaProxy === "function") {
-      try {
-        const txt = await fetchTextViaProxy(fullUrl, timeoutMs);
-        if (txt) { const d = JSON.parse(txt); if (d && typeof d === "object" && !Array.isArray(d)) return d; }
-      } catch (e) {}
-    }
+    // No public CORS-proxy fallback for holiday data: direct mirrors
+    // (GitHub Pages, jsDelivr, raw GitHub) all send CORS headers, native
+    // bridges cover Android/Windows, and the last good copy stays cached.
   }
   return null;
 }
@@ -723,15 +785,10 @@ async function syncRemoteIrHolidays(force=false){
   const isLocalFile = (location.protocol === "file:");
   const remoteUrls = [
     "https://siavicii.github.io/SmartCalender-PWA/holidays.json",
-    "https://siavicii.github.io/SmartCalender/holidays.json",
     "https://raw.githubusercontent.com/Siavicii/SmartCalender-Android/main/holidays.json",
-    "https://raw.githubusercontent.com/Siavicii/SmartCal-Android/main/holidays.json",
     "https://raw.githubusercontent.com/Siavicii/SmartCalender-PWA/main/holidays.json",
-    "https://raw.githubusercontent.com/Siavicii/SmartCalender/main/holidays.json",
     "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-Android@main/holidays.json",
-    "https://cdn.jsdelivr.net/gh/Siavicii/SmartCal-Android@main/holidays.json",
-    "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-PWA@main/holidays.json",
-    "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender@main/holidays.json"
+    "https://cdn.jsdelivr.net/gh/Siavicii/SmartCalender-PWA@main/holidays.json"
   ];
   const urls = isLocalFile ? remoteUrls : ["./holidays.json", ...remoteUrls];
 
