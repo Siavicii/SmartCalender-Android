@@ -113,43 +113,43 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <span id="todBtnTxt">امروز</span>
     </div>
     <div class="actions">
-      <button class="ibtn" id="openGlobalSearch" onclick="openGlobalSearchModal()" title="جستجوی سراسری در یادداشت‌ها، اقساط و تعطیلات">
+      <button class="ibtn" id="openGlobalSearch" onclick="openGlobalSearchModal()" title="جستجوی سراسری در یادداشت‌ها، اقساط و تعطیلات" aria-label="جستجوی سراسری در یادداشت‌ها، اقساط و تعطیلات">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <span id="openGlobalSearchTxt">جستجو</span>
       </button>
       <div class="top-tools-wrap">
-        <button type="button" class="ibtn" id="topToolsBtn" onclick="toggleTopToolsMenu(event)" title="ابزارهای تاریخ (پرش به تاریخ، مبدل و فاصله)">
+        <button type="button" class="ibtn" id="topToolsBtn" onclick="toggleTopToolsMenu(event)" title="ابزارهای تاریخ (پرش به تاریخ، مبدل و فاصله)" aria-label="ابزارهای تاریخ (پرش به تاریخ، مبدل و فاصله)">
           <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
           <span id="topToolsTxt">ابزارها ▾</span>
         </button>
         <div class="top-tools-menu" id="topToolsMenu" role="menu">
-          <button type="button" class="top-tool-item" id="openJumpDate" onclick="closeTopToolsMenu(true);openJumpDateModal()" title="پرش به تاریخ دلخواه">
+          <button type="button" class="top-tool-item" id="openJumpDate" onclick="closeTopToolsMenu(true);openJumpDateModal()" title="پرش به تاریخ دلخواه" aria-label="پرش به تاریخ دلخواه">
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             <span>پرش به تاریخ</span>
           </button>
-          <button type="button" class="top-tool-item" id="openConv" title="مبدل تاریخ و محاسبه فاصله دو تاریخ">
+          <button type="button" class="top-tool-item" id="openConv" title="مبدل تاریخ و محاسبه فاصله دو تاریخ" aria-label="مبدل تاریخ و محاسبه فاصله دو تاریخ">
             <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
             <span>مبدل و فاصله</span>
           </button>
-          <button type="button" class="top-tool-item" id="openAgeCalcTool" onclick="closeTopToolsMenu(true);openAgeCalculatorModal()" title="محاسبه دقیق سن، روز تولد و آمار زندگی">
+          <button type="button" class="top-tool-item" id="openAgeCalcTool" onclick="closeTopToolsMenu(true);openAgeCalculatorModal()" title="محاسبه دقیق سن، روز تولد و آمار زندگی" aria-label="محاسبه دقیق سن، روز تولد و آمار زندگی">
             <svg viewBox="0 0 24 24"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M12 7v4"/><circle cx="12" cy="4" r="1.5"/></svg>
             <span id="topToolAgeTxt">محاسبه سن دقیق</span>
           </button>
-          <button type="button" class="top-tool-item" id="openFocusTool" onclick="closeTopToolsMenu(true);openFocusStudioFromMenu()" title="تایمر تمرکز پومودورو، صدای محیطی و عادت‌های روزانه">
+          <button type="button" class="top-tool-item" id="openFocusTool" onclick="closeTopToolsMenu(true);openFocusStudioFromMenu()" title="تایمر تمرکز پومودورو، صدای محیطی و عادت‌های روزانه" aria-label="تایمر تمرکز پومودورو، صدای محیطی و عادت‌های روزانه">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>
             <span id="topToolFocusTxt">تمرکز و عادت‌ها</span>
           </button>
         </div>
       </div>
-      <button class="ibtn" id="topStyleBtn" title="انتخاب سبک طراحی">
+      <button class="ibtn" id="topStyleBtn" title="انتخاب سبک طراحی" aria-label="انتخاب سبک طراحی">
         <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0 0 20 2.5 2.5 0 0 0 2.5-2.5c0-.6-.2-1.2-.6-1.6-.4-.4-.6-1-.6-1.6a2.5 2.5 0 0 1 2.5-2.5H16a6 6 0 0 0 6-6c0-5.5-4.5-9.8-10-9.8z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1" fill="currentColor"/></svg>
         <span>طراحی</span>
       </button>
-      <button class="ibtn" id="installPwaBtn" onclick="triggerPwaInstall()" style="display:none;background:var(--pri);color:var(--onpri);border:none" title="نصب وب‌اپلیکیشن روی گوشی">
+      <button class="ibtn" id="installPwaBtn" onclick="triggerPwaInstall()" style="display:none;background:var(--pri);color:var(--onpri);border:none" title="نصب وب‌اپلیکیشن روی گوشی" aria-label="نصب وب‌اپلیکیشن روی گوشی">
         <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         <span>نصب</span>
       </button>
-      <button class="ibtn" id="openSet" title="تنظیمات، زبان و اعلان">
+      <button class="ibtn" id="openSet" title="تنظیمات، زبان و اعلان" aria-label="تنظیمات، زبان و اعلان">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span>تنظیمات</span>
       </button>
@@ -194,7 +194,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         </div>
       </div>
       <!-- Air Quality Index (AQI) Bar (Always visible in compact & expanded states) -->
-      <div id="aqiBar" onclick="toggleWeatherDetails()" style="cursor:pointer;margin-top:9px;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid var(--brd);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px">
+      <div id="aqiBar" onclick="toggleWeatherDetails()" style="cursor:pointer;margin-top:9px;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid var(--brd);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px">
         <div id="aqiLabel" style="display:flex;flex-direction:column;gap:2px;min-width:0">
           <span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap">🌿 <span style="unicode-bidi:isolate">شاخص کیفیت هوا <span dir="ltr" style="unicode-bidi:isolate">(AQI)</span>:</span> <b id="aqiVal" style="unicode-bidi:isolate">--</b></span>
         </div>
@@ -205,9 +205,9 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         <div class="w-details-inner">
           <!-- Tidy Single-Row Action Bar -->
           <div class="w-actions-bar">
-            <button type="button" class="w-city-btn" id="autoLocBtn" onclick="event.stopPropagation();detectUserLocation(true)" title="تشخیص موقعیت دقیق محله با GPS">🎯 مکان من</button>
+            <button type="button" class="w-city-btn" id="autoLocBtn" onclick="event.stopPropagation();detectUserLocation(true)" title="تشخیص موقعیت دقیق محله با GPS" aria-label="تشخیص موقعیت دقیق محله با GPS">🎯 مکان من</button>
             <button type="button" class="w-city-btn" id="openCityBtn" onclick="event.stopPropagation();openCityModal()">📍 شهر</button>
-            <button type="button" class="w-city-btn" id="wNotifBtn" onclick="event.stopPropagation();toggleWeatherNotif()" title="اعلان تغییر وضعیت جوی">🔕 هشدار</button>
+            <button type="button" class="w-city-btn" id="wNotifBtn" onclick="event.stopPropagation();toggleWeatherNotif()" title="اعلان تغییر وضعیت جوی" aria-label="اعلان تغییر وضعیت جوی">🔕 هشدار</button>
           </div>
           <!-- Organized Location, GPS, Elevation, Wind & Update Strip -->
           <div class="w-info-box">
@@ -235,7 +235,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
     <div class="prayer-card" id="prayerTimesCard">
       <div class="pro-head">
         <span class="pro-title" id="prayerCardTitle">🕌 اوقات شرعی امروز</span>
-        <button type="button" class="w-city-btn" id="prayerCityBtn" onclick="openCityModal('prayer')" style="font-size:11px;padding:4px 9px">📍 -- ▾</button>
+        <button type="button" class="w-city-btn" id="prayerCityBtn" onclick="openCityModal('prayer')" style="font-size:12px;padding:4px 9px">📍 -- ▾</button>
       </div>
       <div class="prayer-grid" id="prayerTimesGrid"></div>
     </div>
@@ -249,21 +249,21 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <button id="modeYear" onclick="setCalMode('year')">سالانه</button>
         </div>
         <div style="display:flex;align-items:center;gap:5px">
-          <button type="button" class="ibtn" id="cycleCalTypeBtn" onclick="cycleCalendarType()" style="height:30px;width:30px;padding:0;border-radius:10px;justify-content:center" title="تغییر نوع تقویم (شمسی / کوردی / میلادی)">
+          <button type="button" class="ibtn" id="cycleCalTypeBtn" onclick="cycleCalendarType()" style="height:30px;width:30px;padding:0;border-radius:10px;justify-content:center" title="تغییر نوع تقویم (شمسی / کوردی / میلادی)" aria-label="تغییر نوع تقویم (شمسی / کوردی / میلادی)">
             <svg viewBox="0 0 24 24" style="width:15px;height:15px"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h8"/><path d="M12 12v6"/></svg>
           </button>
-          <button class="ibtn" id="goTodayBtn" style="background:var(--pri);color:var(--onpri);border:none;height:30px;border-radius:10px;padding:0 10px;font-size:11px">
+          <button class="ibtn" id="goTodayBtn" style="background:var(--pri);color:var(--onpri);border:none;height:30px;border-radius:10px;padding:0 10px;font-size:12px">
             <svg viewBox="0 0 24 24" style="width:13px;height:13px"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
             <span>برو به امروز</span>
           </button>
-          <button class="ibtn" id="fsBtn" onclick="toggleCalFullscreen()" style="height:30px;padding:0 9px;font-size:11px;border-radius:10px">⛶ تمام‌صفحه</button>
+          <button class="ibtn" id="fsBtn" onclick="toggleCalFullscreen()" style="height:30px;padding:0 9px;font-size:12px;border-radius:10px">⛶ تمام‌صفحه</button>
         </div>
       </div>
       <div class="mhead">
         <button class="ibtn" id="prev" title="ماه/سال قبل" aria-label="ماه قبل"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><polyline points="9 18 15 12 9 6"/></svg></button>
         <div id="calHeaderTap" onclick="handleCalHeaderClick()" title="کلیک برای تمام‌صفحه و جابجایی ماهانه/سالانه" style="text-align:center;cursor:pointer;padding:2px 10px;border-radius:12px">
           <b id="jTit" style="font-size:16px"></b>
-          <div id="gTit" style="font-size:11px;color:var(--sec);margin-top:2px"></div>
+          <div id="gTit" style="font-size:12px;color:var(--sec);margin-top:2px"></div>
         </div>
         <button class="ibtn" id="next" title="ماه/سال بعد" aria-label="ماه بعد"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><polyline points="15 18 9 12 15 6"/></svg></button>
       </div>
@@ -292,7 +292,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <button type="button" class="copy-date-btn quick-add-day-btn" id="quickAddDayNoteBtn" onclick="openNoteModal(sel)">➕ یادداشت</button>
           <button type="button" class="copy-date-btn" id="copyJalaliDateBtn" onclick="copySingleDate('j')">📋 شمسی</button>
           <button type="button" class="copy-date-btn" id="copyGregDateBtn" onclick="copySingleDate('g')">📋 میلادی</button>
-          <button type="button" class="copy-date-btn" id="shareDayBriefBtn" onclick="shareSelectedDayBriefing()" title="اشتراک‌گذاری یا کپی خلاصه کامل این روز">📤 اشتراک</button>
+          <button type="button" class="copy-date-btn" id="shareDayBriefBtn" onclick="shareSelectedDayBriefing()" title="اشتراک‌گذاری یا کپی خلاصه کامل این روز" aria-label="اشتراک‌گذاری یا کپی خلاصه کامل این روز">📤 اشتراک</button>
         </div>
       </div>
       <div class="sub-dates" id="selSub"></div>
@@ -309,9 +309,9 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px">
         <div>
           <b id="cdCardTitle" style="font-size:13.5px">⏳ روزشمار رویدادها و مناسبت‌های پیش‌رو</b>
-          <div id="cdCardSub" style="font-size:10.5px;color:var(--sec)">شمارش معکوس هوشمند تا تعطیلات، نوروز و هدف‌های شخصی شما</div>
+          <div id="cdCardSub" style="font-size:11.5px;color:var(--sec)">شمارش معکوس هوشمند تا تعطیلات، نوروز و هدف‌های شخصی شما</div>
         </div>
-        <button type="button" class="ibtn" id="cdToggleAddBtn" onclick="toggleCountdownForm()" style="height:28px;font-size:11px;padding:0 10px;color:var(--pri);border-color:var(--pri)">➕ روزشمار</button>
+        <button type="button" class="ibtn" id="cdToggleAddBtn" onclick="toggleCountdownForm()" style="height:28px;font-size:12px;padding:0 10px;color:var(--pri);border-color:var(--pri)">➕ روزشمار</button>
       </div>
       <div id="cdFormBox" style="display:none;flex-direction:column;gap:7px;padding:10px;margin-bottom:9px;border-radius:13px;background:var(--sub);border:1px solid var(--brd)">
         <div style="display:grid;grid-template-columns:auto 1fr;gap:6px">
@@ -332,7 +332,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <select id="cdYearSel"></select>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:6px">
-          <button type="button" class="ibtn" id="cdCancelBtn" onclick="toggleCountdownForm(false)" style="height:30px;padding:0 10px;font-size:11px">انصراف</button>
+          <button type="button" class="ibtn" id="cdCancelBtn" onclick="toggleCountdownForm(false)" style="height:30px;padding:0 10px;font-size:12px">انصراف</button>
           <button type="button" class="ibtn" id="cdSaveBtn" onclick="saveCustomCountdown()" style="height:30px;padding:0 14px;font-size:11.5px;background:var(--pri);color:var(--onpri);border:none">💾 ثبت روزشمار</button>
         </div>
       </div>
@@ -344,16 +344,16 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap">
         <b style="font-size:13px;color:var(--sec)">مناسبت‌ها و تعطیلات این ماه</b>
         <div style="display:flex;gap:5px;align-items:center">
-          <button type="button" class="w-city-btn" onclick="detectAndSyncUserCountry(true)" title="تشخیص خودکار کشور محل حضور">🌐 تشخیص کشور</button>
-          <button class="ibtn" style="height:28px;font-size:11px;padding:0 8px" onclick="updateHolidaysOnline()">🔄 بروزرسانی مناسبت‌ها</button>
+          <button type="button" class="w-city-btn" onclick="detectAndSyncUserCountry(true)" title="تشخیص خودکار کشور محل حضور" aria-label="تشخیص خودکار کشور محل حضور">🌐 تشخیص کشور</button>
+          <button class="ibtn" style="height:28px;font-size:12px;padding:0 8px" onclick="updateHolidaysOnline()">🔄 بروزرسانی مناسبت‌ها</button>
         </div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding:7px 9px;border-radius:12px;background:var(--sub);border:1px solid var(--brd)">
         <select id="countryEvSelect" onchange="onCountryChange(this.value)" style="flex:1;min-width:130px;padding:5px 8px;font-size:11.5px;background:var(--card)"></select>
-        <button type="button" class="fchip act" id="toggleWorldDaysBtn" style="font-size:10.5px;padding:4px 8px" onclick="toggleWorldDaysFilter()">✅ روزهای جهانی</button>
-        <button type="button" class="fchip act" id="toggleCountryHolBtn" style="font-size:10.5px;padding:4px 8px" onclick="toggleCountryHolFilter()">✅ مناسبت‌ها</button>
+        <button type="button" class="fchip act" id="toggleWorldDaysBtn" style="font-size:11.5px;padding:4px 8px" onclick="toggleWorldDaysFilter()">✅ روزهای جهانی</button>
+        <button type="button" class="fchip act" id="toggleCountryHolBtn" style="font-size:11.5px;padding:4px 8px" onclick="toggleCountryHolFilter()">✅ مناسبت‌ها</button>
       </div>
-      <div id="evSyncStatus" style="font-size:10px;color:var(--sec);margin-bottom:4px"></div>
+      <div id="evSyncStatus" style="font-size:11.5px;color:var(--sec);margin-bottom:4px"></div>
       <div id="monthEvBox"></div>
     </div>
   </div>
@@ -364,7 +364,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div class="mkt-head">
         <div>
           <b id="mktMainHdrTitle" style="font-size:15px">💰 نرخ لحظه‌ای طلا، سکه و ارز</b>
-          <div style="font-size:11px;color:var(--sec);margin-top:2px" id="mktUpd">در حال اتصال به پایگاه داده نرخ لحظه‌ای...</div>
+          <div style="font-size:12px;color:var(--sec);margin-top:2px" id="mktUpd">در حال اتصال به پایگاه داده نرخ لحظه‌ای...</div>
         </div>
         <button class="ibtn" id="mktRefreshBtn" onclick="fetchMarket(true)">🔄 بروزرسانی</button>
       </div>
@@ -382,10 +382,10 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
           <div>
             <b id="mktWatchPanelTitle" style="font-size:12px;color:var(--pri)">⭐ انتخاب دارایی‌ها و تعیین اولویت نمایش</b>
-            <div id="mktWatchPanelSub" style="font-size:10px;color:var(--sec)">با ⬆️⬇️ اولویت را بالا/پایین ببرید و با ⭐ در اولویت ویژه قرار دهید</div>
+            <div id="mktWatchPanelSub" style="font-size:11.5px;color:var(--sec)">با ⬆️⬇️ اولویت را بالا/پایین ببرید و با ⭐ در اولویت ویژه قرار دهید</div>
           </div>
           <div style="display:flex;gap:5px">
-            <button type="button" id="mktWatchResetBtn" class="ibtn" onclick="resetMarketWatchPrefs()" style="height:26px;padding:0 8px;font-size:10.5px">♻️ پیش‌فرض</button>
+            <button type="button" id="mktWatchResetBtn" class="ibtn" onclick="resetMarketWatchPrefs()" style="height:26px;padding:0 8px;font-size:11.5px">♻️ پیش‌فرض</button>
           </div>
         </div>
         <div id="mktWatchItemsList" style="display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto"></div>
@@ -423,7 +423,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
             <div style="flex:1;min-width:150px;display:flex;flex-direction:column;gap:3px">
               <span class="pro-sub" id="pfTotalLbl">ارزش کل سبد دارایی شما:</span>
               <b id="pfTotalToman" style="font-size:17px;color:var(--pri)">۰ تومان</b>
-              <div style="display:flex;gap:10px;font-size:11px;color:var(--sec);flex-wrap:wrap">
+              <div style="display:flex;gap:10px;font-size:12px;color:var(--sec);flex-wrap:wrap">
                 <span id="pfTotalUsd">≈ $0</span>
                 <span id="pfDailyChg">تغییر روزانه: ۰٪</span>
               </div>
@@ -449,7 +449,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
             <input type="text" inputmode="numeric" autocomplete="off" dir="ltr" id="paTargetInp" oninput="onPaTargetInput(this)" placeholder="قیمت هدف (تومان)" style="flex:1;min-width:115px;font-size:12px;font-weight:700;padding:7px 9px;text-align:center">
             <button type="button" id="paAddBtn" class="ibtn" onclick="addPriceAlert()" style="background:var(--pri);color:var(--onpri);border:none;padding:0 12px;height:34px">🔔 ثبت</button>
           </div>
-          <div id="paTargetWords" style="display:none;font-size:11px;font-weight:700;color:var(--pri);background:var(--card);border:1px solid var(--brd);border-radius:11px;padding:7px 10px;line-height:1.55"></div>
+          <div id="paTargetWords" style="display:none;font-size:12px;font-weight:700;color:var(--pri);background:var(--card);border:1px solid var(--brd);border-radius:11px;padding:7px 10px;line-height:1.55"></div>
           <div id="paList" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
 
@@ -458,7 +458,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <div class="pro-row">
             <input type="number" step="any" id="mcAmtInp" value="1" oninput="calcMarketConverter()" style="flex:1;min-width:90px;font-size:13px;font-weight:700;padding:8px 10px">
             <select id="mcFromSel" onchange="calcMarketConverter()" style="flex:1.2;min-width:115px;font-size:11.5px;padding:8px"></select>
-            <button type="button" class="ibtn" onclick="swapMarketConverter()" title="جابجایی" style="height:36px;padding:0 10px">⇄</button>
+            <button type="button" class="ibtn" onclick="swapMarketConverter()" title="جابجایی" style="height:36px;padding:0 10px" aria-label="جابجایی">⇄</button>
             <select id="mcToSel" onchange="calcMarketConverter()" style="flex:1.2;min-width:115px;font-size:11.5px;padding:8px"></select>
           </div>
           <div id="mcResultBox" style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:800;color:var(--pri);text-align:center">--</div>
@@ -473,10 +473,10 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div class="mkt-head">
         <div>
           <b style="font-size:15px" id="notesHubTitle">📒 استودیو هوشمند یادداشت و وظایف</b>
-          <div style="font-size:11px;color:var(--sec);margin-top:2px" id="notesStatsSub">مدیریت پیشرفته یادداشت‌ها، چک‌لیست‌ها و یادآورهای صوتی</div>
+          <div style="font-size:12px;color:var(--sec);margin-top:2px" id="notesStatsSub">مدیریت پیشرفته یادداشت‌ها، چک‌لیست‌ها و یادآورهای صوتی</div>
         </div>
         <div style="display:flex;gap:5px">
-          <button class="ibtn" title="خروجی متنی از یادداشت‌ها" onclick="exportNotesAsText()">📤 خروجی</button>
+          <button class="ibtn" title="خروجی متنی از یادداشت‌ها" onclick="exportNotesAsText()" aria-label="خروجی متنی از یادداشت‌ها">📤 خروجی</button>
           <button class="ibtn" style="background:var(--pri);color:var(--onpri);border:none;padding:0 12px" onclick="openNoteModal()">➕ یادداشت جدید</button>
         </div>
       </div>
@@ -484,7 +484,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div class="notes-sec-wrap" id="notesBlocksWrap">
       <!-- Smart Productivity Progress Bar -->
       <div id="notesProgBlock" data-reorder-group="notes" data-reorder-item="notesProgBlock" style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd)">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:5px">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:5px">
           <span style="color:var(--sec)">📊 پیشرفت انجام کارها و یادآورها</span>
           <b id="notesProgPct" style="color:var(--pri)">۰٪</b>
         </div>
@@ -501,8 +501,8 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
             <div class="pro-sub" id="fhStudioSub">تایمر تمرکز با صدای محیطی آفلاین + زنجیره پیوستگی عادت‌ها</div>
           </div>
           <div class="seg" style="padding:2px;border-radius:10px">
-            <button type="button" id="fhTabFocus" class="act" style="font-size:10.5px;padding:4px 9px" onclick="switchFocusHabitTab('focus')">⏱️ تمرکز</button>
-            <button type="button" id="fhTabHabits" style="font-size:10.5px;padding:4px 9px" onclick="switchFocusHabitTab('habits')">🔥 عادت‌ها</button>
+            <button type="button" id="fhTabFocus" class="act" style="font-size:11.5px;padding:4px 9px" onclick="switchFocusHabitTab('focus')">⏱️ تمرکز</button>
+            <button type="button" id="fhTabHabits" style="font-size:11.5px;padding:4px 9px" onclick="switchFocusHabitTab('habits')">🔥 عادت‌ها</button>
           </div>
         </div>
 
@@ -526,18 +526,18 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
             </div>
             <div style="display:flex;gap:6px;align-items:center">
               <button type="button" class="pbtn" id="pomoToggleBtn" onclick="togglePomoTimer()" style="flex:1;padding:8px 12px;font-size:12px">▶ شروع تمرکز</button>
-              <button type="button" class="ibtn" id="pomoResetBtn" onclick="resetPomoTimer()" title="بازنشانی تایمر" style="height:34px;padding:0 10px">↺</button>
+              <button type="button" class="ibtn" id="pomoResetBtn" onclick="resetPomoTimer()" title="بازنشانی تایمر" style="height:34px;padding:0 10px" aria-label="بازنشانی تایمر">↺</button>
             </div>
             <div class="pomo-sound-row">
-              <span id="pomoSoundLbl" style="font-size:10.5px;color:var(--sec)">🎧 صدای محیطی:</span>
+              <span id="pomoSoundLbl" style="font-size:11.5px;color:var(--sec)">🎧 صدای محیطی:</span>
               <div style="display:flex;gap:4px;flex-wrap:wrap">
-                <button type="button" class="fchip act" id="ambBtnOff" data-amb="off" onclick="setAmbientSound('off',this)" style="font-size:10px;padding:3px 7px">🔇 خاموش</button>
-                <button type="button" class="fchip" id="ambBtnRain" data-amb="rain" onclick="setAmbientSound('rain',this)" style="font-size:10px;padding:3px 7px">🌧️ باران</button>
-                <button type="button" class="fchip" id="ambBtnWaves" data-amb="waves" onclick="setAmbientSound('waves',this)" style="font-size:10px;padding:3px 7px">🌊 موج دریا</button>
-                <button type="button" class="fchip" id="ambBtnFocus" data-amb="brown" onclick="setAmbientSound('brown',this)" style="font-size:10px;padding:3px 7px">🧘 نویز عمیق</button>
+                <button type="button" class="fchip act" id="ambBtnOff" data-amb="off" onclick="setAmbientSound('off',this)" style="font-size:11.5px;padding:3px 7px">🔇 خاموش</button>
+                <button type="button" class="fchip" id="ambBtnRain" data-amb="rain" onclick="setAmbientSound('rain',this)" style="font-size:11.5px;padding:3px 7px">🌧️ باران</button>
+                <button type="button" class="fchip" id="ambBtnWaves" data-amb="waves" onclick="setAmbientSound('waves',this)" style="font-size:11.5px;padding:3px 7px">🌊 موج دریا</button>
+                <button type="button" class="fchip" id="ambBtnFocus" data-amb="brown" onclick="setAmbientSound('brown',this)" style="font-size:11.5px;padding:3px 7px">🧘 نویز عمیق</button>
               </div>
             </div>
-            <div id="pomoStatsLine" style="font-size:10.5px;color:var(--sec)">امروز: ۰ جلسه تکمیل‌شده (۰ دقیقه تمرکز)</div>
+            <div id="pomoStatsLine" style="font-size:11.5px;color:var(--sec)">امروز: ۰ جلسه تکمیل‌شده (۰ دقیقه تمرکز)</div>
           </div>
         </div>
 
@@ -567,20 +567,20 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
             <span class="pro-title" id="recBlockTitle">🔁 اقساط، چک‌ها و یادآورهای تکرارشونده</span>
             <div class="pro-sub" id="recBlockSub">تکرار ماهانه، هفتگی یا سالانه با هشدار روز قبل و همان روز</div>
           </div>
-          <button type="button" id="recAddToggleBtn" class="ibtn" onclick="toggleRecurringForm()" style="font-size:11px;color:var(--pri);border-color:var(--pri)">➕ افزودن قسط/تکرار</button>
+          <button type="button" id="recAddToggleBtn" class="ibtn" onclick="toggleRecurringForm()" style="font-size:12px;color:var(--pri);border-color:var(--pri)">➕ افزودن قسط/تکرار</button>
         </div>
         <div id="recFormBox" style="display:none;flex-direction:column;gap:7px;background:var(--card);padding:10px;border-radius:12px;border:1px solid var(--brd)">
           <input type="text" id="recTitleInp" placeholder="عنوان (مثلاً: قسط وام مسکن، اجاره، تمدید بیمه...)" style="font-size:12px;padding:7px 9px">
           <div class="pro-grid3">
-            <select id="recFreqSel" style="font-size:11px;padding:6px">
+            <select id="recFreqSel" style="font-size:12px;padding:6px">
               <option id="recOptMonthly" value="monthly">ماهانه</option>
               <option id="recOptWeekly" value="weekly">هفتگی</option>
               <option id="recOptYearly" value="yearly">سالانه</option>
             </select>
-            <input type="number" id="recDayInp" min="1" max="31" value="1" placeholder="روز ماه (۱ تا ۳۱)" style="font-size:11px;padding:6px">
-            <input type="time" id="recTimeInp" value="09:00" style="font-size:11px;padding:6px">
+            <input type="number" id="recDayInp" min="1" max="31" value="1" placeholder="روز ماه (۱ تا ۳۱)" style="font-size:12px;padding:6px">
+            <input type="time" id="recTimeInp" value="09:00" style="font-size:12px;padding:6px">
           </div>
-          <div class="pro-row" style="justify-content:space-between;font-size:11px">
+          <div class="pro-row" style="justify-content:space-between;font-size:12px">
             <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="recNotifyPrev" checked><span id="recNotifyPrevLbl">هشدار ۱ روز قبل</span></label>
             <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="recNotifySame" checked><span id="recNotifySameLbl">هشدار همان روز</span></label>
             <button type="button" id="recSaveBtn" class="ibtn" onclick="saveRecurringItem()" style="background:var(--pri);color:var(--onpri);border:none;padding:0 12px;height:30px">💾 ذخیره</button>
@@ -593,15 +593,15 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div id="notesQuickBlock" data-reorder-group="notes" data-reorder-item="notesQuickBlock" style="background:var(--sub);padding:9px 10px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;gap:5px;align-items:center">
           <input type="text" id="hubQuickNoteInp" placeholder="✍️ ثبت هوشمند (مثلاً: فردا ساعت ۱۰ جلسه کاری #مهم)..." style="flex:1;background:var(--card);font-size:12px;padding:8px 10px" onkeydown="if(event.key==='Enter')addHubQuickNote()">
-          <button class="ibtn" id="voiceDictBtn" onclick="startVoiceNote('hubQuickNoteInp', event)" title="تایپ صوتی هوشمند (فارسی/کوردی/انگلیسی)" style="background:var(--card);padding:0 8px">🎙️</button>
-          <button class="ibtn" id="hubAiNoteBtn" onclick="addHubQuickNoteAI()" title="تحلیل هوشمند جمله پیچیده با هوش مصنوعی (AI)" style="background:var(--pri-bg);color:var(--pri);border-color:var(--pri);padding:0 8px">✨ AI</button>
+          <button class="ibtn" id="voiceDictBtn" onclick="startVoiceNote('hubQuickNoteInp', event)" title="تایپ صوتی هوشمند (فارسی/کوردی/انگلیسی)" style="background:var(--card);padding:0 8px" aria-label="تایپ صوتی هوشمند (فارسی/کوردی/انگلیسی)">🎙️</button>
+          <button class="ibtn" id="hubAiNoteBtn" onclick="addHubQuickNoteAI()" title="تحلیل هوشمند جمله پیچیده با هوش مصنوعی (AI)" style="background:var(--pri-bg);color:var(--pri);border-color:var(--pri);padding:0 8px" aria-label="تحلیل هوشمند جمله پیچیده با هوش مصنوعی (AI)">✨ AI</button>
           <button class="ibtn" id="hubAddNoteBtn" onclick="addHubQuickNote()" style="background:var(--pri);color:var(--onpri);border:none;padding:0 11px">ثبت</button>
         </div>
         <div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:2px">
-          <button type="button" class="fchip" style="font-size:10px;padding:3px 8px" onclick="insertNoteTemplate('💼 جلسه کاری ساعت ۱۰ صبح #کاری')">💼 قالب جلسه</button>
-          <button type="button" class="fchip" style="font-size:10px;padding:3px 8px" onclick="insertNoteTemplate('💰 سررسید قسط / چک بانکی #مالی')">💰 یادآور مالی</button>
-          <button type="button" class="fchip" style="font-size:10px;padding:3px 8px" onclick="insertNoteTemplate('🛒 لیست خرید روزانه:\n- نان و لبنیات\n- میوه و سبزیجات')">🛒 چک‌لیست خرید</button>
-          <button type="button" class="fchip" style="font-size:10px;padding:3px 8px" onclick="insertNoteTemplate('🎂 تبریک تولد / سالگرد #مهم')">🎂 یادآور تولد</button>
+          <button type="button" class="fchip" style="font-size:11.5px;padding:3px 8px" onclick="insertNoteTemplate('💼 جلسه کاری ساعت ۱۰ صبح #کاری')">💼 قالب جلسه</button>
+          <button type="button" class="fchip" style="font-size:11.5px;padding:3px 8px" onclick="insertNoteTemplate('💰 سررسید قسط / چک بانکی #مالی')">💰 یادآور مالی</button>
+          <button type="button" class="fchip" style="font-size:11.5px;padding:3px 8px" onclick="insertNoteTemplate('🛒 لیست خرید روزانه:\n- نان و لبنیات\n- میوه و سبزیجات')">🛒 چک‌لیست خرید</button>
+          <button type="button" class="fchip" style="font-size:11.5px;padding:3px 8px" onclick="insertNoteTemplate('🎂 تبریک تولد / سالگرد #مهم')">🎂 یادآور تولد</button>
         </div>
       </div>
 
@@ -624,7 +624,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div id="notesListBlock" data-reorder-group="notes" data-reorder-item="notesListBlock">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
           <b id="notesListSecTitle" style="font-size:12px;color:var(--sec)">🗂️ لیست یادداشت‌ها و چک‌لیست‌ها</b>
-          <span id="notesListSecHint" style="font-size:10px;color:var(--sec)">لمس تاریخ = پرش به روز در تقویم</span>
+          <span id="notesListSecHint" style="font-size:11.5px;color:var(--sec)">لمس تاریخ = پرش به روز در تقویم</span>
         </div>
         <div id="allNotesBox" style="display:flex;flex-direction:column;gap:8px"></div>
       </div>
@@ -638,7 +638,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div class="mkt-head">
         <div>
           <b style="font-size:15px" id="falMainTitle">🔮 طالع‌بینی و فال روزانه</b>
-          <div style="font-size:11px;color:var(--sec);margin-top:2px" id="falDateSub">بر اساس تاریخ تولد و انرژی امروز</div>
+          <div style="font-size:12px;color:var(--sec);margin-top:2px" id="falDateSub">بر اساس تاریخ تولد و انرژی امروز</div>
         </div>
         <button type="button" class="ibtn" id="aiFalBtn" onclick="fetchAiDailyFal(true)" style="font-size:11.5px;color:var(--pri);border-color:var(--pri)">✨ طالع AI جدید</button>
       </div>
@@ -736,13 +736,13 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <b class="sn-title" id="layoutOrderTitle">🔀 چیدمان و جابه‌جایی کارت‌ها</b>
           <span class="sn-sub" id="layoutOrderSub">تغییر ترتیب دلخواه کارت‌ها در تمام بخش‌ها</span>
         </div>
-        <button type="button" class="ibtn" id="startLayoutEditBtn" onclick="toggleLayoutEditMode(true)" style="background:var(--pri);color:var(--onpri);border:none;height:30px;padding:0 11px;border-radius:10px;font-size:11px">ویرایش</button>
+        <button type="button" class="ibtn" id="startLayoutEditBtn" onclick="toggleLayoutEditMode(true)" style="background:var(--pri);color:var(--onpri);border:none;height:30px;padding:0 11px;border-radius:10px;font-size:12px">ویرایش</button>
       </div>
     </div>
     <div class="sn-card" id="styleFontAndThemeCard" style="display:flex;flex-direction:column;gap:9px">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <div>
-          <b style="font-size:11px;color:var(--sec)">🌗 حالت پوسته</b>
+          <b style="font-size:12px;color:var(--sec)">🌗 حالت پوسته</b>
           <select id="styleThemeSel" style="margin-top:4px" onchange="applyStyleModalControl('theme', this.value)">
             <option value="auto">خودکار (سیستم)</option>
             <option value="light">روز (روشن)</option>
@@ -750,7 +750,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           </select>
         </div>
         <div>
-          <b style="font-size:11px;color:var(--sec)">🌐 زبان برنامه</b>
+          <b style="font-size:12px;color:var(--sec)">🌐 زبان برنامه</b>
           <select id="styleLangSel" style="margin-top:4px" onchange="applyStyleModalControl('lang', this.value)">
             <option value="fa">🇮🇷 فارسی</option>
             <option value="ku">☀️ کوردی</option>
@@ -759,7 +759,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         </div>
       </div>
       <div>
-        <b style="font-size:11px;color:var(--sec)">🔤 فونت یکپارچه برنامه (۷ فونت فارسی و چندزبانه)</b>
+        <b style="font-size:12px;color:var(--sec)">🔤 فونت یکپارچه برنامه (۷ فونت فارسی و چندزبانه)</b>
         <select id="styleFontSel" style="margin-top:4px" onchange="applyStyleModalControl('font', this.value)">
           <option value="vazirmatn">۱. وزیرمتن + اینتر (Vazirmatn)</option>
           <option value="iransans">۲. شبنم / ایران‌سنس (Shabnam &amp; IRANSans)</option>
@@ -773,7 +773,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px dashed var(--brd)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
           <b id="styleFontScaleTitle" style="font-size:11.5px;color:var(--pri)">🔎 اندازه نوشته‌ها و خوانایی برنامه</b>
-          <span id="styleFontScaleVal" class="tag" style="font-size:10.5px;font-weight:800;color:var(--pri)">۱۰۰٪</span>
+          <span id="styleFontScaleVal" class="tag" style="font-size:11.5px;font-weight:800;color:var(--pri)">۱۰۰٪</span>
         </div>
         <input type="range" id="styleFontScale" min="90" max="118" step="2" value="100" oninput="onFontScaleInput(this.value)">
         <div class="font-scale-presets">
@@ -785,7 +785,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px;border-top:1px dashed var(--brd)">
         <div>
-          <b style="font-size:11px;color:var(--sec)">📅 تقویم اصلی</b>
+          <b style="font-size:12px;color:var(--sec)">📅 تقویم اصلی</b>
           <select id="styleCalTypeSel" style="margin-top:4px" onchange="applyStyleModalControl('calType', this.value)">
             <option value="jalali">☀️ هجری شمسی</option>
             <option value="kurdish">🏔️ کوردی</option>
@@ -793,11 +793,11 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           </select>
         </div>
         <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding-top:10px">
-          <label style="display:flex;align-items:center;justify-content:space-between;font-size:11px;cursor:pointer">
+          <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;cursor:pointer">
             <span id="styleShowGLbl">تاریخ فرعی تقویم</span>
             <input type="checkbox" id="styleShowG" onchange="applyStyleModalControl('showG', this.checked)">
           </label>
-          <label style="display:flex;align-items:center;justify-content:space-between;font-size:11px;cursor:pointer">
+          <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;cursor:pointer">
             <span id="styleShowWLbl">کارت آب‌وهوا</span>
             <input type="checkbox" id="styleShowW" onchange="applyStyleModalControl('showW', this.checked)">
           </label>
@@ -816,7 +816,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
 <div class="modal" id="cityModal">
   <div class="sheet">
     <div class="s-head"><b id="cityModalTitle">📍 انتخاب یا افزودن شهر دلخواه</b><button class="ibtn" onclick="closeModals()">✕</button></div>
-    <div id="cityModalDesc" style="font-size:11px;color:var(--sec)">نام شهر مورد نظر خود را به فارسی یا انگلیسی جستجو کنید (مثلاً: سقز، بوکان، رشت، لندن، دبی):</div>
+    <div id="cityModalDesc" style="font-size:12px;color:var(--sec)">نام شهر مورد نظر خود را به فارسی یا انگلیسی جستجو کنید (مثلاً: سقز، بوکان، رشت، لندن، دبی):</div>
     <div class="note-row">
       <input type="text" id="citySearchInput" placeholder="نام هر شهر، بخش یا روستایی را بنویسید..." oninput="debouncedCitySearch()" onkeydown="if(event.key==='Enter')searchCityOnline()">
       <button id="citySearchBtn" class="ibtn" style="background:var(--pri);color:var(--onpri);border:none;padding:0 14px" onclick="searchCityOnline()">جستجو</button>
@@ -841,7 +841,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
       <div>
-        <b style="font-size:11px;color:var(--sec)">دسته‌بندی:</b>
+        <b style="font-size:12px;color:var(--sec)">دسته‌بندی:</b>
         <select id="nCat" style="margin-top:4px;padding:7px">
           <option value="شخصی">👤 شخصی</option>
           <option value="کاری">💼 کاری و جلسه</option>
@@ -851,7 +851,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         </select>
       </div>
       <div>
-        <b style="font-size:11px;color:var(--sec)">اولویت:</b>
+        <b style="font-size:12px;color:var(--sec)">اولویت:</b>
         <select id="nPrio" style="margin-top:4px;padding:7px">
           <option value="normal">🟢 عادی</option>
           <option value="med">🟡 متوسط</option>
@@ -859,19 +859,19 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         </select>
       </div>
       <div>
-        <b style="font-size:11px;color:var(--sec)">ساعت هشدار:</b>
+        <b style="font-size:12px;color:var(--sec)">ساعت هشدار:</b>
         <input type="time" id="nTime" style="margin-top:4px;padding:6px">
       </div>
     </div>
     <div>
       <div style="display:flex;justify-content:space-between;align-items:center">
         <b style="font-size:11.5px;color:var(--sec)">متن یادداشت یا چک‌لیست (هر خط با - یک آیتم تیک‌دار می‌شود):</b>
-        <button type="button" class="ibtn" style="height:26px;font-size:10.5px;padding:0 8px" onclick="startVoiceNote('nText', event)">🎙️ تایپ صوتی</button>
+        <button type="button" class="ibtn" style="height:26px;font-size:11.5px;padding:0 8px" onclick="startVoiceNote('nText', event)">🎙️ تایپ صوتی</button>
       </div>
       <textarea id="nText" rows="4" placeholder="متن یادداشت را بنویسید...&#10;برای ساخت چک‌لیست، اول خط علامت - بگذارید:&#10;- آیتم اول&#10;- آیتم دوم" style="margin-top:5px"></textarea>
     </div>
     <div>
-      <b style="font-size:11px;color:var(--sec)">رنگ کارت یادداشت:</b>
+      <b style="font-size:12px;color:var(--sec)">رنگ کارت یادداشت:</b>
       <div style="display:flex;gap:8px;margin-top:5px" id="noteColorPicker">
         <span class="sw act" data-col="" style="width:24px;height:24px;background:var(--sub);border:2px solid var(--txt)" onclick="selectNoteColor('')"></span>
         <span class="sw" data-col="rgba(59,130,246,0.14)" style="width:24px;height:24px;background:#3B82F6" onclick="selectNoteColor('rgba(59,130,246,0.14)')"></span>
@@ -894,7 +894,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
     </div>
     <div style="display:grid;grid-template-columns:1fr auto;gap:6px">
       <button class="pbtn" onclick="saveNoteFromModal()">💾 ذخیره یادداشت</button>
-      <button type="button" class="ibtn" title="افزودن سریع به Google Calendar" onclick="openQuickGoogleCalFromModal()" style="padding:0 12px;font-size:12px">📅 Google</button>
+      <button type="button" class="ibtn" title="افزودن سریع به Google Calendar" onclick="openQuickGoogleCalFromModal()" style="padding:0 12px;font-size:12px" aria-label="افزودن سریع به Google Calendar">📅 Google</button>
     </div>
   </div>
 </div>
@@ -1028,7 +1028,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <span class="sn-badge-dot"><img id="previewStatusBadge" alt="badge" style="width:15px;height:15px;display:block"></span>
           <span id="statusBadgePreviewLbl">پیش‌نمایش نوار بالا</span>
         </div>
-        <button type="button" id="statusNotifRefreshBtn" class="ibtn" style="height:28px;padding:0 10px;font-size:11px;border-radius:999px;color:var(--pri);border-color:var(--pri)" onclick="activateOrRefreshStatusNotif()">🔄 بروزرسانی</button>
+        <button type="button" id="statusNotifRefreshBtn" class="ibtn" style="height:28px;padding:0 10px;font-size:12px;border-radius:999px;color:var(--pri);border-color:var(--pri)" onclick="activateOrRefreshStatusNotif()">🔄 بروزرسانی</button>
       </div>
       <div class="sn-cals-wrap" id="statusNotifCalsWrap">
         <span class="sn-cals-lbl" id="statusNotifCalsLbl">📅 تقویم‌های نمایش‌داده‌شده در اعلان:</span>
@@ -1047,12 +1047,12 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div class="set-acc-body">
 <div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:6px">
       <b style="font-size:11.5px;color:var(--pri)">🌿 ایستگاه زمینی کیفیت هوا (WAQI + EPA NowCast)</b>
-      <div style="font-size:10px;color:var(--sec);line-height:1.55">با وارد کردن توکن رایگان <span dir="ltr">aqicn.org/data-platform/token</span> اولویت با ایستگاه‌های زمینی فعال شهر است و در صورت آفلاین یا قدیمی بودن ایستگاه‌ها، به‌طور خودکار از موتور لحظه‌ای <b>EPA NowCast</b> استفاده می‌شود:</div>
+      <div style="font-size:11.5px;color:var(--sec);line-height:1.55">با وارد کردن توکن رایگان <span dir="ltr">aqicn.org/data-platform/token</span> اولویت با ایستگاه‌های زمینی فعال شهر است و در صورت آفلاین یا قدیمی بودن ایستگاه‌ها، به‌طور خودکار از موتور لحظه‌ای <b>EPA NowCast</b> استفاده می‌شود:</div>
       <div style="display:flex;gap:6px">
         <input type="text" id="setWaqiToken" dir="ltr" placeholder="اختیاری — WAQI API Token" style="flex:1;height:34px;font-size:11.5px;padding:0 10px;border-radius:10px;border:1px solid var(--brd);background:var(--card);color:var(--txt)">
-        <button type="button" id="btnSaveWaqiToken" class="ibtn" onclick="saveWaqiTokenSetting()" style="height:34px;padding:0 12px;border-radius:10px;background:var(--pri);color:var(--onpri);border:none;font-size:11px;font-weight:700">ذخیره و تست</button>
+        <button type="button" id="btnSaveWaqiToken" class="ibtn" onclick="saveWaqiTokenSetting()" style="height:34px;padding:0 12px;border-radius:10px;background:var(--pri);color:var(--onpri);border:none;font-size:12px;font-weight:700">ذخیره و تست</button>
       </div>
-      <div id="waqiTokenStatus" style="font-size:10px;color:var(--sec);line-height:1.5;display:none"></div>
+      <div id="waqiTokenStatus" style="font-size:11.5px;color:var(--sec);line-height:1.5;display:none"></div>
     </div>
 <!-- Backup & Restore -->
     <div style="border-top:1px solid var(--brd);padding-top:10px;display:flex;flex-direction:column;gap:8px">
@@ -1061,14 +1061,14 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div id="aiNotesSettingsBox" style="background:var(--sub);padding:11px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:7px;margin-bottom:4px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
           <b id="aiNotesBoxTitle" style="font-size:12px;color:var(--pri)">✨ دستیار هوش مصنوعی یادداشت‌ها (AI)</b>
-          <span class="tag" style="font-size:10px">اختیاری • محلی</span>
+          <span class="tag" style="font-size:11.5px">اختیاری • محلی</span>
         </div>
-        <div id="aiNotesStatusText" style="font-size:11px;color:var(--sec);line-height:1.55">برای تحلیل جملات پیچیده و چندمرحله‌ای، کلید Gemini API یا لینک Cloudflare Worker خود را وارد کنید (فقط روی گوشی شما ذخیره می‌شود):</div>
-        <input id="aiNoteEndpointInp" type="text" placeholder="لینک Cloudflare Worker (اختیاری - مثلاً https://...workers.dev)" style="font-size:11px;direction:ltr;text-align:left" onchange="saveAiNotesCfg()">
-        <input id="aiNoteKeyInp" type="password" placeholder="یا کلید Gemini API (مثلاً AIzaSy...)" style="font-size:11px;direction:ltr;text-align:left" onchange="saveAiNotesCfg()">
+        <div id="aiNotesStatusText" style="font-size:12px;color:var(--sec);line-height:1.55">برای تحلیل جملات پیچیده و چندمرحله‌ای، کلید Gemini API یا لینک Cloudflare Worker خود را وارد کنید (فقط روی گوشی شما ذخیره می‌شود):</div>
+        <input id="aiNoteEndpointInp" type="text" placeholder="لینک Cloudflare Worker (اختیاری - مثلاً https://...workers.dev)" style="font-size:12px;direction:ltr;text-align:left" onchange="saveAiNotesCfg()">
+        <input id="aiNoteKeyInp" type="password" placeholder="یا کلید Gemini API (مثلاً AIzaSy...)" style="font-size:12px;direction:ltr;text-align:left" onchange="saveAiNotesCfg()">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px">
-          <button type="button" id="btnSaveAiCfg" class="ibtn" style="justify-content:center;font-size:11px;background:var(--pri);color:var(--onpri);border:none" onclick="saveAiNotesCfg(true)">💾 ذخیره تنظیمات AI</button>
-          <button type="button" id="btnTestAiCfg" class="ibtn" style="justify-content:center;font-size:11px" onclick="testAiNotesConnection()">🧪 تست اتصال AI</button>
+          <button type="button" id="btnSaveAiCfg" class="ibtn" style="justify-content:center;font-size:12px;background:var(--pri);color:var(--onpri);border:none" onclick="saveAiNotesCfg(true)">💾 ذخیره تنظیمات AI</button>
+          <button type="button" id="btnTestAiCfg" class="ibtn" style="justify-content:center;font-size:12px" onclick="testAiNotesConnection()">🧪 تست اتصال AI</button>
         </div>
       </div>
 
@@ -1076,19 +1076,19 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div id="gcalSettingsBox" style="background:var(--sub);padding:11px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:8px;margin-bottom:4px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
           <b id="gcalBoxTitle" style="font-size:12px;color:var(--pri)">📅 همگام‌سازی با تقویم شخصی و گوگل</b>
-          <span id="gcalModeBadge" class="tag" style="font-size:10px">اختیاری</span>
+          <span id="gcalModeBadge" class="tag" style="font-size:11.5px">اختیاری</span>
         </div>
-        <div id="gcalStatusText" style="font-size:11px;color:var(--sec);line-height:1.5">غیرفعال • در صورت تمایل برای نمایش و ثبت رویدادها متصل شوید</div>
+        <div id="gcalStatusText" style="font-size:12px;color:var(--sec);line-height:1.5">غیرفعال • در صورت تمایل برای نمایش و ثبت رویدادها متصل شوید</div>
         <div id="gcalClientIdWrap" style="display:none;flex-direction:column;gap:4px">
-          <input id="gcalClientIdInput" type="text" placeholder="Google OAuth Client ID (برای نسخه وب/PWA)..." style="font-size:11px;direction:ltr;text-align:left" onchange="saveGcalClientId(this.value)">
+          <input id="gcalClientIdInput" type="text" placeholder="Google OAuth Client ID (برای نسخه وب/PWA)..." style="font-size:12px;direction:ltr;text-align:left" onchange="saveGcalClientId(this.value)">
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
           <button type="button" id="gcalConnectBtn" class="pbtn" style="padding:8px;font-size:11.5px" onclick="connectPersonalCalendar()">🔗 اتصال به تقویم گوگل</button>
           <button type="button" id="gcalSyncNowBtn" class="ibtn" style="justify-content:center;font-size:11.5px" onclick="syncPersonalCalendar(true)">🔄 همگام‌سازی الان</button>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-          <button type="button" id="gcalDisconnectBtn" class="ibtn" style="justify-content:center;font-size:11px;color:var(--hol);display:none" onclick="disconnectPersonalCalendar()">🔌 قطع اتصال</button>
-          <button type="button" id="gcalExportIcsBtn" class="ibtn" style="justify-content:center;font-size:11px" onclick="exportAllNotesIcs()">📥 خروجی تقویم (.ics)</button>
+          <button type="button" id="gcalDisconnectBtn" class="ibtn" style="justify-content:center;font-size:12px;color:var(--hol);display:none" onclick="disconnectPersonalCalendar()">🔌 قطع اتصال</button>
+          <button type="button" id="gcalExportIcsBtn" class="ibtn" style="justify-content:center;font-size:12px" onclick="exportAllNotesIcs()">📥 خروجی تقویم (.ics)</button>
         </div>
       </div>
 
@@ -1107,23 +1107,23 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <div>
             <b id="lblShowPrayerTitle" style="font-size:12px">🕌 نمایش اوقات شرعی در صفحه تقویم</b>
-            <div id="lblShowPrayerSub" style="font-size:10px;color:var(--sec)">محاسبه دقیق آفلاین بر اساس شهر انتخابی شما</div>
+            <div id="lblShowPrayerSub" style="font-size:11.5px;color:var(--sec)">محاسبه دقیق آفلاین بر اساس شهر انتخابی شما</div>
           </div>
           <label class="sc-switch"><input type="checkbox" id="setShowPrayer" onchange="cfg.showPrayer=this.checked;localStorage.setItem('cal_cfg_v4',JSON.stringify(cfg));renderPrayerTimes();"><span class="sc-switch-track"></span></label>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--brd);padding-top:8px">
           <div>
             <b id="lblHapticTitle" style="font-size:12px">📳 بازخورد لمسی ملایم (Haptic)</b>
-            <div id="lblHapticSub" style="font-size:10px;color:var(--sec)">ویبره بسیار ظریف هنگام تغییر تب و انتخاب روزها</div>
+            <div id="lblHapticSub" style="font-size:11.5px;color:var(--sec)">ویبره بسیار ظریف هنگام تغییر تب و انتخاب روزها</div>
           </div>
           <label class="sc-switch"><input type="checkbox" id="setHaptic" onchange="cfg.haptic=this.checked;localStorage.setItem('cal_cfg_v4',JSON.stringify(cfg));if(this.checked)triggerHaptic('medium');"><span class="sc-switch-track"></span></label>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--brd);padding-top:8px">
           <div>
             <b id="lblPrivacyLockTitle" style="font-size:12px">🔐 قفل حریم خصوصی (پین / اثر انگشت)</b>
-            <div style="font-size:10px;color:var(--sec)" id="privacyLockStatusTxt">غیرفعال • محافظت از یادداشت‌ها و سبد دارایی</div>
+            <div style="font-size:11.5px;color:var(--sec)" id="privacyLockStatusTxt">غیرفعال • محافظت از یادداشت‌ها و سبد دارایی</div>
           </div>
-          <button type="button" id="privacyLockToggleBtn" class="ibtn" style="font-size:11px;height:30px;padding:0 10px" onclick="configurePrivacyLock()">تنظیم قفل</button>
+          <button type="button" id="privacyLockToggleBtn" class="ibtn" style="font-size:12px;height:30px;padding:0 10px" onclick="configurePrivacyLock()">تنظیم قفل</button>
         </div>
       </div>
       <textarea id="backupText" rows="2" placeholder="کد پشتیبان اینجا نمایش داده می‌شود یا برای بازیابی اینجا پیست کنید..."></textarea>
@@ -1181,8 +1181,8 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
 <div id="layoutEditBanner">
   <span id="layoutEditBannerTxt" style="font-size:11.5px;font-weight:800;color:var(--pri)">🔀 جابه‌جایی کارت‌ها فعال است</span>
   <div style="display:flex;gap:5px;flex-shrink:0">
-    <button type="button" class="ibtn" id="layoutResetBtn" onclick="resetCardOrder()" style="height:30px;padding:0 9px;font-size:11px">♻️ پیش‌فرض</button>
-    <button type="button" class="ibtn" id="layoutDoneBtn" onclick="toggleLayoutEditMode(false)" style="background:var(--pri);color:var(--onpri);border:none;height:30px;padding:0 11px;font-size:11px">✅ ذخیره</button>
+    <button type="button" class="ibtn" id="layoutResetBtn" onclick="resetCardOrder()" style="height:30px;padding:0 9px;font-size:12px">♻️ پیش‌فرض</button>
+    <button type="button" class="ibtn" id="layoutDoneBtn" onclick="toggleLayoutEditMode(false)" style="background:var(--pri);color:var(--onpri);border:none;height:30px;padding:0 11px;font-size:12px">✅ ذخیره</button>
   </div>
 </div>
 
@@ -1278,7 +1278,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <button type="button" class="pin-key" onclick="pinPadPress('7')">7</button>
       <button type="button" class="pin-key" onclick="pinPadPress('8')">8</button>
       <button type="button" class="pin-key" onclick="pinPadPress('9')">9</button>
-      <button type="button" class="pin-key" id="pinBioBtn" onclick="triggerNativeBiometricUnlock()" title="اثر انگشت / قفل گوشی">
+      <button type="button" class="pin-key" id="pinBioBtn" onclick="triggerNativeBiometricUnlock()" title="اثر انگشت / قفل گوشی" aria-label="اثر انگشت / قفل گوشی">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
       </button>
       <button type="button" class="pin-key" onclick="pinPadPress('0')">0</button>
