@@ -2589,6 +2589,18 @@
         ],
         "isHoliday": false,
         "source": "شناسنامه قانون"
+      },
+      {
+        "title": "غیرحضوری شدن مراکز پیش دبستانی و ابتدایی استان همدان",
+        "reason": "برودت هوا و آلودگی هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "همدان"
+        ],
+        "isHoliday": false,
+        "source": "خبرآنلاین"
       }
     ],
     "1405-10-6": [
