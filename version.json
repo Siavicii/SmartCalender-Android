@@ -1,6 +1,6 @@
 {
-  "version": "83.1",
+  "version": "83.2",
   "updated_at": "2026-12-25",
-  "notes": "نسخه ۸۳٫۱: رفع اشکال بارگذاری ماژول‌ها در نسخه وب",
+  "notes": "نسخه ۸۳٫۲: انتخاب دستی تم دیگر با تم خودکار مناسبتی خنثی نمی‌شود",
   "apk_url": "https://github.com/Siavicii/SmartCalender-Android/releases/latest"
 }
