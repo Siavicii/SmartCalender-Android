@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v83.2";
+  const VER = "v83.3";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -5365,7 +5365,7 @@ setTimeout(() => { try { applySavedCardOrders(); } catch (e) {} }, 60);
 
 
 // ====== IN-APP SMART UPDATE NOTIFIER (v70.3) ======
-const APP_CURRENT_VER = "83.2";
+const APP_CURRENT_VER = "83.3";
 let _pendingUpdateInfo = null;
 
 function cmpSemVer(a, b) {

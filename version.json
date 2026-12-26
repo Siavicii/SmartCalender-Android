@@ -1,6 +1,7 @@
 {
-  "version": "83.2",
+  "version": "83.3",
   "updated_at": "2026-12-25",
-  "notes": "نسخه ۸۳٫۲: انتخاب دستی تم دیگر با تم خودکار مناسبتی خنثی نمی‌شود",
-  "apk_url": "https://github.com/Siavicii/SmartCalender-Android/releases/latest"
+  "notes": "یکدست‌سازی رنگ‌های وضعیت و نشانگرها در متغیرهای معنایی؛ بدون تغییر ظاهر.",
+  "apk_url": "https://github.com/Siavicii/SmartCalender-Android/releases/latest",
+  "date": "2026-12-26"
 }
