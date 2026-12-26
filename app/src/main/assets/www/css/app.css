@@ -192,9 +192,9 @@
 input,select,textarea,button{font-family:var(--app-font)}
 .wk-chip{background:var(--sub);border:1.5px solid var(--brd);color:var(--sec);padding:6px 10px;border-radius:10px;font-size:11.5px;font-weight:700;cursor:pointer;user-select:none;transition:all .15s}
 .wk-chip.act{background:var(--holbg);color:var(--hol);border-color:var(--hol)}
-.prio-high{border-right:4px solid #EF4444!important}
-.prio-med{border-right:4px solid #F59E0B!important}
-.prio-low{border-right:4px solid #10B981!important}
+.prio-high{border-right:4px solid var(--err)!important}
+.prio-med{border-right:4px solid var(--warn)!important}
+.prio-low{border-right:4px solid var(--ok)!important}
 .note-cl-item{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0;cursor:pointer}
 .note-cl-item input{width:15px;height:15px;cursor:pointer}
 .note-tag{font-size:11.5px;padding:2px 6px;border-radius:6px;background:var(--pri-bg);color:var(--pri);font-weight:700}
@@ -338,7 +338,7 @@ body{background:var(--bg);color:var(--txt);padding:calc(12px + env(safe-area-ins
 /* Birthday Surprise Banner & AI Postcard Studio */
 @keyframes pulseGlow{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
 .bday-banner{
-  background:linear-gradient(135deg,#F59E0B 0%,#EC4899 50%,#8B5CF6 100%);
+  background:linear-gradient(135deg,var(--warn) 0%,var(--pink) 50%,var(--violet) 100%);
   color:#FFFFFF;border-radius:18px;padding:14px;margin-bottom:12px;
   box-shadow:0 8px 24px rgba(236,72,153,0.32);animation:pulseGlow 2.8s infinite ease-in-out;
 }
@@ -2416,10 +2416,10 @@ body {
 .emg-title {
   font-size: 12.5px;
   font-weight: 800;
-  color: #DC2626;
+  color: var(--hol-fixed);
 }
 #emergencyHolBox.scope-schools .emg-title {
-  color: #D97706;
+  color: var(--rem-fixed);
 }
 [data-theme="dark"] .emg-title { color: #F87171; }
 [data-theme="dark"] #emergencyHolBox.scope-schools .emg-title { color: #FBBF24; }
@@ -2547,7 +2547,7 @@ body {
 .cel-title {
   font-size: 19px;
   font-weight: 900;
-  background: linear-gradient(135deg, #F59E0B, #EC4899, #8B5CF6);
+  background: linear-gradient(135deg, var(--warn), var(--pink), var(--violet));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   margin-bottom: 8px;
@@ -2559,7 +2559,7 @@ body {
   margin-bottom: 16px;
 }
 .cel-close-btn {
-  background: linear-gradient(135deg, #EC4899, #8B5CF6);
+  background: linear-gradient(135deg, var(--pink), var(--violet));
   color: #fff;
   border: none;
   border-radius: 14px;
@@ -2593,7 +2593,7 @@ body {
   position: absolute;
   top: 0; left: 0; right: 0;
   height: 3.5px;
-  background: linear-gradient(90deg, var(--pri), #8B5CF6, #EC4899);
+  background: linear-gradient(90deg, var(--pri), var(--violet), var(--pink));
 }
 #appUpdateBanner.open { display: block; }
 .upd-head {
@@ -2950,8 +2950,8 @@ html:not(.app-ready) .view.active {
 }
 .voice-listening {
   background: rgba(239, 68, 68, 0.16) !important;
-  border-color: #EF4444 !important;
-  color: #EF4444 !important;
+  border-color: var(--err) !important;
+  color: var(--err) !important;
 }
 
 /* =========================================================================
@@ -3058,8 +3058,8 @@ html:not(.app-ready) .view.active {
 }
 .mkt-prio-btn.active-star {
   background: rgba(245, 158, 11, 0.18);
-  border-color: #F59E0B;
-  color: #D97706;
+  border-color: var(--warn);
+  color: var(--rem-fixed);
 }
 .mkt-vis-btn {
   height: 26px;
@@ -3082,7 +3082,7 @@ html:not(.app-ready) .view.active {
   padding: 1px 6px;
   border-radius: 6px;
   background: rgba(245, 158, 11, 0.16);
-  color: #D97706;
+  color: var(--rem-fixed);
   font-weight: 800;
 }
 
@@ -3196,8 +3196,8 @@ html:not(.app-ready) .view.active {
   gap: 8px;
   transition: opacity 0.15s ease;
 }
-.dn-item.prio-high { border-inline-start: 3px solid #EF4444; }
-.dn-item.prio-med  { border-inline-start: 3px solid #F59E0B; }
+.dn-item.prio-high { border-inline-start: 3px solid var(--err); }
+.dn-item.prio-med  { border-inline-start: 3px solid var(--warn); }
 .dn-item.done { opacity: 0.62; }
 .dn-item.done .dn-txt { text-decoration: line-through; }
 .dn-main {
@@ -3280,7 +3280,7 @@ html:not(.app-ready) .view.active {
   background: rgba(245, 158, 11, 0.13);
   border-color: rgba(245, 158, 11, 0.44);
 }
-.top-emg-banner.scope-schools .emg-title { color: #D97706; }
+.top-emg-banner.scope-schools .emg-title { color: var(--rem-fixed); }
 [data-theme="dark"] .top-emg-banner.scope-schools .emg-title { color: #FBBF24; }
 .top-emg-row {
   display: flex;
@@ -3531,7 +3531,7 @@ html:not(.app-ready) .view.active {
 }
 .cd-badge.today {
   background: rgba(16, 185, 129, 0.18);
-  color: var(--grn, #10B981);
+  color: var(--grn, var(--ok));
 }
 .cd-sub {
   display: flex;
@@ -3550,7 +3550,7 @@ html:not(.app-ready) .view.active {
   display: block;
   height: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, var(--pri), #10B981);
+  background: linear-gradient(90deg, var(--pri), var(--ok));
 }
 .cd-del {
   border: none;
@@ -3653,8 +3653,8 @@ html:not(.app-ready) .view.active {
   border: 1px solid var(--brd);
 }
 .habit-row.done-today {
-  border-color: color-mix(in srgb, var(--grn, #10B981) 45%, var(--brd));
-  background: color-mix(in srgb, var(--grn, #10B981) 7%, var(--card));
+  border-color: color-mix(in srgb, var(--grn, var(--ok)) 45%, var(--brd));
+  background: color-mix(in srgb, var(--grn, var(--ok)) 7%, var(--card));
 }
 .habit-main {
   display: flex;
@@ -3677,8 +3677,8 @@ html:not(.app-ready) .view.active {
   background: var(--sub);
 }
 .habit-row.done-today .habit-chk {
-  background: var(--grn, #10B981);
-  border-color: var(--grn, #10B981);
+  background: var(--grn, var(--ok));
+  border-color: var(--grn, var(--ok));
   color: #fff;
 }
 .habit-tit {
@@ -3706,13 +3706,13 @@ html:not(.app-ready) .view.active {
   background: color-mix(in srgb, var(--txt) 14%, transparent);
 }
 .habit-dot.on {
-  background: var(--grn, #10B981);
+  background: var(--grn, var(--ok));
   box-shadow: 0 0 5px rgba(16, 185, 129, 0.45);
 }
 .habit-streak {
   font-size: 10.5px;
   font-weight: 800;
-  color: #F59E0B;
+  color: var(--warn);
   background: rgba(245, 158, 11, 0.14);
   padding: 2px 6px;
   border-radius: 99px;
@@ -3754,17 +3754,20 @@ button,a,[onclick]{-webkit-tap-highlight-color:transparent}
 /* Distinct day markers: holiday = red circle, occasion = violet diamond,
    reminder = amber bar, note = green circle. Fixed colors so themes
    cannot make holiday and occasion look the same. */
-.dot{width:5px;height:5px;background:#7C3AED;border-radius:1px;transform:rotate(45deg)}
-.dot.hol-ev{width:6px;height:6px;background:#DC2626;border-radius:50%;transform:none}
-.dot.rem-ev{width:7px;height:3px;background:#D97706;border-radius:2px;transform:none}
-.dot.note{width:5px;height:5px;background:#059669;border-radius:50%;transform:none}
+.dot{width:5px;height:5px;background:var(--occ-fixed);border-radius:1px;transform:rotate(45deg)}
+.dot.hol-ev{width:6px;height:6px;background:var(--hol-fixed);border-radius:50%;transform:none}
+.dot.rem-ev{width:7px;height:3px;background:var(--rem-fixed);border-radius:2px;transform:none}
+.dot.note{width:5px;height:5px;background:var(--grn-fixed);border-radius:50%;transform:none}
 .day.sel .dot{background:#DDD6FE}
 .day.sel .dot.hol-ev{background:#FECACA}
 .day.sel .dot.rem-ev{background:#FDE68A}
 .day.sel .dot.note{background:#A7F3D0}
 
 /* Legend matches the day markers exactly. */
-.leg-ico.leg-hol{background:#DC2626;border-radius:50%}
-.leg-ico.leg-rem{background:#D97706;width:12px;height:5px;border-radius:3px}
-.leg-ico.leg-note{background:#059669;border-radius:50%}
-.leg-ico.leg-ev{background:#7C3AED;border-radius:2px;transform:rotate(45deg)}
+.leg-ico.leg-hol{background:var(--hol-fixed);border-radius:50%}
+.leg-ico.leg-rem{background:var(--rem-fixed);width:12px;height:5px;border-radius:3px}
+.leg-ico.leg-note{background:var(--grn-fixed);border-radius:50%}
+.leg-ico.leg-ev{background:var(--occ-fixed);border-radius:2px;transform:rotate(45deg)}
+
+/* Semantic fixed colours (consolidated): single source for status/marker colours */
+:root{--ok:#10B981;--warn:#F59E0B;--err:#EF4444;--pink:#EC4899;--violet:#8B5CF6;--hol-fixed:#DC2626;--rem-fixed:#D97706;--grn-fixed:#059669;--occ-fixed:#7C3AED}
