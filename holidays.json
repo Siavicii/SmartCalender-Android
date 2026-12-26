@@ -2635,6 +2635,58 @@
         ],
         "isHoliday": false,
         "source": "شناسنامه قانون"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس البرز",
+        "reason": "آلودگی هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "کرج",
+          "البرز"
+        ],
+        "isHoliday": false,
+        "source": "تابناک"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس آذربایجان غربی",
+        "reason": "آلودگی هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "ارومیه",
+          "آذربایجان غربی"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس اراک و شازند",
+        "reason": "آلودگی هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "اراک",
+          "شازند"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس آذربایجان شرقی",
+        "reason": "آلودگی هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "تبریز",
+          "آذربایجان شرقی"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
       }
     ]
   },
