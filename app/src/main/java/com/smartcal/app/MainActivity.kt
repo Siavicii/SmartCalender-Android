@@ -787,6 +787,16 @@ class MainActivity : AppCompatActivity() {
 
 
         @JavascriptInterface
+        fun saveFontScale(pct: Int) {
+            try { getSharedPreferences("smartcal_prefs", Context.MODE_PRIVATE).edit().putInt("font_scale", pct).commit() } catch (_: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun getFontScale(): Int {
+            return try { getSharedPreferences("smartcal_prefs", Context.MODE_PRIVATE).getInt("font_scale", 0) } catch (_: Exception) { 0 }
+        }
+
+        @JavascriptInterface
         fun syncCalendarAndLangToIcon(calType: String, lang: String) {
             runOnUiThread {
                 try {

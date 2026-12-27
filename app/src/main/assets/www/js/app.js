@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v84.9";
+  const VER = "v84.10";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -1146,7 +1146,7 @@ if(!Array.isArray(cfg.weekends)) cfg.weekends=[6];
 if(cfg.autoLoc===undefined) cfg.autoLoc=false;
 if(cfg.autoSyncCalLang===undefined) cfg.autoSyncCalLang=true;
 if(cfg.autoFestive===undefined) cfg.autoFestive=true;
-if(!cfg.fontScale){ try{ cfg.fontScale = Number(localStorage.getItem("smartcal_font_scale")) || 100; }catch(e){ cfg.fontScale = 100; } }
+try{ var __nativeFs = (window.AndroidBridge && AndroidBridge.getFontScale) ? Number(AndroidBridge.getFontScale()) : 0; if(__nativeFs) cfg.fontScale = __nativeFs; else if(!cfg.fontScale) cfg.fontScale = Number(localStorage.getItem("smartcal_font_scale")) || 100; }catch(e){ if(!cfg.fontScale) cfg.fontScale = 100; }
 if(!Array.isArray(cfg.notifCals) || !cfg.notifCals.length) cfg.notifCals=["jalali","kurdish","gregorian"];
 if(cfg.calType==="gregorian"){ vy=now.getFullYear(); vm=now.getMonth()+1; }
 else if(cfg.calType==="kurdish"){ vy=tod.jy+1321; vm=tod.jm; }
