@@ -649,7 +649,8 @@ function renderFal(skipPostcard = false, animate = true){
   }
 }
 
-initPwaInstallAndSw();
+// Deferred: initPwaInstallAndSw is defined in app.js, which loads after this module
+window.addEventListener("DOMContentLoaded",function(){if(typeof initPwaInstallAndSw==="function")initPwaInstallAndSw()});
 // Splash screen title & subtitle are pre-hydrated synchronously in index.html for zero-flicker boot
 
 // Automatic GitHub Pages / Web Update Checker (detects new commits/updates without manual cache clear)
