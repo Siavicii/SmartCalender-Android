@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v84.11";
+  const VER = "v84.12";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
