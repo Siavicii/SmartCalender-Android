@@ -988,6 +988,6 @@ document.getElementById("goTodayBtn").onclick=jumpToToday;
     }
   },{passive:true});
 })();
-matchMedia("(prefers-color-scheme:dark)").addEventListener("change",applyCfg);
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",function(){if(typeof applyCfg==="function")applyCfg()});
 
 // Horoscope/postcard code lives in js/horoscope.js (loaded before this file).
