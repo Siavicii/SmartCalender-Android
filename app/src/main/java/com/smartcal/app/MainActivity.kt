@@ -266,9 +266,20 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(bootBgColor)
             setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
         }
-        setContentView(webView)
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
-            val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        // Edge-to-edge (SDK 35): keep web content clear of status bar / camera cutout
+        val rootLayout = android.widget.FrameLayout(this).apply {
+            setBackgroundColor(bootBgColor)
+            addView(webView, android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+            ))
+        }
+        setContentView(rootLayout)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { v, insets ->
+            val bars = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+            )
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
