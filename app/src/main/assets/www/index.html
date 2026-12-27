@@ -178,7 +178,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
 
     <!-- Redesigned Expandable Weather + AQI Card -->
     <div class="w-card" id="weatherCard" data-reorder-group="cal" data-reorder-item="weatherCard">
-      <div class="w-top w-summary-hit" data-action="toggleWeatherDetails" data-args='[]' role="button" tabindex="0" aria-expanded="false" aria-controls="wDetailsWrap" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleWeatherDetails();}">
+      <div class="w-top w-summary-hit" data-action="toggleWeatherDetails" data-args='[]' role="button" tabindex="0" aria-expanded="false" aria-controls="wDetailsWrap" data-keydown='[["$enterSpace", ["toggleWeatherDetails"]]]'>
         <div class="w-main" style="min-width:0">
           <div class="w-ico-wrap" id="wIcon">⛅</div>
           <div class="w-title-col" style="min-width:0">
@@ -349,7 +349,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         </div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding:7px 9px;border-radius:12px;background:var(--sub);border:1px solid var(--brd)">
-        <select id="countryEvSelect" onchange="onCountryChange(this.value)" style="flex:1;min-width:130px;padding:5px 8px;font-size:11.5px;background:var(--card)"></select>
+        <select id="countryEvSelect" data-change='[["onCountryChange", ["$value"]]]' style="flex:1;min-width:130px;padding:5px 8px;font-size:11.5px;background:var(--card)"></select>
         <button type="button" class="fchip act" id="toggleWorldDaysBtn" style="font-size:11.5px;padding:4px 8px" data-action="toggleWorldDaysFilter" data-args='[]'>✅ روزهای جهانی</button>
         <button type="button" class="fchip act" id="toggleCountryHolBtn" style="font-size:11.5px;padding:4px 8px" data-action="toggleCountryHolFilter" data-args='[]'>✅ مناسبت‌ها</button>
       </div>
@@ -446,7 +446,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
               <option id="paOptAbove" value="above">📈 بالای</option>
               <option id="paOptBelow" value="below">📉 زیر</option>
             </select>
-            <input type="text" inputmode="numeric" autocomplete="off" dir="ltr" id="paTargetInp" oninput="onPaTargetInput(this)" placeholder="قیمت هدف (تومان)" style="flex:1;min-width:115px;font-size:12px;font-weight:700;padding:7px 9px;text-align:center">
+            <input type="text" inputmode="numeric" autocomplete="off" dir="ltr" id="paTargetInp" data-input='[["onPaTargetInput", ["$this"]]]' placeholder="قیمت هدف (تومان)" style="flex:1;min-width:115px;font-size:12px;font-weight:700;padding:7px 9px;text-align:center">
             <button type="button" id="paAddBtn" class="ibtn" data-action="addPriceAlert" data-args='[]' style="background:var(--pri);color:var(--onpri);border:none;padding:0 12px;height:34px">🔔 ثبت</button>
           </div>
           <div id="paTargetWords" style="display:none;font-size:12px;font-weight:700;color:var(--pri);background:var(--card);border:1px solid var(--brd);border-radius:11px;padding:7px 10px;line-height:1.55"></div>
@@ -456,10 +456,10 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         <!-- Tab 3: Quick Rate Converter -->
         <div id="mktProTab-conv" style="display:none;flex-direction:column;gap:8px">
           <div class="pro-row">
-            <input type="number" step="any" id="mcAmtInp" value="1" oninput="calcMarketConverter()" style="flex:1;min-width:90px;font-size:13px;font-weight:700;padding:8px 10px">
-            <select id="mcFromSel" onchange="calcMarketConverter()" style="flex:1.2;min-width:115px;font-size:11.5px;padding:8px"></select>
+            <input type="number" step="any" id="mcAmtInp" value="1" data-input='[["calcMarketConverter", []]]' style="flex:1;min-width:90px;font-size:13px;font-weight:700;padding:8px 10px">
+            <select id="mcFromSel" data-change='[["calcMarketConverter", []]]' style="flex:1.2;min-width:115px;font-size:11.5px;padding:8px"></select>
             <button type="button" class="ibtn" data-action="swapMarketConverter" data-args='[]' title="جابجایی" style="height:36px;padding:0 10px" aria-label="جابجایی">⇄</button>
-            <select id="mcToSel" onchange="calcMarketConverter()" style="flex:1.2;min-width:115px;font-size:11.5px;padding:8px"></select>
+            <select id="mcToSel" data-change='[["calcMarketConverter", []]]' style="flex:1.2;min-width:115px;font-size:11.5px;padding:8px"></select>
           </div>
           <div id="mcResultBox" style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:800;color:var(--pri);text-align:center">--</div>
         </div>
@@ -553,7 +553,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
               <option value="💻">💻</option>
               <option value="🌅">🌅</option>
             </select>
-            <input type="text" id="habitTitleInp" placeholder="عادت روزانه جدید (مثلاً: ۲۰ دقیقه مطالعه)..." style="flex:1;font-size:12px;padding:7px 10px" onkeydown="if(event.key==='Enter')addDailyHabit()">
+            <input type="text" id="habitTitleInp" placeholder="عادت روزانه جدید (مثلاً: ۲۰ دقیقه مطالعه)..." style="flex:1;font-size:12px;padding:7px 10px" data-keydown='[["$enter", ["addDailyHabit"]]]'>
             <button type="button" class="ibtn" id="habitAddBtn" data-action="addDailyHabit" data-args='[]' style="background:var(--pri);color:var(--onpri);border:none;padding:0 11px;height:34px">➕</button>
           </div>
           <div id="habitListBox" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -592,7 +592,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <!-- Quick Voice & NLP Smart Entry Bar -->
       <div id="notesQuickBlock" data-reorder-group="notes" data-reorder-item="notesQuickBlock" style="background:var(--sub);padding:9px 10px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;gap:5px;align-items:center">
-          <input type="text" id="hubQuickNoteInp" placeholder="✍️ ثبت هوشمند (مثلاً: فردا ساعت ۱۰ جلسه کاری #مهم)..." style="flex:1;background:var(--card);font-size:12px;padding:8px 10px" onkeydown="if(event.key==='Enter')addHubQuickNote()">
+          <input type="text" id="hubQuickNoteInp" placeholder="✍️ ثبت هوشمند (مثلاً: فردا ساعت ۱۰ جلسه کاری #مهم)..." style="flex:1;background:var(--card);font-size:12px;padding:8px 10px" data-keydown='[["$enter", ["addHubQuickNote"]]]'>
           <button class="ibtn" id="voiceDictBtn" data-actions='[["startVoiceNote", ["hubQuickNoteInp", "$event"]]]' title="تایپ صوتی هوشمند (فارسی/کوردی/انگلیسی)" style="background:var(--card);padding:0 8px" aria-label="تایپ صوتی هوشمند (فارسی/کوردی/انگلیسی)">🎙️</button>
           <button class="ibtn" id="hubAiNoteBtn" data-action="addHubQuickNoteAI" data-args='[]' title="تحلیل هوشمند جمله پیچیده با هوش مصنوعی (AI)" style="background:var(--pri-bg);color:var(--pri);border-color:var(--pri);padding:0 8px" aria-label="تحلیل هوشمند جمله پیچیده با هوش مصنوعی (AI)">✨ AI</button>
           <button class="ibtn" id="hubAddNoteBtn" data-action="addHubQuickNote" data-args='[]' style="background:var(--pri);color:var(--onpri);border:none;padding:0 11px">ثبت</button>
@@ -607,7 +607,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
 
       <!-- Search & Filter Bar -->
       <div class="notes-toolbar" id="notesFilterBlock" data-reorder-group="notes" data-reorder-item="notesFilterBlock" style="margin-bottom:0">
-        <input type="text" id="noteSearchInput" placeholder="🔍 جستجو در متن، تگ‌ها (#) یا دسته‌بندی یادداشت‌ها..." oninput="renderAllNotes()">
+        <input type="text" id="noteSearchInput" placeholder="🔍 جستجو در متن، تگ‌ها (#) یا دسته‌بندی یادداشت‌ها..." data-input='[["renderAllNotes", []]]'>
         <div class="notes-filters" id="noteFilterChips">
           <button class="fchip act" data-actions='[["setNoteFilter", ["all", "$this"]]]'>همه</button>
           <button class="fchip" data-actions='[["setNoteFilter", ["pinned", "$this"]]]'>📌 سنجاق‌شده</button>
@@ -701,7 +701,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <span class="sn-sub" id="systemSyncSub">تطبیق رنگ والپیپر (Material You) و حالت شب/روز گوشی روی تم انتخابی شما</span>
         </div>
         <label class="sc-switch" aria-label="هماهنگی با رنگ و تم گوشی">
-          <input type="checkbox" id="setSystemSync" onchange="toggleSystemSync(this.checked)">
+          <input type="checkbox" id="setSystemSync" data-change='[["toggleSystemSync", ["$checked"]]]'>
           <span class="sc-switch-track"></span>
         </label>
       </div>
@@ -713,7 +713,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <span class="sn-sub" id="atmStatusText">تنظیم خودکار رنگ و حال‌وهوای برنامه با فصل و هوای شهر</span>
         </div>
         <label class="sc-switch" aria-label="تطبیق خودکار با آب‌وهوا و فصل">
-          <input type="checkbox" id="setAutoAtm" onchange="cfg.autoAtm=this.checked;localStorage.setItem('cal_cfg_v4',JSON.stringify(cfg));applyCfg();">
+          <input type="checkbox" id="setAutoAtm" data-change='[["$cfgChecked", ["autoAtm"]], ["applyCfg", []]]'>
           <span class="sc-switch-track"></span>
         </label>
       </div>
@@ -725,7 +725,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <span class="sn-sub" id="festiveAutoSub">تغییر خودکار تم و آیکون‌ها در نوروز، کریسمس، یلدا و تولد شما</span>
         </div>
         <label class="sc-switch" aria-label="تم و آیکون‌های مناسبتی خودکار">
-          <input type="checkbox" id="setAutoFestive" onchange="cfg.autoFestive=this.checked;localStorage.setItem('cal_cfg_v4',JSON.stringify(cfg));applyCfg();">
+          <input type="checkbox" id="setAutoFestive" data-change='[["$cfgChecked", ["autoFestive"]], ["applyCfg", []]]'>
           <span class="sc-switch-track"></span>
         </label>
       </div>
@@ -743,7 +743,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <div>
           <b style="font-size:12px;color:var(--sec)">🌗 حالت پوسته</b>
-          <select id="styleThemeSel" style="margin-top:4px" onchange="applyStyleModalControl('theme', this.value)">
+          <select id="styleThemeSel" style="margin-top:4px" data-change='[["applyStyleModalControl", ["theme", "$value"]]]'>
             <option value="auto">خودکار (سیستم)</option>
             <option value="light">روز (روشن)</option>
             <option value="dark">شب (تیره)</option>
@@ -751,7 +751,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         </div>
         <div>
           <b style="font-size:12px;color:var(--sec)">🌐 زبان برنامه</b>
-          <select id="styleLangSel" style="margin-top:4px" onchange="applyStyleModalControl('lang', this.value)">
+          <select id="styleLangSel" style="margin-top:4px" data-change='[["applyStyleModalControl", ["lang", "$value"]]]'>
             <option value="fa">🇮🇷 فارسی</option>
             <option value="ku">☀️ کوردی</option>
             <option value="en">🇬🇧 English</option>
@@ -760,7 +760,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       </div>
       <div>
         <b style="font-size:12px;color:var(--sec)">🔤 فونت یکپارچه برنامه (۷ فونت فارسی و چندزبانه)</b>
-        <select id="styleFontSel" style="margin-top:4px" onchange="applyStyleModalControl('font', this.value)">
+        <select id="styleFontSel" style="margin-top:4px" data-change='[["applyStyleModalControl", ["font", "$value"]]]'>
           <option value="vazirmatn">۱. وزیرمتن + اینتر (Vazirmatn)</option>
           <option value="iransans">۲. شبنم / ایران‌سنس (Shabnam &amp; IRANSans)</option>
           <option value="estedad">۳. آی‌بی‌ام پلکس (IBM Plex Sans Arabic)</option>
@@ -775,7 +775,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <b id="styleFontScaleTitle" style="font-size:11.5px;color:var(--pri)">🔎 اندازه نوشته‌ها و خوانایی برنامه</b>
           <span id="styleFontScaleVal" class="tag" style="font-size:11.5px;font-weight:800;color:var(--pri)">۱۰۰٪</span>
         </div>
-        <input type="range" id="styleFontScale" min="90" max="118" step="2" value="100" oninput="onFontScaleInput(this.value)">
+        <input type="range" id="styleFontScale" min="90" max="118" step="2" value="100" data-input='[["onFontScaleInput", ["$value"]]]'>
         <div class="font-scale-presets">
           <button type="button" class="fs-chip" data-fs="92" data-action="setFontScalePreset" data-args='[92]'>کوچک</button>
           <button type="button" class="fs-chip act" data-fs="100" data-action="setFontScalePreset" data-args='[100]'>استاندارد</button>
@@ -786,7 +786,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px;border-top:1px dashed var(--brd)">
         <div>
           <b style="font-size:12px;color:var(--sec)">📅 تقویم اصلی</b>
-          <select id="styleCalTypeSel" style="margin-top:4px" onchange="applyStyleModalControl('calType', this.value)">
+          <select id="styleCalTypeSel" style="margin-top:4px" data-change='[["applyStyleModalControl", ["calType", "$value"]]]'>
             <option value="jalali">☀️ هجری شمسی</option>
             <option value="kurdish">🏔️ کوردی</option>
             <option value="gregorian">🌍 میلادی</option>
@@ -795,11 +795,11 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding-top:10px">
           <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;cursor:pointer">
             <span id="styleShowGLbl">تاریخ فرعی تقویم</span>
-            <input type="checkbox" id="styleShowG" onchange="applyStyleModalControl('showG', this.checked)">
+            <input type="checkbox" id="styleShowG" data-change='[["applyStyleModalControl", ["showG", "$checked"]]]'>
           </label>
           <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;cursor:pointer">
             <span id="styleShowWLbl">کارت آب‌وهوا</span>
-            <input type="checkbox" id="styleShowW" onchange="applyStyleModalControl('showW', this.checked)">
+            <input type="checkbox" id="styleShowW" data-change='[["applyStyleModalControl", ["showW", "$checked"]]]'>
           </label>
         </div>
       </div>
@@ -818,7 +818,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
     <div class="s-head"><b id="cityModalTitle">📍 انتخاب یا افزودن شهر دلخواه</b><button class="ibtn" data-action="closeModals" data-args='[]'>✕</button></div>
     <div id="cityModalDesc" style="font-size:12px;color:var(--sec)">نام شهر مورد نظر خود را به فارسی یا انگلیسی جستجو کنید (مثلاً: سقز، بوکان، رشت، لندن، دبی):</div>
     <div class="note-row">
-      <input type="text" id="citySearchInput" placeholder="نام هر شهر، بخش یا روستایی را بنویسید..." oninput="debouncedCitySearch()" onkeydown="if(event.key==='Enter')searchCityOnline()">
+      <input type="text" id="citySearchInput" placeholder="نام هر شهر، بخش یا روستایی را بنویسید..." data-input='[["debouncedCitySearch", []]]' data-keydown='[["$enter", ["searchCityOnline"]]]'>
       <button id="citySearchBtn" class="ibtn" style="background:var(--pri);color:var(--onpri);border:none;padding:0 14px" data-action="searchCityOnline" data-args='[]'>جستجو</button>
     </div>
     <div id="citySearchResults" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -910,7 +910,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
     </div>
 
     <div id="convSubConvert" style="display:flex;flex-direction:column;gap:10px">
-      <select id="convMode" onchange="initConvInputs()">
+      <select id="convMode" data-change='[["initConvInputs", []]]'>
         <option value="j2g">مبدأ: تاریخ هجری شمسی (جلالی)</option>
         <option value="k2g">مبدأ: تاریخ کوردی (کۆچی هەتاوی - ٢٧٢٦)</option>
         <option value="g2j">مبدأ: تاریخ میلادی (Gregorian)</option>
@@ -971,7 +971,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
 <div style="background:var(--sub);padding:10px 12px;border-radius:14px;border:1px solid var(--brd);display:flex;flex-direction:column;gap:8px">
       <div>
         <b style="font-size:12px;color:var(--pri)">🗓️ روز اول هفته در جدول تقویم</b>
-        <select id="setFirstDay" style="margin-top:4px;background:var(--card)" onchange="saveSettings()">
+        <select id="setFirstDay" style="margin-top:4px;background:var(--card)" data-change='[["saveSettings", []]]'>
           <option value="0">شنبه (استاندارد ایران و کوردستان)</option>
           <option value="1">یکشنبه (Sunday - استاندارد آمریکا)</option>
           <option value="2">دوشنبه (Monday - استاندارد اروپا / بین‌المللی)</option>
@@ -999,13 +999,13 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <button type="button" class="w-city-btn" data-action="detectUserLocation" data-args='[true]'>🎯 مکان من</button>
         </div>
       </div>
-      <select id="setCity" style="margin-top:5px" onchange="saveSettings(true)">
+      <select id="setCity" style="margin-top:5px" data-change='[["saveSettings", [true]]]'>
         <option value="35.6892,51.3890,تهران">تهران</option>
       </select>
     </div>
 
-    <div class="set-item"><span>همگام‌سازی خودکار تقویم با زبان</span><input type="checkbox" id="setAutoSyncCalLang" style="width:20px;height:20px" onchange="saveSettings()"></div>
-    <div class="set-item"><span>تشخیص خودکار موقعیت مکانی هنگام ورود</span><input type="checkbox" id="setAutoLoc" style="width:20px;height:20px" onchange="saveSettings()"></div>
+    <div class="set-item"><span>همگام‌سازی خودکار تقویم با زبان</span><input type="checkbox" id="setAutoSyncCalLang" style="width:20px;height:20px" data-change='[["saveSettings", []]]'></div>
+    <div class="set-item"><span>تشخیص خودکار موقعیت مکانی هنگام ورود</span><input type="checkbox" id="setAutoLoc" style="width:20px;height:20px" data-change='[["saveSettings", []]]'></div>
       </div>
     </details>
 
@@ -1019,7 +1019,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <span class="sn-sub" id="statusNotifPermState">نمایش عدد روز در نوار بالای گوشی</span>
         </div>
         <label class="sc-switch" aria-label="اعلان تاریخ در نوار وضعیت">
-          <input type="checkbox" id="setStatusNotif" onchange="togglePersistentDateNotif(this.checked)">
+          <input type="checkbox" id="setStatusNotif" data-change='[["togglePersistentDateNotif", ["$checked"]]]'>
           <span class="sc-switch-track"></span>
         </label>
       </div>
@@ -1064,8 +1064,8 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
           <span class="tag" style="font-size:11.5px">اختیاری • محلی</span>
         </div>
         <div id="aiNotesStatusText" style="font-size:12px;color:var(--sec);line-height:1.55">برای تحلیل جملات پیچیده و چندمرحله‌ای، کلید Gemini API یا لینک Cloudflare Worker خود را وارد کنید (فقط روی گوشی شما ذخیره می‌شود):</div>
-        <input id="aiNoteEndpointInp" type="text" placeholder="لینک Cloudflare Worker (اختیاری - مثلاً https://...workers.dev)" style="font-size:12px;direction:ltr;text-align:left" onchange="saveAiNotesCfg()">
-        <input id="aiNoteKeyInp" type="password" placeholder="یا کلید Gemini API (مثلاً AIzaSy...)" style="font-size:12px;direction:ltr;text-align:left" onchange="saveAiNotesCfg()">
+        <input id="aiNoteEndpointInp" type="text" placeholder="لینک Cloudflare Worker (اختیاری - مثلاً https://...workers.dev)" style="font-size:12px;direction:ltr;text-align:left" data-change='[["saveAiNotesCfg", []]]'>
+        <input id="aiNoteKeyInp" type="password" placeholder="یا کلید Gemini API (مثلاً AIzaSy...)" style="font-size:12px;direction:ltr;text-align:left" data-change='[["saveAiNotesCfg", []]]'>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px">
           <button type="button" id="btnSaveAiCfg" class="ibtn" style="justify-content:center;font-size:12px;background:var(--pri);color:var(--onpri);border:none" data-action="saveAiNotesCfg" data-args='[true]'>💾 ذخیره تنظیمات AI</button>
           <button type="button" id="btnTestAiCfg" class="ibtn" style="justify-content:center;font-size:12px" data-action="testAiNotesConnection" data-args='[]'>🧪 تست اتصال AI</button>
@@ -1080,7 +1080,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
         </div>
         <div id="gcalStatusText" style="font-size:12px;color:var(--sec);line-height:1.5">غیرفعال • در صورت تمایل برای نمایش و ثبت رویدادها متصل شوید</div>
         <div id="gcalClientIdWrap" style="display:none;flex-direction:column;gap:4px">
-          <input id="gcalClientIdInput" type="text" placeholder="Google OAuth Client ID (برای نسخه وب/PWA)..." style="font-size:12px;direction:ltr;text-align:left" onchange="saveGcalClientId(this.value)">
+          <input id="gcalClientIdInput" type="text" placeholder="Google OAuth Client ID (برای نسخه وب/PWA)..." style="font-size:12px;direction:ltr;text-align:left" data-change='[["saveGcalClientId", ["$value"]]]'>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
           <button type="button" id="gcalConnectBtn" class="pbtn" style="padding:8px;font-size:11.5px" data-action="connectPersonalCalendar" data-args='[]'>🔗 اتصال به تقویم گوگل</button>
@@ -1099,7 +1099,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">
         <button type="button" id="btnFullJsonBackup" class="ibtn" style="justify-content:center;color:var(--pri);border-color:rgba(27,110,243,0.35)" data-action="downloadFullJsonBackup" data-args='[]'>💾 دانلود بکاپ کامل (.json)</button>
         <button type="button" id="btnFullJsonRestore" class="ibtn" style="justify-content:center;color:var(--grn);border-color:rgba(22,163,74,0.35)" data-action="triggerFullJsonRestore" data-args='[]'>📂 بازیابی فایل (.json)</button>
-        <input type="file" id="fullJsonRestoreInp" accept=".json,application/json" style="display:none" onchange="restoreFullJsonBackup(this)">
+        <input type="file" id="fullJsonRestoreInp" accept=".json,application/json" style="display:none" data-change='[["restoreFullJsonBackup", ["$this"]]]'>
       </div>
 
       <!-- v74 Extra Toggles: Prayer Times, Haptic Feedback & Privacy Lock -->
@@ -1109,14 +1109,14 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
             <b id="lblShowPrayerTitle" style="font-size:12px">🕌 نمایش اوقات شرعی در صفحه تقویم</b>
             <div id="lblShowPrayerSub" style="font-size:11.5px;color:var(--sec)">محاسبه دقیق آفلاین بر اساس شهر انتخابی شما</div>
           </div>
-          <label class="sc-switch"><input type="checkbox" id="setShowPrayer" onchange="cfg.showPrayer=this.checked;localStorage.setItem('cal_cfg_v4',JSON.stringify(cfg));renderPrayerTimes();"><span class="sc-switch-track"></span></label>
+          <label class="sc-switch"><input type="checkbox" id="setShowPrayer" data-change='[["$cfgChecked", ["showPrayer"]], ["renderPrayerTimes", []]]'><span class="sc-switch-track"></span></label>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--brd);padding-top:8px">
           <div>
             <b id="lblHapticTitle" style="font-size:12px">📳 بازخورد لمسی ملایم (Haptic)</b>
             <div id="lblHapticSub" style="font-size:11.5px;color:var(--sec)">ویبره بسیار ظریف هنگام تغییر تب و انتخاب روزها</div>
           </div>
-          <label class="sc-switch"><input type="checkbox" id="setHaptic" onchange="cfg.haptic=this.checked;localStorage.setItem('cal_cfg_v4',JSON.stringify(cfg));if(this.checked)triggerHaptic('medium');"><span class="sc-switch-track"></span></label>
+          <label class="sc-switch"><input type="checkbox" id="setHaptic" data-change='[["$cfgChecked", ["haptic"]], ["$ifCheckedCall", ["triggerHaptic", "medium"]]]'><span class="sc-switch-track"></span></label>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--brd);padding-top:8px">
           <div>
@@ -1260,7 +1260,7 @@ setTimeout(function(){ if (window.__dismissSmartSplash) window.__dismissSmartSpl
 <div class="modal" id="globalSearchModal">
   <div class="sheet">
     <div class="s-head"><b id="gsModalTit">🔍 جستجوی سراسری هوشمند</b><button class="ibtn" data-action="closeModals" data-args='[]'>✕</button></div>
-    <input type="text" id="globalSearchInp" placeholder="جستجو در یادداشت‌ها، اقساط، تعطیلات و مناسبت‌ها..." oninput="runGlobalSearch(this.value)" style="width:100%;font-size:13px;padding:10px 12px">
+    <input type="text" id="globalSearchInp" placeholder="جستجو در یادداشت‌ها، اقساط، تعطیلات و مناسبت‌ها..." data-input='[["runGlobalSearch", ["$value"]]]' style="width:100%;font-size:13px;padding:10px 12px">
     <div class="gs-res-list" id="globalSearchResults">
       <div style="text-align:center;color:var(--sec);font-size:12px;padding:18px 8px">عبارتی مثل «نوروز»، «قسط» یا متن یادداشت خود را وارد کنید...</div>
     </div>

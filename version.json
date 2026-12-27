@@ -1,7 +1,7 @@
 {
-  "version": "83.6",
+  "version": "83.7",
   "updated_at": "2026-12-25",
-  "notes": "حذف همه هندلرهای onclick از صفحه اصلی (۱۶۲ مورد)؛ گام دوم به‌سوی CSP",
+  "notes": "حذف همه هندلرهای inline از صفحه اصلی؛ گام سوم به‌سوی CSP",
   "apk_url": "https://github.com/Siavicii/SmartCalender-Android/releases/latest",
   "date": "2026-12-27"
 }
