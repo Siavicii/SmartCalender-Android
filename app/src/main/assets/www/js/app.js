@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v83.5";
+  const VER = "v83.6";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -5365,7 +5365,7 @@ setTimeout(() => { try { applySavedCardOrders(); } catch (e) {} }, 60);
 
 
 // ====== IN-APP SMART UPDATE NOTIFIER (v70.3) ======
-const APP_CURRENT_VER = "83.5";
+const APP_CURRENT_VER = "83.6";
 let _pendingUpdateInfo = null;
 
 function cmpSemVer(a, b) {
@@ -5699,12 +5699,29 @@ window.onNativeWidgetOpenAction = function(actionName) {
 
 // data-action dispatcher: replaces static inline onclick handlers (CSP path)
 document.addEventListener('click',function(e){
-  var el=e.target.closest?e.target.closest('[data-action]'):null;
+  var el=e.target.closest?e.target.closest('[data-action],[data-actions]'):null;
   if(!el)return;
-  var fn=window[el.getAttribute('data-action')];
-  if(typeof fn!=='function')return;
-  var args=[];
-  try{args=JSON.parse(el.getAttribute('data-args')||'[]')}catch(_){}
-  args=args.map(function(a){return a==='$event'?e:a});
-  fn.apply(el,args);
+  var calls=[];
+  if(el.hasAttribute('data-actions')){
+    try{calls=JSON.parse(el.getAttribute('data-actions')||'[]')}catch(_){}
+  }else{
+    var args=[];
+    try{args=JSON.parse(el.getAttribute('data-args')||'[]')}catch(_){}
+    calls=[[el.getAttribute('data-action'),args]];
+  }
+  for(var i=0;i<calls.length;i++){
+    var name=calls[i][0],cargs=calls[i][1]||[];
+    if(name==='$stop'){e.stopPropagation();continue}
+    if(name==='$removeShow'){el.classList.remove('show');continue}
+    if(name==='$self'){if(e.target===el&&typeof window[cargs[0]]==='function')window[cargs[0]]();continue}
+    var fn=window[name];
+    if(typeof fn!=='function')continue;
+    var mapped=cargs.map(function(a){
+      if(a==='$event')return e;
+      if(a==='$this')return el;
+      if(a==='$sel')return sel;
+      return a;
+    });
+    fn.apply(el,mapped);
+  }
 });
