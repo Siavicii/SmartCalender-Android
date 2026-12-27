@@ -3777,3 +3777,27 @@ button,a,[onclick]{-webkit-tap-highlight-color:transparent}
 
 /* Semantic colour tail: repeated fixed colours */
 :root{}
+/* ====== 3 NEW UI THEMES (2026-12-27) ====== */
+[data-ui="glassdark"]{
+  --bg:linear-gradient(155deg,#0A0F1E 0%,#123524 100%);
+  --card:rgba(255,255,255,0.08);--sub:rgba(255,255,255,0.05);--brd:rgba(198,255,0,0.25);--rad:22px;
+  --pri:#C6FF00;--pri-bg:rgba(198,255,0,0.15);--txt:#F8FAFC;--sec:#A7F3D0;
+  --shadow:0 12px 32px rgba(0,0,0,0.45);backdrop-filter:blur(14px);
+}
+[data-ui="warmcream"]{
+  --bg:linear-gradient(150deg,#FFF8EE 0%,#FBEEDD 100%);
+  --card:#FFFDF8;--sub:#F7E8D4;--brd:rgba(180,83,9,0.22);--rad:20px;
+  --pri:#C2410C;--pri-bg:rgba(194,65,12,0.12);--txt:#3B2314;--sec:#92600F;
+  --shadow:0 8px 24px rgba(180,83,9,0.10);
+}
+[data-theme=dark][data-ui="warmcream"]{
+  --bg:linear-gradient(150deg,#241407 0%,#33200E 100%);
+  --card:rgba(59,35,20,0.9);--sub:rgba(80,50,25,0.8);--brd:rgba(245,158,11,0.3);
+  --pri:#F59E0B;--pri-bg:rgba(245,158,11,0.16);--txt:#FFF7ED;--sec:#FCD34D;
+}
+[data-ui="brutal"]{
+  --bg:#000000;--card:#0A0A0A;--sub:#161616;--brd:#C6FF00;--rad:4px;
+  --pri:#C6FF00;--pri-bg:rgba(198,255,0,0.18);--txt:#FFFFFF;--sec:#C6FF00;
+  --shadow:none;
+}
+[data-ui="brutal"] .card,[data-ui="brutal"] .w-card{border:2px solid #C6FF00}

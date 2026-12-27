@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v84.4";
+  const VER = "v84.5";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -150,6 +150,9 @@ const UI_STYLES=[
   {id:"nowruz",name:"🌸 نوروز و سال نو شمسی",desc:"حال‌وهوای بهاری، شکوفه و آیکون‌های نوروزی",bg:"linear-gradient(135deg,#6EE7B7,#F9A8D4,#FDE047)",rad:"12px"},
   {id:"christmas",name:"🎄 کریسمس و سال نو میلادی",desc:"تم زمستانی، بارش برف و آیکون‌های کریسمس",bg:"linear-gradient(135deg,#EF4444,#16A34A,#E0F2FE)",rad:"12px"},
   {id:"yalda",name:"🍉 شب یلدا (چله)",desc:"تم شب اناری، سبز یشمی و طلایی",bg:"linear-gradient(135deg,#9F1239,#14532D,#F59E0B)",rad:"10px"},
+  {id:"glassdark",name:"شیشه‌ای تیره (Glass Dark)",desc:"دارک شیشه‌ای با سبز نئونی",bg:"linear-gradient(135deg,#0A0F1E,#123524)",rad:"12px"},
+  {id:"warmcream",name:"روشن و گرم (Warm Cream)",desc:"کرم، سفالی و طلایی؛ حس ایرانی و آرام",bg:"linear-gradient(135deg,#FFF8EE,#FBEEDD)",rad:"12px"},
+  {id:"brutal",name:"جسورانه (Brutal)",desc:"مشکی و سبز لایم با حاشیه‌های ضخیم",bg:"linear-gradient(135deg,#000000,#1A2E05)",rad:"4px"},
   {id:"birthday",name:"🎂 جشن تولد",desc:"تم شاد و رنگارنگ ویژه روز تولد شما",bg:"linear-gradient(135deg,#F59E0B,#EC4899,#8B5CF6)",rad:"14px"}
 ];
 
@@ -1181,6 +1184,9 @@ const UI_STYLES_I18N={
   nowruz:{ku:["🌸 نەورۆز و سەری ساڵ","کەشوهەوای بەهار و ئایکۆنی نەورۆزی"],en:["🌸 Nowruz Spring","Spring blossoms & festive Nowruz icons"]},
   christmas:{ku:["🎄 کریسمس و سەری ساڵی نوێ","بەفر و ئایکۆنی تایبەتی کریسمس"],en:["🎄 Christmas & New Year","Winter snow & festive holiday icons"]},
   yalda:{ku:["🍉 شەوی یەڵدا (چلە)","ڕەنگی هەناری و شەوی درێژ"],en:["🍉 Yalda Night","Crimson pomegranate & winter solstice"]},
+  glassdark:{ku:["شوشەیی تاریک","تاریک و سەوزی نیۆنی"],en:["Glass Dark","Dark glassmorphism with neon green"]},
+  warmcream:{ku:["ڕوون و گەرم","کرێمی و زێڕین"],en:["Warm Cream","Cream, terracotta and gold"]},
+  brutal:{ku:["بوێرانە","ڕەش و سەوزی لایم"],en:["Brutal","Black and lime, bold borders"]},
   birthday:{ku:["🎂 جەژنی لەدایکبوون","دیزاینی شاد و ڕەنگاوڕەنگ"],en:["🎂 Birthday Celebration","Vibrant festive celebration theme"]}
 };
 function renderStyleCards(){
@@ -1784,13 +1790,16 @@ const UI_STATUS_HEX = {
   nowruz:   { light: "#ECFDF5", dark: "#062018" },
   christmas:{ light: "#FEF2F2", dark: "#1C0A0C" },
   yalda:    { light: "#2A0812", dark: "#2A0812" },
-  birthday: { light: "#FDF4FF", dark: "#1F0B2E" }
+  birthday: { light: "#FDF4FF", dark: "#1F0B2E" },
+  glassdark:{ light: "#0A0F1E", dark: "#0A0F1E" },
+  warmcream:{ light: "#FFF8EE", dark: "#241407" },
+  brutal:   { light: "#000000", dark: "#000000" }
 };
 
 function syncPwaStatusBar(isDark, uiOverride) {
   const uiKey = uiOverride || document.documentElement.getAttribute("data-ui") || cfg.ui || "classic";
   const pair = UI_STATUS_HEX[uiKey] || UI_STATUS_HEX.classic;
-  const effectiveDark = (uiKey === "cyber" || uiKey === "amoled" || uiKey === "yalda") ? true : isDark;
+  const effectiveDark = (uiKey === "cyber" || uiKey === "amoled" || uiKey === "yalda" || uiKey === "glassdark" || uiKey === "brutal") ? true : isDark;
   const hexColor = effectiveDark ? pair.dark : pair.light;
 
   // 1. Update CSS variable, HTML & Body solid background for iOS overscroll & Edge-to-Edge status bar continuity
