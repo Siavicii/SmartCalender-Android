@@ -339,7 +339,7 @@ body{background:var(--bg);color:var(--txt);padding:calc(12px + env(safe-area-ins
 @keyframes pulseGlow{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
 .bday-banner{
   background:linear-gradient(135deg,var(--warn) 0%,var(--pink) 50%,var(--violet) 100%);
-  color:#FFFFFF;border-radius:18px;padding:14px;margin-bottom:12px;
+  color:var(--white);border-radius:18px;padding:14px;margin-bottom:12px;
   box-shadow:0 8px 24px rgba(236,72,153,0.32);animation:pulseGlow 2.8s infinite ease-in-out;
 }
 
@@ -979,7 +979,7 @@ body.atm-paused #weatherAtmLayer * {
   justify-content: center;
   gap: 15px;
   background: var(--bg, #F4F6FA);
-  color: var(--txt, #0F172A);
+  color: var(--txt, var(--ink-fixed));
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
   transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.32s ease;
@@ -988,8 +988,8 @@ body.atm-paused #weatherAtmLayer * {
   padding: env(safe-area-inset-top, 0px) 24px env(safe-area-inset-bottom, 0px);
 }
 [data-theme="dark"] #smartSplash {
-  background: var(--bg, #0F172A);
-  color: var(--txt, #F8FAFC);
+  background: var(--bg, var(--ink-fixed));
+  color: var(--txt, var(--paper-fixed));
 }
 #smartSplash.hide {
   opacity: 0;
@@ -1018,7 +1018,7 @@ body.atm-paused #weatherAtmLayer * {
   font-size: 18.5px;
   font-weight: 800;
   letter-spacing: -0.3px;
-  color: var(--txt, #0F172A);
+  color: var(--txt, var(--ink-fixed));
 }
 .splash-sub-row {
   font-family: 'Vazirmatn', 'Plus Jakarta Sans', sans-serif;
@@ -1502,7 +1502,7 @@ input[type="range"]::-moz-range-thumb {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--onpri, #FFFFFF);
+  background: var(--onpri, var(--white));
 }
 
 /* ---- Per-Theme Exact Visual Synchronization ---- */
@@ -1679,7 +1679,7 @@ input[type="range"]::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #FFFFFF;
+  background: var(--white);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1794,7 +1794,7 @@ input[type="range"]::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border-radius: 6px;
-  background: #0F172A;
+  background: var(--ink-fixed);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2421,8 +2421,8 @@ body {
 #emergencyHolBox.scope-schools .emg-title {
   color: var(--rem-fixed);
 }
-[data-theme="dark"] .emg-title { color: #F87171; }
-[data-theme="dark"] #emergencyHolBox.scope-schools .emg-title { color: #FBBF24; }
+[data-theme="dark"] .emg-title { color: var(--red-light); }
+[data-theme="dark"] #emergencyHolBox.scope-schools .emg-title { color: var(--amber-light); }
 .emg-reason {
   font-size: 11.5px;
   line-height: 1.7;
@@ -3281,7 +3281,7 @@ html:not(.app-ready) .view.active {
   border-color: rgba(245, 158, 11, 0.44);
 }
 .top-emg-banner.scope-schools .emg-title { color: var(--rem-fixed); }
-[data-theme="dark"] .top-emg-banner.scope-schools .emg-title { color: #FBBF24; }
+[data-theme="dark"] .top-emg-banner.scope-schools .emg-title { color: var(--amber-light); }
 .top-emg-row {
   display: flex;
   align-items: center;
@@ -3771,3 +3771,6 @@ button,a,[onclick]{-webkit-tap-highlight-color:transparent}
 
 /* Semantic fixed colours (consolidated): single source for status/marker colours */
 :root{--ok:#10B981;--warn:#F59E0B;--err:#EF4444;--pink:#EC4899;--violet:#8B5CF6;--hol-fixed:#DC2626;--rem-fixed:#D97706;--grn-fixed:#059669;--occ-fixed:#7C3AED}
+
+/* Semantic fixed colours step 2: neutrals and light status tints */
+:root{--white:#FFFFFF;--ink-fixed:#0F172A;--paper-fixed:#F8FAFC;--amber-light:#FBBF24;--red-light:#F87171;--ok-bg:#ECFDF5}
