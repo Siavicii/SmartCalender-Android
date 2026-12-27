@@ -50,7 +50,7 @@ def main():
 
     app_js = WWW / "js/app.js"
     replace(app_js, r'const VER = "v[^"]+"', f'const VER = "v{new_ver}"', dry, "app.js VER")
-    replace(app_js, r'const APP_CURRENT_VER = "[^"]+"', f'const APP_CURRENT_VER = "{new_ver}"', dry, "app.js APP_CURRENT_VER")
+    replace(WWW / "js/card-tools.js", r'const APP_CURRENT_VER = "[^"]+"', f'const APP_CURRENT_VER = "{new_ver}"', dry, "card-tools.js APP_CURRENT_VER")
 
     replace(WWW / "sw.js", r'const CACHE_NAME = "smartcal-pwa-v[^-"]+-r\d+"',
             f'const CACHE_NAME = "smartcal-pwa-v{new_ver}-r1"', dry, "sw.js CACHE_NAME")
