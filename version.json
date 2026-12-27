@@ -1,7 +1,7 @@
 {
-  "version": "84.3",
+  "version": "84.4",
   "updated_at": "2026-12-25",
-  "notes": "بازگشت فاصله بالای برنامه به حالت درست قبلی",
+  "notes": "جدا شدن ماژول بازار و قیمت‌ها از هسته",
   "apk_url": "https://github.com/Siavicii/SmartCalender-Android/releases/latest",
   "date": "2026-12-27"
 }
