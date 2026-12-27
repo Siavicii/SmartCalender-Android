@@ -59,6 +59,9 @@ def sync_chrome(src_www, chrome_dir, ver):
 
     # Inject Chrome sandbox bridge & CSS into app/index.html
     html = open(os.path.join(src_www, "index.html"), encoding="utf8").read()
+    # Sandboxed extension pages have an opaque origin: meta CSP script-src 'self'
+    # would block the app's own scripts. Chrome's sandbox CSP applies instead.
+    html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n?', '', html, count=1)
     html = html.replace('<link rel="stylesheet" href="./css/app.css">', '<script src="./js/chrome-bridge.js"></script>\n<link rel="stylesheet" href="./css/app.css">\n<link rel="stylesheet" href="./css/chrome-ext.css">', 1)
     open(os.path.join(app_dir, "index.html"), "w", encoding="utf8").write(html)
 

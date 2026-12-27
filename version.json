@@ -1,7 +1,7 @@
 {
-  "version": "83.8",
+  "version": "83.9",
   "updated_at": "2026-12-25",
-  "notes": "CSP فعال شد؛ همه هندلرهای inline حذف شدند",
+  "notes": "سازگاری CSP با نسخه کروم (صفحه سندباکس)",
   "apk_url": "https://github.com/Siavicii/SmartCalender-Android/releases/latest",
   "date": "2026-12-27"
 }
