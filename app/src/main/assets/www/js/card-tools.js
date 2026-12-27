@@ -149,7 +149,7 @@ setTimeout(() => { try { applySavedCardOrders(); } catch (e) {} }, 60);
 
 
 // ====== IN-APP SMART UPDATE NOTIFIER (v70.3) ======
-const APP_CURRENT_VER = "84.9";
+const APP_CURRENT_VER = "84.10";
 let _pendingUpdateInfo = null;
 
 function cmpSemVer(a, b) {

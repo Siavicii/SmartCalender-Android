@@ -48,7 +48,7 @@ function onFontScaleInput(val) {
   const num = Math.max(90, Math.min(118, Number(val) || 100));
   cfg.fontScale = num;
   localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
-  try { localStorage.setItem("smartcal_font_scale", String(num)); } catch (e) {}
+  try { localStorage.setItem("smartcal_font_scale", String(num)); if (window.AndroidBridge && AndroidBridge.saveFontScale) AndroidBridge.saveFontScale(num); } catch (e) {}
   applyFontScaleUI(num);
 }
 
