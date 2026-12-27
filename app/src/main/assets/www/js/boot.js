@@ -21,7 +21,7 @@
     var sysDark = (window.AndroidBridge && typeof window.AndroidBridge.isSystemDarkMode === "function")
       ? !!window.AndroidBridge.isSystemDarkMode()
       : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var darkOnly = (ui === "cyber" || ui === "amoled" || ui === "yalda");
+    var darkOnly = (ui === "cyber" || ui === "amoled" || ui === "yalda" || ui === "glassdark" || ui === "brutal");
     var isDark = darkOnly || (c.systemSync ? sysDark : (c.theme === "dark" || ((c.theme === "auto" || !c.theme) && sysDark)));
     root.setAttribute("data-theme", isDark ? "dark" : "light");
     root.setAttribute("data-ui", ui);
