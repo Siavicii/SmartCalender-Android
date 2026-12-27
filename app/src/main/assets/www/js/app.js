@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v83.4";
+  const VER = "v83.5";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -5365,7 +5365,7 @@ setTimeout(() => { try { applySavedCardOrders(); } catch (e) {} }, 60);
 
 
 // ====== IN-APP SMART UPDATE NOTIFIER (v70.3) ======
-const APP_CURRENT_VER = "83.4";
+const APP_CURRENT_VER = "83.5";
 let _pendingUpdateInfo = null;
 
 function cmpSemVer(a, b) {
@@ -5696,3 +5696,15 @@ window.onNativeWidgetOpenAction = function(actionName) {
     }, 220);
   }
 };
+
+// data-action dispatcher: replaces static inline onclick handlers (CSP path)
+document.addEventListener('click',function(e){
+  var el=e.target.closest?e.target.closest('[data-action]'):null;
+  if(!el)return;
+  var fn=window[el.getAttribute('data-action')];
+  if(typeof fn!=='function')return;
+  var args=[];
+  try{args=JSON.parse(el.getAttribute('data-args')||'[]')}catch(_){}
+  args=args.map(function(a){return a==='$event'?e:a});
+  fn.apply(el,args);
+});
