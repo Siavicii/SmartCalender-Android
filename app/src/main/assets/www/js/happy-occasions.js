@@ -538,7 +538,7 @@ function renderSelectedDayDetails() {
     if (pEvs.length) {
       evHtml += pEvs.map(pe => {
         const tStr = pe.time ? ` <span class="tag" style="font-size:11.5px;margin-right:4px">⏰ ${fa(pe.time)}</span>` : "";
-        return `<div class="ev" style="color:var(--pri);font-weight:600">📅 ${esc(pe.title)}${tStr} <span class="cat-pill" style="font-size:9.5px;margin-right:4px">${esc(pe.source || "Google")}</span></div>`;
+        return `<div class="ev" style="color:var(--pri);font-weight:600">📅 ${esc(pe.title)}${tStr} <span class="cat-pill" style="font-size:11.5px;margin-right:4px">${esc(pe.source || "Google")}</span></div>`;
       }).join("");
     }
   }

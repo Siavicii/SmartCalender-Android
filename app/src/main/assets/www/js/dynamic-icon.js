@@ -41,12 +41,6 @@ function drawExactCenteredText(ctx, text, cx, cy, fontStr, fillStyle) {
   ctx.restore();
 }
 
-function timeStrToMinutes(tStr) {
-  if (!tStr || !tStr.includes(":")) return null;
-  const parts = tStr.split(":").map(Number);
-  if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
-  return parts[0] * 60 + parts[1];
-}
 
 
 function isPhoneDarkMode() {
