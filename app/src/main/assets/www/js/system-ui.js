@@ -322,3 +322,9 @@ function applyJumpDate() {
 
 
 window.addEventListener("pagehide", function(){ try{ localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg)); if(cfg.fontScale) localStorage.setItem("smartcal_font_scale", String(cfg.fontScale)); }catch(e){} });
+document.addEventListener("DOMContentLoaded", function(){
+  ["styleFontScale","setFontScale"].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el){ el.addEventListener("input", function(){ onFontScaleInput(el.value); }); el.addEventListener("change", function(){ onFontScaleInput(el.value); }); }
+  });
+});
