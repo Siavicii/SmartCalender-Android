@@ -572,14 +572,14 @@ function renderFal(skipPostcard = false, animate = true){
 
   document.getElementById("falBadges").innerHTML=`
     <div style="background:var(--sub);padding:10px;border-radius:14px;border:1px solid var(--brd)">
-      <div style="font-size:10px;color:var(--sec)">${tr("برج فلکی ماه تولد","بورجی مانگی لەدایکبوون","Birth Month Zodiac")}</div>
+      <div style="font-size:11.5px;color:var(--sec)">${tr("برج فلکی ماه تولد","بورجی مانگی لەدایکبوون","Birth Month Zodiac")}</div>
       <b style="font-size:13px;color:var(--pri);display:block;margin-top:2px">${z.sym} ${signDisp}</b>
-      <div style="font-size:10px;color:var(--sec);margin-top:3px">${tr("عنصر:","توخم:","Element:")} ${elemDisp} • ${tr("سنگ:","بەرد:","Gem:")} ${stoneDisp}</div>
+      <div style="font-size:11.5px;color:var(--sec);margin-top:3px">${tr("عنصر:","توخم:","Element:")} ${elemDisp} • ${tr("سنگ:","بەرد:","Gem:")} ${stoneDisp}</div>
     </div>
     <div style="background:var(--sub);padding:10px;border-radius:14px;border:1px solid var(--brd)">
-      <div style="font-size:10px;color:var(--sec)">${tr("طالع سال تولد","بورجی ساڵی لەدایکبوون","Birth Year Sign")} (${fa(y)})</div>
+      <div style="font-size:11.5px;color:var(--sec)">${tr("طالع سال تولد","بورجی ساڵی لەدایکبوون","Birth Year Sign")} (${fa(y)})</div>
       <b style="font-size:13px;color:var(--pri);display:block;margin-top:2px">${animal.ico} ${tr("سال","ساڵی","Year of")} ${animDisp}</b>
-      <div style="font-size:10px;color:var(--sec);margin-top:3px">${tr("انرژی:","وزە:","Energy:")} ${fa(energyPct)}% • ${tr("عدد:","ژمارە:","Lucky #:")} ${fa(luckyNum)}</div>
+      <div style="font-size:11.5px;color:var(--sec);margin-top:3px">${tr("انرژی:","وزە:","Energy:")} ${fa(energyPct)}% • ${tr("عدد:","ژمارە:","Lucky #:")} ${fa(luckyNum)}</div>
     </div>
   `;
 
@@ -622,7 +622,7 @@ function renderFal(skipPostcard = false, animate = true){
     <div data-reorder-group="fal" data-reorder-item="falHafez" style="background:var(--pri-bg);border:1px solid var(--pri);padding:12px;border-radius:15px;line-height:1.9;font-size:12.5px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <b style="color:var(--pri)">📜 ${tr("فال حافظ • " + hafezObj.sourceLabel,"فاڵی حافز • " + hafezObj.sourceLabel,"Hafez Omen • " + hafezObj.sourceLabel)}</b>
-        <button class="ibtn" style="height:24px;padding:0 8px;font-size:10px;border-radius:8px" data-action="refreshFalSeed">🔄 ${tr("نیت مجدد","نیەتی نوێ","New Omen")}</button>
+        <button class="ibtn" style="height:24px;padding:0 8px;font-size:11.5px;border-radius:8px" data-action="refreshFalSeed">🔄 ${tr("نیت مجدد","نیەتی نوێ","New Omen")}</button>
       </div>
       <div style="font-weight:700;text-align:center;padding:5px 6px;color:var(--txt);background:var(--card);border-radius:10px;border:1px solid var(--brd)">«${esc(beytDisp)}»</div>
       <div style="font-size:12px;color:var(--txt);margin-top:8px;line-height:1.85"><b>${tr("تعبیر ساده و قابل فهم:","تێگەیشتنی سادە:","Plain Meaning:")}</b> ${esc(tabirDisp)}</div>

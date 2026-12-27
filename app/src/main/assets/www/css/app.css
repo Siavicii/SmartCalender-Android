@@ -3774,3 +3774,6 @@ button,a,[onclick]{-webkit-tap-highlight-color:transparent}
 
 /* Semantic fixed colours step 2: neutrals and light status tints */
 :root{--white:#FFFFFF;--ink-fixed:#0F172A;--paper-fixed:#F8FAFC;--amber-light:#FBBF24;--red-light:#F87171;--ok-bg:#ECFDF5}
+
+/* Semantic colour tail: repeated fixed colours */
+:root{}

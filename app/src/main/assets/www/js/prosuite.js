@@ -188,7 +188,7 @@
           <span class="pf-dot" style="background:${r.color}"></span>
           <div style="min-width:0">
             <b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.n)}</b>
-            <span style="font-size:10px;color:var(--sec)">${fa(r.qty)} × • ${fa(share)}٪</span>
+            <span style="font-size:11.5px;color:var(--sec)">${fa(r.qty)} × • ${fa(share)}٪</span>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px">
@@ -543,7 +543,7 @@
       return `<div class="rec-item">
         <div>
           <b>${esc(it.title)}</b>
-          <div style="font-size:10px;color:var(--sec)">${esc(freqLbl[it.freq] || it.freq)} • ${tr("روز", "ڕۆژی", "Day")} ${fa(it.day)} • ${fa(it.time)} • <span style="color:var(--pri)">${fa(diffDays)} ${tr("روز مانده", "ڕۆژ ماوە", "days left")}</span></div>
+          <div style="font-size:11.5px;color:var(--sec)">${esc(freqLbl[it.freq] || it.freq)} • ${tr("روز", "ڕۆژی", "Day")} ${fa(it.day)} • ${fa(it.time)} • <span style="color:var(--pri)">${fa(diffDays)} ${tr("روز مانده", "ڕۆژ ماوە", "days left")}</span></div>
         </div>
         <button type="button" class="ibtn" data-action="deleteRecurringItem" data-p0="${esc(it.id)}" data-t0="s" style="height:26px;padding:0 7px;color:var(--hol)">✕</button>
       </div>`;
@@ -635,7 +635,7 @@
       <div class="gs-item" data-action="jumpFromGlobalSearch" data-p0="${Number(h.jy)}" data-t0="n" data-p1="${Number(h.jm)}" data-t1="n" data-p2="${Number(h.jd)}" data-t2="n">
         <div style="min-width:0">
           <b style="font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(h.title)}</b>
-          <span style="font-size:10.5px;color:var(--sec)">📅 ${esc(h.sub)}</span>
+          <span style="font-size:11.5px;color:var(--sec)">📅 ${esc(h.sub)}</span>
         </div>
         <span class="gs-badge">${esc(h.type)}</span>
       </div>`).join("");

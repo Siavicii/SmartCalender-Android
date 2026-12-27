@@ -1129,12 +1129,12 @@ function renderYearTahvilCard(activeJy) {
         <div style="display:flex;align-items:center;gap:7px">
           <span style="font-size:22px;line-height:1">${animal.ico}</span>
           <div>
-            <div style="font-size:10.5px;color:var(--sec)">🌸 ${tr("نوروز و آغاز سال نو", "نەورۆز و سەرەتای ساڵی نوێ", "Happy New Year")} ${fa(dispYear)}</div>
+            <div style="font-size:11.5px;color:var(--sec)">🌸 ${tr("نوروز و آغاز سال نو", "نەورۆز و سەرەتای ساڵی نوێ", "Happy New Year")} ${fa(dispYear)}</div>
             <b style="font-size:13px;color:var(--pri)">${tr("سال", "ساڵی", "Year of the")} ${esc(animName)}</b>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px">
-          <span class="tag" style="font-size:10.5px;font-weight:700">${leapStatus}</span>
+          <span class="tag" style="font-size:11.5px;font-weight:700">${leapStatus}</span>
           <button type="button" class="happy-btn" data-action="triggerNewYearCelebration" data-p0="${activeJy}" data-t0="n">🎆 ${tr("جشن سال نو", "جەژن", "Celebrate")}</button>
         </div>
       </div>
@@ -1169,12 +1169,12 @@ function renderYearTahvilCard(activeJy) {
       <div style="display:flex;align-items:center;gap:7px">
         <span style="font-size:22px;line-height:1">${animal.ico}</span>
         <div>
-          <div style="font-size:10.5px;color:var(--sec)">${tr("تحویل سال پیش‌رو", "گۆڕینی ساڵی نوێ", "Upcoming Year")} (${fa(dispYear)})</div>
+          <div style="font-size:11.5px;color:var(--sec)">${tr("تحویل سال پیش‌رو", "گۆڕینی ساڵی نوێ", "Upcoming Year")} (${fa(dispYear)})</div>
           <b style="font-size:13px;color:var(--pri)">${tr("سال", "ساڵی", "Year of the")} ${esc(animName)}</b>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:6px">
-        <span class="tag" style="font-size:10.5px;font-weight:700">${leapStatus}</span>
+        <span class="tag" style="font-size:11.5px;font-weight:700">${leapStatus}</span>
         <button type="button" class="happy-btn" data-action="triggerNewYearCelebration" data-p0="${targetJy}" data-t0="n">🎆 ${tr("پیش‌نمایش جشن", "پێشبینین", "Preview")}</button>
       </div>
     </div>

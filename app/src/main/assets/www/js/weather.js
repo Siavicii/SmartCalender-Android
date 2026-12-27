@@ -853,7 +853,7 @@ function renderAqi(aqiInput){
     subParts.push(esc(srcTag));
   }
   const subLineHtml = subParts.length
-    ? `<span style="font-size:10.5px;color:var(--sec);font-weight:500;line-height:1.5;unicode-bidi:isolate">${subParts.join(" • ")}</span>`
+    ? `<span style="font-size:11.5px;color:var(--sec);font-weight:500;line-height:1.5;unicode-bidi:isolate">${subParts.join(" • ")}</span>`
     : "";
   if(lblEl)lblEl.innerHTML=`<span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap">${ico} ${titleHtml} <b id="aqiVal" style="color:${col};unicode-bidi:isolate">${fa(val)}</b></span>${subLineHtml}`;
   if(sEl){sEl.textContent=lbl;sEl.style.color=col;sEl.style.background=bg;}
