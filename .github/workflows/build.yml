@@ -57,7 +57,7 @@ jobs:
 
       - name: Ensure Gradle wrapper exists
         run: |
-          if [ ! -f gradlew ]; then gradle wrapper --gradle-version 8.7; fi
+          if [ ! -f gradlew ]; then gradle wrapper --gradle-version 8.9; fi
           chmod +x gradlew
 
       - name: Decode Release Keystore
