@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.SmartCal" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- WebView UI handles its own safe-area; keep classic window fitting on Android 15 -->
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>
