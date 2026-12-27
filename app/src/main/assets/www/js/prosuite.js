@@ -193,7 +193,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:6px">
           <b>${fmtToman(r.val)}</b>
-          <button type="button" class="ibtn" onclick="removePortfolioItem('${esc(r.ico)}')" style="height:24px;padding:0 6px;font-size:11px;color:var(--hol)">✕</button>
+          <button type="button" class="ibtn" data-action="removePortfolioItem" data-p0="${esc(r.ico)}" data-t0="s" style="height:24px;padding:0 6px;font-size:11px;color:var(--hol)">✕</button>
         </div>
       </div>`;
     }).join("");
@@ -382,7 +382,7 @@
       const badge = a.fired ? `<span class="gs-badge" style="background:rgba(22,163,74,.15);color:var(--grn)">${tr("✅ فعال شد", "✅ چالاک بوو", "✅ Triggered")}</span>` : `<span class="gs-badge">${tr("در انتظار", "چاوەڕوانە", "Pending")}</span>`;
       return `<div class="pf-item">
         <div><b>${esc(name)}</b> <span style="color:var(--sec)">${cond} ${fmtToman(a.target)}</span></div>
-        <div style="display:flex;align-items:center;gap:6px">${badge}<button type="button" class="ibtn" onclick="removePriceAlert('${esc(a.id)}')" style="height:24px;padding:0 6px;color:var(--hol)">✕</button></div>
+        <div style="display:flex;align-items:center;gap:6px">${badge}<button type="button" class="ibtn" data-action="removePriceAlert" data-p0="${esc(a.id)}" data-t0="s" style="height:24px;padding:0 6px;color:var(--hol)">✕</button></div>
       </div>`;
     }).join("");
   };
@@ -545,7 +545,7 @@
           <b>${esc(it.title)}</b>
           <div style="font-size:10px;color:var(--sec)">${esc(freqLbl[it.freq] || it.freq)} • ${tr("روز", "ڕۆژی", "Day")} ${fa(it.day)} • ${fa(it.time)} • <span style="color:var(--pri)">${fa(diffDays)} ${tr("روز مانده", "ڕۆژ ماوە", "days left")}</span></div>
         </div>
-        <button type="button" class="ibtn" onclick="deleteRecurringItem('${esc(it.id)}')" style="height:26px;padding:0 7px;color:var(--hol)">✕</button>
+        <button type="button" class="ibtn" data-action="deleteRecurringItem" data-p0="${esc(it.id)}" data-t0="s" style="height:26px;padding:0 7px;color:var(--hol)">✕</button>
       </div>`;
     }).join("");
   };
@@ -632,7 +632,7 @@
       return;
     }
     box.innerHTML = hits.slice(0, 35).map(h => `
-      <div class="gs-item" onclick="jumpFromGlobalSearch(${Number(h.jy)},${Number(h.jm)},${Number(h.jd)})">
+      <div class="gs-item" data-action="jumpFromGlobalSearch" data-p0="${Number(h.jy)}" data-t0="n" data-p1="${Number(h.jm)}" data-t1="n" data-p2="${Number(h.jd)}" data-t2="n">
         <div style="min-width:0">
           <b style="font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(h.title)}</b>
           <span style="font-size:10.5px;color:var(--sec)">📅 ${esc(h.sub)}</span>
@@ -1525,7 +1525,7 @@
       const dispY = isKuCal ? (it.jy + 1321) : it.jy;
       const dateStr = `${fmtD(it.jd)} ${mArr[it.jm - 1]} ${fmtD(dispY)}`;
       const safeEsc = typeof esc === "function" ? esc(it.title) : it.title;
-      return `<div class="cd-item" onclick="jumpToCountdownDate(${it.jy},${it.jm},${it.jd})">
+      return `<div class="cd-item" data-action="jumpToCountdownDate" data-p0="${it.jy}" data-t0="n" data-p1="${it.jm}" data-t1="n" data-p2="${it.jd}" data-t2="n">
         <div class="cd-top">
           <span class="cd-tit">${it.ico || "⏳"} ${safeEsc}</span>
           <span class="cd-badge ${dl === 0 ? 'today' : ''}">${badgeTxt}</span>
@@ -1533,7 +1533,7 @@
         <div class="cd-bar"><i style="width:${pct}%"></i></div>
         <div class="cd-sub">
           <span>📅 ${dateStr}</span>
-          ${!it.builtin ? `<button type="button" class="cd-del" onclick="removeCustomCountdown('${it.id}',event)" title="${tr('حذف','سڕینەوە','Remove')}">✕</button>` : ""}
+          ${!it.builtin ? `<button type="button" class="cd-del" data-action="removeCustomCountdown" data-p0="${it.id}" data-t0="s" data-p1="" data-t1="e" title="${tr('حذف','سڕینەوە','Remove')}">✕</button>` : ""}
         </div>
       </div>`;
     }).join("");
@@ -1853,14 +1853,14 @@
       const dispTitle = h.title || h[l] || h.fa || "";
       const safeEsc = typeof esc === "function" ? esc(dispTitle) : dispTitle;
       return `<div class="habit-row ${doneToday ? 'done-today' : ''}">
-        <div class="habit-main" onclick="toggleHabitToday('${h.id}')">
+        <div class="habit-main" data-action="toggleHabitToday" data-p0="${h.id}" data-t0="s">
           <span class="habit-chk">${doneToday ? "✓" : ""}</span>
           <span class="habit-tit">${h.ico || "✨"} ${safeEsc}</span>
         </div>
         <div class="habit-meta">
           <div class="habit-dots" title="${tr('۷ روز اخیر','٧ ڕۆژی ڕابردوو','Last 7 days')}">${dotsHtml}</div>
           <span class="habit-streak">🔥 ${fmtD(streak)}</span>
-          <button type="button" class="cd-del" onclick="deleteDailyHabit('${h.id}',event)" title="${tr('حذف','سڕینەوە','Delete')}">✕</button>
+          <button type="button" class="cd-del" data-action="deleteDailyHabit" data-p0="${h.id}" data-t0="s" data-p1="" data-t1="e" title="${tr('حذف','سڕینەوە','Delete')}">✕</button>
         </div>
       </div>`;
     }).join("");

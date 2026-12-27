@@ -220,7 +220,7 @@ function renderHappyReminderAndCelebration(jy, jm, jd) {
       <div class="happy-card">
         <div class="happy-card-head">
           <span class="happy-card-title">${occ.emoji} ${copy.title}</span>
-          <button type="button" class="happy-btn" onclick="triggerHappyOccasionCelebration('${safeTitle}','${occ.kind}','${occ.emoji}')">${tr("🎆 آتش‌بازی", "🎆 یاری ئاگرین", "🎆 Fireworks")}</button>
+          <button type="button" class="happy-btn" data-action="triggerHappyOccasionCelebration" data-p0="${safeTitle}" data-t0="s" data-p1="${occ.kind}" data-t1="s" data-p2="${occ.emoji}" data-t2="s">${tr("🎆 آتش‌بازی", "🎆 یاری ئاگرین", "🎆 Fireworks")}</button>
         </div>
         <div class="happy-card-desc">${copy.sub}</div>
       </div>
@@ -458,7 +458,7 @@ function renderSelectedDayNotes(sk) {
         <span>📝 ${titleLbl}</span>
         <span class="dn-cnt">${fa(items.length)}${openCnt < items.length ? ` • ${fa(openCnt)} ⏳` : ""}</span>
       </div>
-      <button type="button" class="dn-add-btn" onclick="openNoteModal(sel)">${addLbl}</button>
+      <button type="button" class="dn-add-btn" data-actions='[["openNoteModal",["$sel"]]]'>${addLbl}</button>
     </div>
     <div class="dn-list">
       ${items.map(it => {
@@ -467,7 +467,7 @@ function renderSelectedDayNotes(sk) {
         const safeBody = esc(it.t || "").replace(/#([\w\u0600-\u06FF]+)/g, '<span class="note-tag">#$1</span>');
         return `<div class="dn-item ${it.done ? "done" : ""} ${prioCls}" ${bgStyle}>
           <div class="dn-main">
-            <button type="button" class="dn-chk" title="${tr("تغییر وضعیت انجام", "گۆڕینی دۆخ", "Toggle done")}" onclick="toggleNoteDone('${safeSk}',${it.idx})">${it.done ? "✅" : "⬜"}</button>
+            <button type="button" class="dn-chk" title="${tr("تغییر وضعیت انجام", "گۆڕینی دۆخ", "Toggle done")}" data-action="toggleNoteDone" data-p0="${safeSk}" data-t0="s" data-p1="${it.idx}" data-t1="n">${it.done ? "✅" : "⬜"}</button>
             <div class="dn-body">
               <div class="dn-txt">${safeBody}</div>
               <div class="dn-meta">
@@ -479,8 +479,8 @@ function renderSelectedDayNotes(sk) {
             </div>
           </div>
           <div class="dn-acts">
-            <button type="button" class="dn-act" title="${tr("ویرایش", "دەستکاری", "Edit")}" onclick="openNoteModal({jy:${Number(sel.jy)},jm:${Number(sel.jm)},jd:${Number(sel.jd)}},{k:'${safeSk}',idx:${it.idx}})">✏️</button>
-            <button type="button" class="dn-act" style="color:var(--hol)" title="${tr("حذف", "سڕینەوە", "Delete")}" onclick="delNote('${safeSk}',${it.idx})">🗑️</button>
+            <button type="button" class="dn-act" title="${tr("ویرایش", "دەستکاری", "Edit")}" data-action="openNoteModalAt" data-p0="${Number(sel.jy)}" data-t0="n" data-p1="${Number(sel.jm)}" data-t1="n" data-p2="${Number(sel.jd)}" data-t2="n" data-p3="${safeSk}" data-t3="s" data-p4="${safeSk}" data-t4="n">✏️</button>
+            <button type="button" class="dn-act" style="color:var(--hol)" title="${tr("حذف", "سڕینەوە", "Delete")}" data-action="delNote" data-p0="${safeSk}" data-t0="s" data-p1="${it.idx}" data-t1="n">🗑️</button>
           </div>
         </div>`;
       }).join("")}
@@ -718,7 +718,7 @@ function render(){
     }
   });
   mBox.innerHTML = groupedMList.length
-    ? groupedMList.map(x => `<div class="m-ev ${x.h ? 'hol' : (x.r ? 'rem' : '')}" onclick="selectCalendarDay(${x.j.jy},${x.j.jm},${x.j.jd})"><span class="badge">${x.label}</span><span style="line-height:1.65">${x.titles.map(t => esc(t)).join(' <span style="opacity:.45">•</span> ')}</span></div>`).join("")
+    ? groupedMList.map(x => `<div class="m-ev ${x.h ? 'hol' : (x.r ? 'rem' : '')}" data-action="selectCalendarDay" data-p0="${x.j.jy}" data-t0="n" data-p1="${x.j.jm}" data-t1="n" data-p2="${x.j.jd}" data-t2="n"><span class="badge">${x.label}</span><span style="line-height:1.65">${x.titles.map(t => esc(t)).join(' <span style="opacity:.45">•</span> ')}</span></div>`).join("")
     : `<div style="font-size:12px;opacity:.6;padding-top:4px">${tr("مناسبتی ثبت نشده است","بۆنەیەک تۆمار نەکراوە","No events this month")}</div>`;
 }
 

@@ -1,7 +1,7 @@
 {
-  "version": "83.7",
+  "version": "83.8",
   "updated_at": "2026-12-25",
-  "notes": "حذف همه هندلرهای inline از صفحه اصلی؛ گام سوم به‌سوی CSP",
+  "notes": "CSP فعال شد؛ همه هندلرهای inline حذف شدند",
   "apk_url": "https://github.com/Siavicii/SmartCalender-Android/releases/latest",
   "date": "2026-12-27"
 }
