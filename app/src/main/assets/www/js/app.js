@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v84.13";
+  const VER = "v84.14";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -652,7 +652,8 @@ function classifyEmergencyItem(it) {
     else if (it.scope === "offices") badge = tr("تعطیلی ادارات", "پشووی فەرمانگەکان", "Offices Closed");
     else badge = tr("تعطیلی اضطراری", "پشووی نائاسایی", "Emergency Holiday");
   } else {
-    if (it.scope === "offices" || /دورکاری/.test(titleNorm)) badge = tr("دورکاری / غیرحضوری", "دوورکاری / ئۆنلاین", "Remote Work");
+    if (it.scope === "traffic" || /زوج و فرد/.test(titleNorm)) badge = tr("محدودیت ترافیکی", "سنووردارکردنی هاتوچۆ", "Traffic Restriction");
+    else if (it.scope === "offices" || /دورکاری/.test(titleNorm)) badge = tr("دورکاری / غیرحضوری", "دوورکاری / ئۆنلاین", "Remote Work");
     else badge = tr("مدارس / غیرحضوری", "قوتابخانەکان / ئۆنلاین", "Schools Online");
   }
 

@@ -11,8 +11,8 @@ android {
         applicationId = "com.smartcal.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 190
-        versionName = "84.13"
+        versionCode = 191
+        versionName = "84.14"
     }
 
     signingConfigs {
