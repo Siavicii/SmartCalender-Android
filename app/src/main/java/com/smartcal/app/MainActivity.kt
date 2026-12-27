@@ -253,7 +253,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         createNotificationChannel()
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.setDecorFitsSystemWindows(window, true)
         enableHighRefreshRate()
         val isNightNow = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         val defaultBootBg = if (isNightNow) Color.parseColor("#0F172A") else Color.parseColor("#F4F6FA")
@@ -266,14 +266,7 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(bootBgColor)
             setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
         }
-        // Edge-to-edge (SDK 35): keep web content clear of status bar / camera cutout
-        val rootLayout = android.widget.FrameLayout(this).apply {
-            setBackgroundColor(bootBgColor)
-            addView(webView, android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT
-            ))
-        }
+        setContentView(webView)
         setContentView(rootLayout)
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { v, insets ->
             val bars = insets.getInsets(
