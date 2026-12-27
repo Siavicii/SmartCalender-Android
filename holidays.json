@@ -2703,6 +2703,22 @@
         "isHoliday": false,
         "source": "فرارو"
       }
+    ],
+    "1405-10-7": [
+      {
+        "title": "تعطیلی و غیرحضوری شدن مدارس برخی استان‌ها",
+        "reason": "آلودگی هوا و مدیریت مصرف انرژی",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "اراک",
+          "قروه",
+          "آذربایجان غربی"
+        ],
+        "isHoliday": true,
+        "source": "شناسنامه قانون"
+      }
     ]
   },
   "_meta": {
