@@ -232,7 +232,7 @@ function renderHappyReminderAndCelebration(jy, jm, jd) {
       <div class="happy-card reminder-tomorrow">
         <div class="happy-card-head">
           <span class="happy-card-title">🔔 ${tr("یادآوری هوشمند برای فردا","بیرخستنەوەی ژیر بۆ سبەی","Smart Reminder for Tomorrow")} (${occ.emoji})</span>
-          <span class="tag" style="font-size:10px;font-weight:800">${tr("۱ روز مانده","١ ڕۆژ ماوە","1 day left")}</span>
+          <span class="tag" style="font-size:11.5px;font-weight:800">${tr("۱ روز مانده","١ ڕۆژ ماوە","1 day left")}</span>
         </div>
         <div class="happy-card-desc">${tr(
           `فردا <b>«${esc(occ.title)}»</b> است! یادت نره برای تبریک و سورپرایز آماده بشی. 🎁✨`,
@@ -311,14 +311,14 @@ function renderSunBox(gy, gm, gd) {
       <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">
         ${getSunSvg("rise")}
         <div>
-          <div style="font-size:10px;color:var(--sec)">${tr("طلوع آفتاب","خۆرهەڵاتن","Sunrise")} (${esc(cDisp)})</div>
+          <div style="font-size:11.5px;color:var(--sec)">${tr("طلوع آفتاب","خۆرهەڵاتن","Sunrise")} (${esc(cDisp)})</div>
           <b style="font-size:13.5px;color:#F59E0B;letter-spacing:0.3px">${fa(sun.rise)}</b>
         </div>
       </div>
       <div style="width:1px;height:28px;background:var(--brd)"></div>
       <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;justify-content:flex-end">
         <div style="text-align:left">
-          <div style="font-size:10px;color:var(--sec)">${tr("غروب آفتاب","خۆرئاوابوون","Sunset")}</div>
+          <div style="font-size:11.5px;color:var(--sec)">${tr("غروب آفتاب","خۆرئاوابوون","Sunset")}</div>
           <b style="font-size:13.5px;color:#F43F5E;letter-spacing:0.3px">${fa(sun.set)}</b>
         </div>
         ${getSunSvg("set")}
@@ -537,7 +537,7 @@ function renderSelectedDayDetails() {
     const pEvs = getPersonalCalEventsForGDate(sg.gy, sg.gm, sg.gd);
     if (pEvs.length) {
       evHtml += pEvs.map(pe => {
-        const tStr = pe.time ? ` <span class="tag" style="font-size:10px;margin-right:4px">⏰ ${fa(pe.time)}</span>` : "";
+        const tStr = pe.time ? ` <span class="tag" style="font-size:11.5px;margin-right:4px">⏰ ${fa(pe.time)}</span>` : "";
         return `<div class="ev" style="color:var(--pri);font-weight:600">📅 ${esc(pe.title)}${tStr} <span class="cat-pill" style="font-size:9.5px;margin-right:4px">${esc(pe.source || "Google")}</span></div>`;
       }).join("");
     }
