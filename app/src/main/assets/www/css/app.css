@@ -3801,3 +3801,12 @@ button,a,[onclick]{-webkit-tap-highlight-color:transparent}
   --shadow:none;
 }
 [data-ui="brutal"] .card,[data-ui="brutal"] .w-card{border:2px solid #C6FF00}
+
+/* Smooth SmartProxy-style animations + no flicker on reopen */
+html{background:var(--bg,#0C0F14)}
+body{transition:background .35s ease,color .35s ease}
+.card,.w-card,.st-card,.nbtn,button{transition:transform .18s ease,box-shadow .25s ease,background .3s ease,border-color .3s ease}
+button:active,.nbtn:active,.st-card:active{transform:scale(.96)}
+@keyframes calFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cal-grid,.card{animation:calFadeUp .4s ease both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
