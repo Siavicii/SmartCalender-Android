@@ -1,4 +1,4 @@
-const CACHE_NAME = "smartcal-pwa-v84.2-r1";
+const CACHE_NAME = "smartcal-pwa-v84.4-r1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -18,7 +18,8 @@ const ASSETS = [
   "./js/boot.js",
   "./js/splash.js",
   "./js/app.js",
-  "./js/gcal-sync.js","./js/ui-engines.js","./js/fal-bank.js","./js/system-ui.js","./js/card-tools.js","./js/prosuite.js",
+  "./js/gcal-sync.js","./js/ui-engines.js","./js/fal-bank.js","./js/system-ui.js","./js/card-tools.js","./js/market.js",
+  "./js/prosuite.js",
   "./manifest.json",
   "./version.json",
   "./icon-192.png",
