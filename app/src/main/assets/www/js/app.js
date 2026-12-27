@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v84.5";
+  const VER = "v84.6";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -2525,7 +2525,7 @@ function applyCfg(){
     if (autoFest) effectiveUi = autoFest;
   }
   const isFestiveUi = (effectiveUi === "nowruz" || effectiveUi === "christmas" || effectiveUi === "yalda" || effectiveUi === "birthday");
-  const isDarkOnlyUi = (effectiveUi === "cyber" || effectiveUi === "amoled" || effectiveUi === "yalda");
+  const isDarkOnlyUi = (effectiveUi === "cyber" || effectiveUi === "amoled" || effectiveUi === "yalda" || effectiveUi === "glassdark" || effectiveUi === "brutal");
   const isDark = isDarkOnlyUi || (useSysSync ? sysDark : (cfg.theme==="dark"||(cfg.theme==="auto"&&sysDark)));
   document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
 
@@ -2751,11 +2751,12 @@ async function saveWaqiTokenSetting() {
 }
 
 function applyStyleModalControl(field, value) {
+  cfg.autoFestive = false; // manual UI choice must persist across restarts
   let langChangedNow = false;
   if (field === "theme") {
     cfg.systemSync = false;
     cfg.theme = value || "auto";
-    if (cfg.theme === "light" && (cfg.ui === "amoled" || cfg.ui === "cyber" || cfg.ui === "yalda")) {
+    if (cfg.theme === "light" && (cfg.ui === "amoled" || cfg.ui === "cyber" || cfg.ui === "yalda" || cfg.ui === "glassdark" || cfg.ui === "brutal")) {
       cfg.ui = "ios26";
     }
   } else if (field === "font") {
