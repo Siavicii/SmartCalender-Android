@@ -33,6 +33,9 @@
       root.style.setProperty("--pri", pri);
       root.style.setProperty("--pri-bg", pri + "26");
     }
+    var fs = Math.max(90, Math.min(118, Number(c.fontScale) || Number(localStorage.getItem("smartcal_font_scale")) || 100));
+    root.style.setProperty("--font-scale", String(+(fs/100).toFixed(3)));
+    root.style.setProperty("--nav-scale", String(+(Math.min(fs,106)/100).toFixed(3)));
     window.__bootLang = lang;
   } catch (e) {}
 })();
