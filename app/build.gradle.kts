@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "com.smartcal.app"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.smartcal.app"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 176
-        versionName = "83.11"
+        targetSdk = 35
+        versionCode = 177
+        versionName = "84.0"
     }
 
     signingConfigs {
@@ -70,7 +70,8 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.webkit:webkit:1.11.0")
+    implementation("androidx.webkit:webkit:1.12.1")
+    testImplementation("junit:junit:4.13.2")
 }

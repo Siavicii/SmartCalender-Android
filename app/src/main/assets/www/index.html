@@ -97,7 +97,7 @@
     </div>
     <div style="display:flex;gap:5px;flex-shrink:0">
       <button class="ibtn" id="pwaBannerAction" data-action="triggerPwaInstall" data-args='[]' style="background:var(--pri);color:var(--onpri);border:none;height:30px">نصب اپ</button>
-      <button class="ibtn" data-action="dismissInstallBanner" data-args='[]' style="height:30px;padding:0 7px">✕</button>
+      <button class="ibtn" data-action="dismissInstallBanner" aria-label="بستن" data-args='[]' style="height:30px;padding:0 7px">✕</button>
     </div>
   </div>
 
@@ -158,7 +158,7 @@
         </div>
       </div>
       <!-- Clean Expand / Collapse Pill Footer -->
-      <button type="button" class="w-expand-btn" id="wExpandBtn" data-action="toggleWeatherDetails" data-args='["$event"]' aria-expanded="false" aria-controls="wDetailsWrap">
+      <button type="button" class="w-expand-btn" id="wExpandBtn" aria-label="جزئیات آب‌وهوا" data-action="toggleWeatherDetails" data-args='["$event"]' aria-expanded="false" aria-controls="wDetailsWrap">
         <span id="wExpandLabel">جزئیات بیشتر و پیش‌بینی</span>
         <svg class="w-expand-chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
@@ -185,7 +185,7 @@
           <button type="button" class="ibtn" id="cycleCalTypeBtn" data-action="cycleCalendarType" data-args='[]' style="height:30px;width:30px;padding:0;border-radius:10px;justify-content:center" title="تغییر نوع تقویم (شمسی / کوردی / میلادی)" aria-label="تغییر نوع تقویم (شمسی / کوردی / میلادی)">
             <svg viewBox="0 0 24 24" style="width:15px;height:15px"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h8"/><path d="M12 12v6"/></svg>
           </button>
-          <button class="ibtn" id="goTodayBtn" style="background:var(--pri);color:var(--onpri);border:none;height:30px;border-radius:10px;padding:0 10px;font-size:12px">
+          <button class="ibtn" id="goTodayBtn" aria-label="رفتن به امروز" style="background:var(--pri);color:var(--onpri);border:none;height:30px;border-radius:10px;padding:0 10px;font-size:12px">
             <svg viewBox="0 0 24 24" style="width:13px;height:13px"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
             <span>برو به امروز</span>
           </button>

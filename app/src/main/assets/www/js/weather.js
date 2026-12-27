@@ -874,11 +874,6 @@ function fmtTempHtml(val) {
   const sign = n < 0 ? "−" : "";
   return `<span dir="ltr" style="unicode-bidi:isolate;display:inline-block">${sign}${fa(Math.abs(n))}°</span>`;
 }
-function fmtTempPlain(val) {
-  const n = Math.round(Number(val));
-  if (!isFinite(n)) return "--°";
-  return n < 0 ? `\u200E−${fa(Math.abs(n))}°\u200E` : `${fa(n)}°`;
-}
 
 function getWeatherCacheSuffix(lat, lon, cityName) {
   if (cfg && cfg.exactLoc && isFinite(Number(cfg.exactLoc.lat)) && isFinite(Number(cfg.exactLoc.lon))) {

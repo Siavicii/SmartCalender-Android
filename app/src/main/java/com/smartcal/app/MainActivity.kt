@@ -98,13 +98,9 @@ class MainActivity : AppCompatActivity() {
             "ipwho.is",
             "github.com",
             "githubusercontent.com",
-            "github.io",
-            "jsdelivr.net",
-            "googleapis.com",
-            "allorigins.win",
-            "codetabs.com",
-            "corsproxy.io",
-            "freeboard.io"
+            "siavicii.github.io",
+            "cdn.jsdelivr.net",
+            "fonts.googleapis.com",
         )
 
         private fun isAllowedFetchUrl(urlString: String): Boolean {
@@ -257,7 +253,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         createNotificationChannel()
-        WindowCompat.setDecorFitsSystemWindows(window, true)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         enableHighRefreshRate()
         val isNightNow = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         val defaultBootBg = if (isNightNow) Color.parseColor("#0F172A") else Color.parseColor("#F4F6FA")
@@ -271,6 +267,11 @@ class MainActivity : AppCompatActivity() {
             setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
         }
         setContentView(webView)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
+            val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (this@MainActivity::webView.isInitialized && webView.canGoBack()) {
@@ -321,6 +322,7 @@ class MainActivity : AppCompatActivity() {
                 if (host.equals("appassets.androidplatform.net", ignoreCase = true)) {
                     return false
                 }
+                if (uri.scheme !in listOf("https", "tel", "mailto")) return true
                 return try {
                     val extIntent = Intent(Intent.ACTION_VIEW, uri).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -370,9 +372,13 @@ class MainActivity : AppCompatActivity() {
                         REQ_PERM_WEB_AUDIO
                     )
                 } else {
-                    try {
-                        request.grant(request.resources)
-                    } catch (_: Exception) {}
+                    // Only audio capture, only from the app origin
+                    val originOk = request.origin?.host.equals("appassets.androidplatform.net", ignoreCase = true)
+                    if (originOk && wantsAudio) {
+                        try { request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) } catch (_: Exception) { request.deny() }
+                    } else {
+                        request.deny()
+                    }
                 }
             }
 
@@ -798,7 +804,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun openExternalUrl(url: String) {
-            if (!url.startsWith("http://") && !url.startsWith("https://")) return
+            if (!url.startsWith("https://")) return
             runOnUiThread {
                 try {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {

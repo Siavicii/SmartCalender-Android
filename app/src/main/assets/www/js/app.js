@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v83.11";
+  const VER = "v84.0";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -709,7 +709,7 @@ function renderTopEmergencyBannerApp() {
         </div>
         <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
           <span class="emg-badge ${meta.isHoliday ? "hol" : "rem"}">${esc(meta.badge)}</span>
-          ${idx === 0 ? `<button type="button" class="ibtn" style="width:24px;height:24px;padding:0;font-size:11px" data-action="_dismissTopEmgBanner" data-p0="${esc(sig)}" data-t0="s" title="${tr("بستن موقت", "داخستنی کاتی", "Dismiss")}">✕</button>` : ""}
+          ${idx === 0 ? `<button type="button" class="ibtn" style="width:24px;height:24px;padding:0;font-size:11px" data-action="_dismissTopEmgBanner" data-p0="${esc(sig)}" data-t0="s" aria-label="${tr("بستن موقت", "داخستنی کاتی", "Dismiss")}">✕</button>` : ""}
         </div>
       </div>
     `;
@@ -5066,17 +5066,6 @@ function syncQuickDayNightUI() {
   if (selEl) selEl.value = cfg.theme || "auto";
 }
 
-function toggleQuickDayNight(wantDark) {
-  cfg.systemSync = false;
-  cfg.theme = wantDark ? "dark" : "light";
-  if (!wantDark && (cfg.ui === "amoled" || cfg.ui === "cyber" || cfg.ui === "yalda")) {
-    cfg.ui = "ios26";
-  }
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
-  applyCfg();
-  if (typeof syncThemeAndStatusBar === "function") syncThemeAndStatusBar();
-  syncQuickDayNightUI();
-}
 
 function updateCycleCalTypeBtnUI() {
   const btn = document.getElementById("cycleCalTypeBtn");
@@ -5367,7 +5356,7 @@ setTimeout(() => { try { applySavedCardOrders(); } catch (e) {} }, 60);
 
 
 // ====== IN-APP SMART UPDATE NOTIFIER (v70.3) ======
-const APP_CURRENT_VER = "83.11";
+const APP_CURRENT_VER = "84.0";
 let _pendingUpdateInfo = null;
 
 function cmpSemVer(a, b) {
