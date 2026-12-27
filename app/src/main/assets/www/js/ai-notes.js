@@ -549,7 +549,7 @@ function triggerScheduledAlarm(title,body){
   }
   const banner=document.createElement("div");
   banner.style.cssText="position:fixed;top:14px;left:12px;right:12px;max-width:430px;margin:0 auto;z-index:99;background:var(--pri);color:var(--onpri);padding:13px 15px;border-radius:18px;box-shadow:0 10px 28px rgba(0,0,0,0.28);display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px";
-  banner.innerHTML=`<div><b>⏰ ${esc(title)}</b><div style="font-size:12px;opacity:.92;margin-top:2px">${esc(body)}</div></div><button onclick="this.parentElement.remove()" style="background:rgba(255,255,255,0.22);border:none;color:inherit;padding:5px 10px;border-radius:10px;font-weight:700;cursor:pointer">${tr("باشه","باشە","OK")}</button>`;
+  banner.innerHTML=`<div><b>⏰ ${esc(title)}</b><div style="font-size:12px;opacity:.92;margin-top:2px">${esc(body)}</div></div><button data-actions='[["$removeParent",[]]]' style="background:rgba(255,255,255,0.22);border:none;color:inherit;padding:5px 10px;border-radius:10px;font-weight:700;cursor:pointer">${tr("باشه","باشە","OK")}</button>`;
   document.body.appendChild(banner);
 }
 
@@ -785,7 +785,7 @@ function formatNoteBodyHtml(item) {
   if (!hasChecklist) {
     // Highlight hashtags
     const safe = esc(item.t).replace(/#([\w\u0600-\u06FF]+)/g, '<span class="note-tag">#$1</span>');
-    return `<div class="ntxt" style="font-size:13px;line-height:1.7;cursor:pointer" onclick="jumpToNoteDate(${item.y},${item.m},${item.d})">${safe}</div>`;
+    return `<div class="ntxt" style="font-size:13px;line-height:1.7;cursor:pointer" data-action="jumpToNoteDate" data-p0="${item.y}" data-t0="n" data-p1="${item.m}" data-t1="n" data-p2="${item.d}" data-t2="n">${safe}</div>`;
   }
   return `<div style="display:flex;flex-direction:column;gap:3px;margin-top:2px">` + lines.map((line, lIdx) => {
     const trimmed = line.trim();
@@ -793,7 +793,7 @@ function formatNoteBodyHtml(item) {
       const label = esc(trimmed.slice(2));
       const checked = clDone.includes(lIdx);
       return `<label class="note-cl-item" style="${checked ? 'opacity:.6;text-decoration:line-through' : ''}">
-        <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleChecklistItem('${item.k}',${item.idx},${lIdx})">
+        <input type="checkbox" ${checked ? "checked" : ""} data-change='[["toggleChecklistItem", ["${item.k}", "$n:${item.idx}", "$n:${lIdx}"]]]'>
         <span>${label}</span>
       </label>`;
     }
@@ -879,18 +879,18 @@ function renderAllNotes(){
     return `
     <div class="ncard ${item.pin?'pinned':''} ${item.done?'done':''} ${prioClass}" ${customBg}>
       <div class="ncard-top">
-        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;cursor:pointer" onclick="jumpToNoteDate(${item.y},${item.m},${item.d})">
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;cursor:pointer" data-action="jumpToNoteDate" data-p0="${item.y}" data-t0="n" data-p1="${item.m}" data-t1="n" data-p2="${item.d}" data-t2="n">
           <b style="color:var(--pri);font-size:12px">📅 ${fa(item.d)} ${mArr[item.m-1]} ${fa(dispYr)}</b>
           <span class="cat-pill">${esc(trCat(item.cat||"شخصی"))}</span>
           ${prioBadge}${fuBadge}
           ${item.tm?`<span class="cat-pill" style="color:var(--hol)">⏰ ${fa(item.tm)}</span>`:""}
         </div>
         <div class="ncard-actions">
-          ${item.tm ? `<button class="nact" title="${item.fired ? tr('فعال‌سازی مجدد هشدار','چالاککردنەوەی ئاگادارکردنەوە','Re-enable alarm') : tr('هشدار فعال','ئاگادارکردنەوە چالاکە','Alarm active')}" onclick="resetNoteAlarm('${item.k}',${item.idx})">${item.fired ? '🔕' : '🔔'}</button>` : ''}
-          <button class="nact" title="${tr('انجام شد','ئەنجام درا','Done')}" onclick="toggleNoteDone('${item.k}',${item.idx})">${item.done?"↩️":"✅"}</button>
-          <button class="nact" title="${tr('سنجاق','چەسپاندن','Pin')}" onclick="toggleNotePin('${item.k}',${item.idx})">${item.pin?"📌":"📍"}</button>
-          <button class="nact" title="${tr('ویرایش','دەستکاری','Edit')}" onclick="openNoteModal({jy:${item.y},jm:${item.m},jd:${item.d}},{k:'${item.k}',idx:${item.idx}})">✏️</button>
-          <button class="nact" style="color:var(--hol)" title="${tr('حذف','سڕینەوە','Delete')}" onclick="delNote('${item.k}',${item.idx})">🗑️</button>
+          ${item.tm ? `<button class="nact" title="${item.fired ? tr('فعال‌سازی مجدد هشدار','چالاککردنەوەی ئاگادارکردنەوە','Re-enable alarm') : tr('هشدار فعال','ئاگادارکردنەوە چالاکە','Alarm active')}" data-action="resetNoteAlarm" data-p0="${item.k}" data-t0="s" data-p1="${item.idx}" data-t1="n">${item.fired ? '🔕' : '🔔'}</button>` : ''}
+          <button class="nact" title="${tr('انجام شد','ئەنجام درا','Done')}" data-action="toggleNoteDone" data-p0="${item.k}" data-t0="s" data-p1="${item.idx}" data-t1="n">${item.done?"↩️":"✅"}</button>
+          <button class="nact" title="${tr('سنجاق','چەسپاندن','Pin')}" data-action="toggleNotePin" data-p0="${item.k}" data-t0="s" data-p1="${item.idx}" data-t1="n">${item.pin?"📌":"📍"}</button>
+          <button class="nact" title="${tr('ویرایش','دەستکاری','Edit')}" data-action="openNoteModalAt" data-p0="${item.y}" data-t0="n" data-p1="${item.m}" data-t1="n" data-p2="${item.d}" data-t2="n" data-p3="${item.k}" data-t3="s" data-p4="${item.k}" data-t4="n">✏️</button>
+          <button class="nact" style="color:var(--hol)" title="${tr('حذف','سڕینەوە','Delete')}" data-action="delNote" data-p0="${item.k}" data-t0="s" data-p1="${item.idx}" data-t1="n">🗑️</button>
         </div>
       </div>
       ${formatNoteBodyHtml(item)}
@@ -1135,7 +1135,7 @@ function renderYearTahvilCard(activeJy) {
         </div>
         <div style="display:flex;align-items:center;gap:6px">
           <span class="tag" style="font-size:10.5px;font-weight:700">${leapStatus}</span>
-          <button type="button" class="happy-btn" onclick="triggerNewYearCelebration(${activeJy})">🎆 ${tr("جشن سال نو", "جەژن", "Celebrate")}</button>
+          <button type="button" class="happy-btn" data-action="triggerNewYearCelebration" data-p0="${activeJy}" data-t0="n">🎆 ${tr("جشن سال نو", "جەژن", "Celebrate")}</button>
         </div>
       </div>
     `;
@@ -1175,7 +1175,7 @@ function renderYearTahvilCard(activeJy) {
       </div>
       <div style="display:flex;align-items:center;gap:6px">
         <span class="tag" style="font-size:10.5px;font-weight:700">${leapStatus}</span>
-        <button type="button" class="happy-btn" onclick="triggerNewYearCelebration(${targetJy})">🎆 ${tr("پیش‌نمایش جشن", "پێشبینین", "Preview")}</button>
+        <button type="button" class="happy-btn" data-action="triggerNewYearCelebration" data-p0="${targetJy}" data-t0="n">🎆 ${tr("پیش‌نمایش جشن", "پێشبینین", "Preview")}</button>
       </div>
     </div>
     <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--brd);display:flex;flex-direction:column;gap:4px;font-size:11.5px">

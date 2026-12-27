@@ -158,7 +158,7 @@ function sendWeatherAlert(title,body){
   }
   const banner=document.createElement("div");
   banner.style.cssText="position:fixed;top:16px;left:12px;right:12px;max-width:430px;margin:0 auto;z-index:99;background:var(--pri);color:var(--onpri);padding:12px 14px;border-radius:16px;box-shadow:0 10px 26px rgba(0,0,0,0.25);display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px";
-  banner.innerHTML=`<div><b>⚠️ ${esc(title)}</b><div style="font-size:11.5px;opacity:.95;margin-top:2px">${esc(body)}</div></div><button onclick="this.parentElement.remove()" style="background:rgba(255,255,255,0.22);border:none;color:inherit;padding:5px 10px;border-radius:10px;font-weight:700;cursor:pointer">${tr("باشه","باشە","OK")}</button>`;
+  banner.innerHTML=`<div><b>⚠️ ${esc(title)}</b><div style="font-size:11.5px;opacity:.95;margin-top:2px">${esc(body)}</div></div><button data-actions='[["$removeParent",[]]]' style="background:rgba(255,255,255,0.22);border:none;color:inherit;padding:5px 10px;border-radius:10px;font-weight:700;cursor:pointer">${tr("باشه","باشە","OK")}</button>`;
   document.body.appendChild(banner);
   setTimeout(()=>{ if(banner.parentNode) banner.remove(); }, 7000);
 }

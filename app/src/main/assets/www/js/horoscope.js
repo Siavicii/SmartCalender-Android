@@ -333,7 +333,7 @@ function checkBirthdaySurprise(justSaved=false){
           `Wishing your <b>${ageYears}th year</b> to be filled with health, love, and bright success! Your special birthday horoscope is ready.`
         )}
       </div>
-      <button onclick="switchTab('fal')" style="margin-top:8px;background:#FFFFFF;color:#BE185D;border:none;padding:6px 12px;border-radius:10px;font-size:11.5px;font-weight:700;cursor:pointer">${tr("🎁 مشاهده طالع ویژه تولد من","🎁 بینینی ئاڵعی تایبەتی لەدایکبوونم","🎁 View My Birthday Horoscope")}</button>
+      <button data-action="switchTab" data-p0="fal" data-t0="s" style="margin-top:8px;background:#FFFFFF;color:#BE185D;border:none;padding:6px 12px;border-radius:10px;font-size:11.5px;font-weight:700;cursor:pointer">${tr("🎁 مشاهده طالع ویژه تولد من","🎁 بینینی ئاڵعی تایبەتی لەدایکبوونم","🎁 View My Birthday Horoscope")}</button>
     </div>
   `;
 
@@ -622,7 +622,7 @@ function renderFal(skipPostcard = false, animate = true){
     <div data-reorder-group="fal" data-reorder-item="falHafez" style="background:var(--pri-bg);border:1px solid var(--pri);padding:12px;border-radius:15px;line-height:1.9;font-size:12.5px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <b style="color:var(--pri)">📜 ${tr("فال حافظ • " + hafezObj.sourceLabel,"فاڵی حافز • " + hafezObj.sourceLabel,"Hafez Omen • " + hafezObj.sourceLabel)}</b>
-        <button class="ibtn" style="height:24px;padding:0 8px;font-size:10px;border-radius:8px" onclick="refreshFalSeed()">🔄 ${tr("نیت مجدد","نیەتی نوێ","New Omen")}</button>
+        <button class="ibtn" style="height:24px;padding:0 8px;font-size:10px;border-radius:8px" data-action="refreshFalSeed">🔄 ${tr("نیت مجدد","نیەتی نوێ","New Omen")}</button>
       </div>
       <div style="font-weight:700;text-align:center;padding:5px 6px;color:var(--txt);background:var(--card);border-radius:10px;border:1px solid var(--brd)">«${esc(beytDisp)}»</div>
       <div style="font-size:12px;color:var(--txt);margin-top:8px;line-height:1.85"><b>${tr("تعبیر ساده و قابل فهم:","تێگەیشتنی سادە:","Plain Meaning:")}</b> ${esc(tabirDisp)}</div>

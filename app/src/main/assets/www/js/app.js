@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v83.7";
+  const VER = "v83.8";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -698,7 +698,7 @@ function renderTopEmergencyBannerApp() {
     const subTxt = [it.reason ? trEmergencyText(it.reason) : "", `📍 ${citiesStr}`, it.source ? `🤖 ${trEmergencyText(it.source)}` : ""].filter(Boolean).join(" • ");
     return `
       <div class="top-emg-row ${meta.isHoliday ? "emg-row-hol" : "emg-row-rem"}">
-        <div class="top-emg-main" onclick="sel={jy:${en.j.jy},jm:${en.j.jm},jd:${en.j.jd}};if(typeof syncViewToCalType==='function')syncViewToCalType(cfg.calType||'jalali');render();document.getElementById('dayDetailCard')?.scrollIntoView({behavior:'smooth',block:'nearest'});">
+        <div class="top-emg-main" data-action="jumpEmergencyDay" data-p0="${en.j.jy}" data-t0="n" data-p1="${en.j.jm}" data-t1="n" data-p2="${en.j.jd}" data-t2="n">
           <span style="font-size:18px;line-height:1">${meta.icon}</span>
           <div style="min-width:0;flex:1">
             <div class="emg-title">${esc(en.dayLbl)}: ${esc(trEmergencyText(it.title))}${extraTag}</div>
@@ -707,7 +707,7 @@ function renderTopEmergencyBannerApp() {
         </div>
         <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
           <span class="emg-badge ${meta.isHoliday ? "hol" : "rem"}">${esc(meta.badge)}</span>
-          ${idx === 0 ? `<button type="button" class="ibtn" style="width:24px;height:24px;padding:0;font-size:11px" onclick="window._dismissTopEmgBanner('${sig.replace(/'/g, "")}')" title="${tr("بستن موقت", "داخستنی کاتی", "Dismiss")}">✕</button>` : ""}
+          ${idx === 0 ? `<button type="button" class="ibtn" style="width:24px;height:24px;padding:0;font-size:11px" data-action="_dismissTopEmgBanner" data-p0="${esc(sig)}" data-t0="s" title="${tr("بستن موقت", "داخستنی کاتی", "Dismiss")}">✕</button>` : ""}
         </div>
       </div>
     `;
@@ -1190,7 +1190,7 @@ function renderStyleCards(){
     const name=l==="en"?(trS?.en[0]||s.name):(l==="ku"?(trS?.ku[0]||s.name):s.name);
     const desc=l==="en"?(trS?.en[1]||s.desc):(l==="ku"?(trS?.ku[1]||s.desc):s.desc);
     return `
-    <div class="st-card ${cfg.ui===s.id?'act':''}" onclick="setUiStyle('${s.id}')">
+    <div class="st-card ${cfg.ui===s.id?'act':''}" data-action="setUiStyle" data-p0="${s.id}" data-t0="s">
       <div class="st-prev" style="background:${s.bg};border:1px solid var(--brd)">
         <span class="st-dot" style="background:var(--pri);border-radius:${s.rad}"></span>
         <span class="st-dot" style="background:var(--hol);border-radius:${s.rad}"></span>
@@ -1278,9 +1278,9 @@ function renderSavedCities(){
   const all=[...DEFAULT_CITIES,...customCities];
   const activeCityVal = (window.__citySelectMode === "prayer") ? (cfg.prayerCity || cfg.city) : cfg.city;
   document.getElementById("savedCitiesList").innerHTML=all.map((c,idx)=>`
-    <div class="tag" style="cursor:pointer;padding:6px 10px;display:inline-flex;align-items:center;gap:6px;${String(activeCityVal||'').endsWith(','+c.n)?'background:var(--pri);color:var(--onpri);font-weight:700':''}" onclick="selectCity(${c.lat},${c.lon},'${esc(c.n).replace(/'/g,"")}','${esc(c.p||"").replace(/'/g,"")}')">
+    <div class="tag" style="cursor:pointer;padding:6px 10px;display:inline-flex;align-items:center;gap:6px;${String(activeCityVal||'').endsWith(','+c.n)?'background:var(--pri);color:var(--onpri);font-weight:700':''}" data-action="selectCity" data-p0="${c.lat}" data-t0="n" data-p1="${c.lon}" data-t1="n" data-p2="${esc(c.n)}" data-t2="s" data-p3="${esc(c.p||'')}" data-t3="s">
       <span>${esc(trCity(c.n))}</span>
-      ${idx>=DEFAULT_CITIES.length?`<span onclick="event.stopPropagation();removeCustomCity(${idx-DEFAULT_CITIES.length})" style="opacity:.8">✕</span>`:''}
+      ${idx>=DEFAULT_CITIES.length?`<span data-actions='[["$stop",[]],["removeCustomCity",["$n:${idx-DEFAULT_CITIES.length}"]]]' style="opacity:.8">✕</span>`:''}
     </div>
   `).join("");
 }
@@ -1359,7 +1359,7 @@ async function searchCityOnline(){
     const subParts = [item.province, item.country].filter(Boolean);
     const safeName = esc(item.name).replace(/'/g,"");
     const safeProv = esc(item.province || "").replace(/'/g,"");
-    return `<div class="note-item" style="cursor:pointer" onclick="addAndSelectCity('${safeName}',${item.lat},${item.lon},'${safeProv}')">
+    return `<div class="note-item" style="cursor:pointer" data-action="addAndSelectCity" data-p0="${safeName}" data-t0="s" data-p1="${item.lat}" data-t1="n" data-p2="${item.lon}" data-t2="n" data-p3="${safeProv}" data-t3="s">
       <div><b>${esc(item.name)}</b><div style="font-size:10px;color:var(--sec)">${esc(subParts.join(" • "))}</div></div>
       <span class="pill" style="padding:4px 9px;font-size:11px">+ انتخاب</span>
     </div>`;
@@ -2606,7 +2606,7 @@ function applyCfg(){
   if(document.getElementById("setAutoSyncCalLang")) document.getElementById("setAutoSyncCalLang").checked=cfg.autoSyncCalLang!==false;
   if(document.getElementById("setAutoLoc")) document.getElementById("setAutoLoc").checked=cfg.autoLoc!==false;
   syncCitySelect();
-  const swHtml=COLORS.map((x,i)=>`<div class="sw ${cfg.color===i?'act':''}" style="background:${x.l}" onclick="cfg.color=${i};saveSettings()"></div>`).join("");
+  const swHtml=COLORS.map((x,i)=>`<div class="sw ${cfg.color===i?'act':''}" style="background:${x.l}" data-action="setCfgColor" data-p0="${i}" data-t0="n"></div>`).join("");
   if(document.getElementById("styleSwatches")) document.getElementById("styleSwatches").innerHTML=swHtml;
   if(document.getElementById('setAutoAtm')) document.getElementById('setAutoAtm').checked=!!cfg.autoAtm;
   renderWeekendChips();
@@ -3475,10 +3475,10 @@ function renderMarketWatchPanel() {
         <span class="mkt-watch-sub">• ${catLabel(it.mcat)}</span>
       </div>
       <div class="mkt-watch-ctrls">
-        <button type="button" class="mkt-prio-btn ${it.star ? 'active-star' : ''}" title="${tr('اولویت ویژه','ئەولەویەتی تایبەت','Top priority')}" onclick="toggleMarketItemStar('${it.ico}')">${it.star ? '⭐' : '☆'}</button>
-        <button type="button" class="mkt-prio-btn" title="${tr('بالاتر','بەرزتر','Move up')}" ${i === 0 ? 'disabled style="opacity:.35"' : ''} onclick="moveMarketItemPriority('${it.ico}', -1)">⬆️</button>
-        <button type="button" class="mkt-prio-btn" title="${tr('پایین‌تر','نزمتر','Move down')}" ${i === list.length - 1 ? 'disabled style="opacity:.35"' : ''} onclick="moveMarketItemPriority('${it.ico}', 1)">⬇️</button>
-        <button type="button" class="mkt-vis-btn ${it.enabled ? 'on' : ''}" onclick="toggleMarketItemEnabled('${it.ico}')">${it.enabled ? tr('نمایش ✓', 'دیارە ✓', 'Shown ✓') : tr('مخفی +', 'زیادکردن +', 'Add +')}</button>
+        <button type="button" class="mkt-prio-btn ${it.star ? 'active-star' : ''}" title="${tr('اولویت ویژه','ئەولەویەتی تایبەت','Top priority')}" data-action="toggleMarketItemStar" data-p0="${it.ico}" data-t0="s">${it.star ? '⭐' : '☆'}</button>
+        <button type="button" class="mkt-prio-btn" title="${tr('بالاتر','بەرزتر','Move up')}" ${i === 0 ? 'disabled style="opacity:.35"' : ''} data-action="moveMarketItemPriority" data-p0="${it.ico}" data-t0="s" data-p1="-1" data-t1="n">⬆️</button>
+        <button type="button" class="mkt-prio-btn" title="${tr('پایین‌تر','نزمتر','Move down')}" ${i === list.length - 1 ? 'disabled style="opacity:.35"' : ''} data-action="moveMarketItemPriority" data-p0="${it.ico}" data-t0="s" data-p1="1" data-t1="n">⬇️</button>
+        <button type="button" class="mkt-vis-btn ${it.enabled ? 'on' : ''}" data-action="toggleMarketItemEnabled" data-p0="${it.ico}" data-t0="s">${it.enabled ? tr('نمایش ✓', 'دیارە ✓', 'Shown ✓') : tr('مخفی +', 'زیادکردن +', 'Add +')}</button>
       </div>
     </div>`;
   }).join("");
@@ -5264,8 +5264,8 @@ function injectDragBarsForGroup(groupName, container) {
       bar.innerHTML = `
         <span class="cdb-lbl">${labelText}</span>
         <div class="card-move-btns">
-          <button type="button" class="cmv-btn" title="${tr('انتقال به بالا','گواستنەوە بۆ سەرەوە','Move up')}" onclick="moveReorderCard('${groupName}','${id}',-1)">▲</button>
-          <button type="button" class="cmv-btn" title="${tr('انتقال به پایین','گواستنەوە بۆ خوارەوە','Move down')}" onclick="moveReorderCard('${groupName}','${id}',1)">▼</button>
+          <button type="button" class="cmv-btn" title="${tr('انتقال به بالا','گواستنەوە بۆ سەرەوە','Move up')}" data-action="moveReorderCard" data-p0="${groupName}" data-t0="s" data-p1="${id}" data-t1="s" data-p2="-1" data-t2="n">▲</button>
+          <button type="button" class="cmv-btn" title="${tr('انتقال به پایین','گواستنەوە بۆ خوارەوە','Move down')}" data-action="moveReorderCard" data-p0="${groupName}" data-t0="s" data-p1="${id}" data-t1="s" data-p2="1" data-t2="n">▼</button>
         </div>
       `;
       el.insertBefore(bar, el.firstChild);
@@ -5365,7 +5365,7 @@ setTimeout(() => { try { applySavedCardOrders(); } catch (e) {} }, 60);
 
 
 // ====== IN-APP SMART UPDATE NOTIFIER (v70.3) ======
-const APP_CURRENT_VER = "83.7";
+const APP_CURRENT_VER = "83.8";
 let _pendingUpdateInfo = null;
 
 function cmpSemVer(a, b) {
@@ -5644,7 +5644,7 @@ function renderTodayBriefingBar() {
   const chips = [];
   const todayNotes = (notes[todayK] || []).map(normNote).filter(n => !n.done);
   if (todayNotes.length > 0) {
-    chips.push(`<span class="briefing-chip pri" onclick="switchTab('notes')">📝 ${fa(todayNotes.length)} ${tr("یادداشت باز امروز", "تێبینی کراوەی ئەمڕۆ", "open note(s) today")}</span>`);
+    chips.push(`<span class="briefing-chip pri" data-action="switchTab" data-p0="notes" data-t0="s">📝 ${fa(todayNotes.length)} ${tr("یادداشت باز امروز", "تێبینی کراوەی ئەمڕۆ", "open note(s) today")}</span>`);
   }
   try {
     const recList = safeStorageJson("smartcal_recurring_v74", []);
@@ -5672,7 +5672,7 @@ function renderTodayBriefingBar() {
         return Math.min(d, todMLen) === tod.jd || Math.min(d, tomMLen) === tom.jd;
       });
       if (dueSoon.length) {
-        chips.push(`<span class="briefing-chip warn" onclick="switchTab('notes')">🔁 ${fa(dueSoon.length)} ${tr("قسط/یادآور نزدیک", "قست/یادخەرەوەی نزیک", "bill(s) due soon")}</span>`);
+        chips.push(`<span class="briefing-chip warn" data-action="switchTab" data-p0="notes" data-t0="s">🔁 ${fa(dueSoon.length)} ${tr("قسط/یادآور نزدیک", "قست/یادخەرەوەی نزیک", "bill(s) due soon")}</span>`);
       }
     }
   } catch (e) {}
@@ -5681,7 +5681,7 @@ function renderTodayBriefingBar() {
     bar.innerHTML = "";
     return;
   }
-  bar.innerHTML = `<div class="briefing-items">${chips.join("")}</div><button type="button" class="briefing-close" onclick="dismissTodayBriefing()" title="${tr("بستن", "داخستن", "Dismiss")}">✕</button>`;
+  bar.innerHTML = `<div class="briefing-items">${chips.join("")}</div><button type="button" class="briefing-close" data-action="dismissTodayBriefing" title="${tr("بستن", "داخستن", "Dismiss")}">✕</button>`;
   bar.style.display = "flex";
 }
 
@@ -5703,6 +5703,7 @@ function runDataCalls(el,calls,e){
     var name=calls[i][0],cargs=calls[i][1]||[];
     if(name==='$stop'){e.stopPropagation();continue}
     if(name==='$removeShow'){el.classList.remove('show');continue}
+    if(name==='$removeParent'){if(el.parentElement)el.parentElement.remove();continue}
     if(name==='$self'){if(e.target===el&&typeof window[cargs[0]]==='function')window[cargs[0]]();continue}
     if(name==='$cfgChecked'){cfg[cargs[0]]=el.checked;try{localStorage.setItem('cal_cfg_v4',JSON.stringify(cfg))}catch(_){}continue}
     if(name==='$ifCheckedCall'){if(el.checked&&typeof window[cargs[0]]==='function')window[cargs[0]](cargs[1]);continue}
@@ -5716,6 +5717,7 @@ function runDataCalls(el,calls,e){
       if(a==='$sel')return sel;
       if(a==='$value')return el.value;
       if(a==='$checked')return el.checked;
+      if(typeof a==='string'&&a.indexOf('$n:')===0)return Number(a.slice(3));
       return a;
     });
     fn.apply(el,mapped);
@@ -5738,7 +5740,19 @@ document.addEventListener('click',function(e){
   }else{
     var args=[];
     try{args=JSON.parse(el.getAttribute('data-args')||'[]')}catch(_){}
+    if(el.hasAttribute('data-p0')){
+      args=[];
+      for(var pi=0;el.hasAttribute('data-p'+pi);pi++){
+        var pv=el.getAttribute('data-p'+pi),pt=el.getAttribute('data-t'+pi);
+        args.push(pt==='n'?Number(pv):pt==='e'?'$event':pt==='t'?'$this':pv);
+      }
+    }
     calls=[[el.getAttribute('data-action'),args]];
   }
   runDataCalls(el,calls,e);
 });
+
+// wrappers for converted template handlers
+function setCfgColor(i){cfg.color=i;saveSettings()}
+function jumpEmergencyDay(jy,jm,jd){sel={jy:jy,jm:jm,jd:jd};if(typeof syncViewToCalType==='function')syncViewToCalType(cfg.calType||'jalali');render();var c=document.getElementById('dayDetailCard');if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function openNoteModalAt(jy,jm,jd,k,idx){if(k===undefined)openNoteModal({jy:jy,jm:jm,jd:jd});else openNoteModal({jy:jy,jm:jm,jd:jd},{k:k,idx:idx})}
