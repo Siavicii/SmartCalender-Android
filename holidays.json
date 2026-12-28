@@ -2500,6 +2500,18 @@
         ],
         "isHoliday": false,
         "source": "کارگروه اضطرار آلودگی هوای استان تهران"
+      },
+      {
+        "title": "تعطیلی مدارس دوشنبه ۷ دی ۱۴۰۵ در استان‌ها",
+        "reason": "وضعیت فعالیت مدارس استان‌ها",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "استان‌ها"
+        ],
+        "isHoliday": true,
+        "source": "شناسنامه قانون"
       }
     ]
   },
