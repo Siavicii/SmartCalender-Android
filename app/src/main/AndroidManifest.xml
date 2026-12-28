@@ -31,6 +31,18 @@
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode|screenLayout|smallestScreenSize"
             android:launchMode="singleTask"
             android:exported="true" />
+        <!-- Native Compose prototype: separate launcher entry so it can be
+             compared with the WebView app; MainActivity stays the real app. -->
+        <activity
+            android:name=".NativeMainActivity"
+            android:exported="true"
+            android:label="SmartCal Native (Prototype)"
+            android:theme="@android:style/Theme.Material.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity-alias
             android:name=".D1"
             android:enabled="true"
