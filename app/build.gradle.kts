@@ -1,11 +1,13 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     namespace = "com.smartcal.app"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "com.smartcal.app"
@@ -30,9 +32,14 @@ android {
     buildFeatures {
         viewBinding = false
         buildConfig = false
+        compose = true
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".nativeproto"
+            versionNameSuffix = "-native-proto"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -73,5 +80,11 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.webkit:webkit:1.12.1")
+    // Native (Compose) prototype — see docs/NATIVE_PROTOTYPE_FA.md
+    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     testImplementation("junit:junit:4.13.2")
 }

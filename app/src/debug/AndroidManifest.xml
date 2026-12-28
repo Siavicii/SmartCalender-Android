@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Prototype APK: single launcher entry (NativeMainActivity only). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name=".MainActivity" tools:node="remove" />
+        <activity-alias android:name=".D1" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D2" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D3" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D4" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D5" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D6" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D7" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D8" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D9" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D10" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D11" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D12" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D13" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D14" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D15" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D16" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D17" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D18" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D19" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D20" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D21" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D22" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D23" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D24" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D25" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D26" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D27" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D28" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D29" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D30" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+        <activity-alias android:name=".D31" android:targetActivity=".MainActivity" android:enabled="false" tools:node="replace" />
+    </application>
+</manifest>
