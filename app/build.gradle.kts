@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "com.smartcal.app"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "com.smartcal.app"
@@ -35,6 +36,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".nativeproto"
+            versionNameSuffix = "-native-proto"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -80,5 +85,6 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     testImplementation("junit:junit:4.13.2")
 }
