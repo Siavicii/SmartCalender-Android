@@ -741,8 +741,8 @@
       });
       // Settings single-owner: imported cfg goes through the store so the
       // font-scale mirror + Android bridge match before the reload.
-      if (clean.cal_cfg_v4 && typeof saveSettings === "function") {
-        saveSettings(localStorage, clean.cal_cfg_v4);
+      if (clean.cal_cfg_v4 && typeof saveSettingsToStore === "function") {
+        saveSettingsToStore(localStorage, clean.cal_cfg_v4);
       }
       triggerHaptic("medium");
       if (typeof showToast === "function") showToast(tr("بازیابی کامل انجام شد! در حال بارگذاری مجدد...", "گەڕاندنەوە سەرکەوتوو بوو!", "Restore complete! Reloading..."));

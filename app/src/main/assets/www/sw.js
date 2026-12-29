@@ -1,4 +1,4 @@
-const CACHE_NAME = "smartcal-pwa-v84.16-r1";
+const CACHE_NAME = "smartcal-pwa-v84.17-r1";
 const ASSETS = [
   "./",
   "./index.html",
