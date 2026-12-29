@@ -31,7 +31,7 @@
       "purpose": "maskable"
     }
   ],
-  "version": "84.17",
+  "version": "84.18",
   "display_override": [
     "window-controls-overlay",
     "standalone",

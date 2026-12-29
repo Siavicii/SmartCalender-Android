@@ -53,6 +53,7 @@ STRONG_CLOSURE_KW = [
     "مجازی شد", "مجازی شدند", "مجازی است", "مجازی برگزار", "آموزش مجازی",
     "در بستر شاد", "شبکه شاد", "سامانه شاد",
     "دورکاری", "کمیته اضطرار", "کارگروه اضطرار", "مدارس و ادارات", "ادارات و مدارس",
+    "زوج و فرد", "زوج وفرد", "طرح ترافیک", "محدودیت ترافیکی",
 ]
 
 WEAK_CONTEXT_KW = [
@@ -63,6 +64,7 @@ WEAK_CONTEXT_KW = [
 CLOSURE_GATE_KW = (
     "تعطیل", "غیرحضوری", "مجازی", "دورکاری",
     "کمیته اضطرار", "کارگروه اضطرار", "شبکه شاد", "بستر شاد",
+    "زوج و فرد", "زوج وفرد", "طرح ترافیک", "محدودیت ترافیکی",
 )
 
 PRIORITY_REGION_KW = ["تهران", "پایتخت", "سراسری", "کل کشور", "البرز", "کرج"]
@@ -1036,12 +1038,12 @@ def main():
 {chr(10).join(news)}
 
 وظیفه تو:
-تمام اطلاعیه‌های **قطعی و رسمی تعطیلی، مجازی شدن یا غیرحضوری شدن اضطراری** (ادارات، بانک‌ها، مدارس، مدارس ابتدایی/مهدکودک‌ها، دانشگاه‌ها یا کل کشور) را که برای امروز یا روزهای آینده صادر شده‌اند با دقت کامل استخراج کن؛ به‌خصوص اطلاعیه‌های **استان و شهر تهران** و سایر استان‌ها را به هیچ وجه از قلم نینداز.
+تمام اطلاعیه‌های **قطعی و رسمی تعطیلی، مجازی شدن یا غیرحضوری شدن اضطراری** (ادارات، بانک‌ها، مدارس، مدارس ابتدایی/مهدکودک‌ها، دانشگاه‌ها یا کل کشور) و نیز **محدودیت ترافیکی زوج و فرد** را که برای امروز یا روزهای آینده صادر شده‌اند با دقت کامل استخراج کن؛ به‌خصوص اطلاعیه‌های **استان و شهر تهران** و سایر استان‌ها را به هیچ وجه از قلم نینداز.
 - اگر درباره شهری اصلاحیه آمده (مثلاً تعطیلی همه مقاطع لغو شد ولی **مدارس ابتدایی و پیش‌دبستانی غیرحضوری/مجازی یا تعطیل شد**)، حتماً همان مصوبه نهایی و قطعی (غیرحضوری شدن مدارس ابتدایی) را ثبت کن و آن شهر را حذف نکن!
 - اگر دو خبر متضاد وجود دارد، خبر جدیدتر (ساعت کمتر ago) را ملاک قرار بده.
 - شایعات و پیشنهادها و «احتمال تعطیلی» را نادیده بگیر.
 - اگر خبر رسمی تعطیلی/غیرحضوریِ قبلاً اعلام‌شده‌ای را **لغو** کرده است (مثلاً «تعطیلی فردا لغو شد» یا «مدارس حضوری شدند»)، یک آبجکت با همان date و cities و titleِ تعطیلی لغوشده و فیلد `"cancelled": true` برگردان تا از تقویم حذف شود.
-- اگر هیچ تعطیلی یا غیرحضوری قطعی در خبرها نیست، آرایه خالی `[]` برگردان.
+- اگر هیچ تعطیلی، غیرحضوری یا محدودیت ترافیکی قطعی در خبرها نیست، آرایه خالی `[]` برگردان.
 
 خروجی را دقیقاً به صورت یک آرایه JSON معتبر (بدون هیچ متن اضافی یا Markdown) با این ساختار برگردان (دقت کن که باید بین **تعطیلی واقعی/سراسری** و **غیرحضوری شدن/دورکاری** کاملاً تفکیک قائل شوی):
 [
@@ -1066,18 +1068,30 @@ def main():
     "cities": ["تهران"],
     "isHoliday": false,
     "source": "ایسنا"
+  }},
+  {{
+    "date": "{today_j}",
+    "title": "اجرای طرح زوج و فرد از درب منازل در تهران",
+    "reason": "آلودگی هوا",
+    "type": "traffic",
+    "nationwide": false,
+    "scope": "traffic",
+    "cities": ["تهران"],
+    "isHoliday": false,
+    "source": "ایسنا"
   }}
 ]
-نکات بسیار مهم برای تفکیک دقیق «تعطیلی» از «غیرحضوری شدن»:
-- فیلد `type` اجباری و دقیقاً یکی از دو مقدار زیر باشد:
+نکات بسیار مهم برای تفکیک دقیق «تعطیلی» از «غیرحضوری شدن» و «محدودیت ترافیکی»:
+- فیلد `type` اجباری و دقیقاً یکی از سه مقدار زیر باشد:
   1. `"holiday"` (تعطیلی واقعی): فقط زمانی که **کل کشور، استان، ادارات، بانک‌ها یا دستگاه‌های اجرایی رسماً تعطیل شده‌اند** (در این حالت `isHoliday: true`).
   2. `"remote"` (غیرحضوری / مجازی / دورکاری): زمانی که **تعطیلی رسمی ادارات/کشور وجود ندارد** و فقط مدارس، دانشگاه‌ها یا مهدکودک‌ها غیرحضوری/مجازی شده‌اند یا فقط دورکاری بدون تعطیلی اعلام شده است (در این حالت `isHoliday: false`).
+  3. `"traffic"` (محدودیت ترافیکی زوج و فرد): فقط اجرای طرح زوج و فرد / طرح ترافیک به دلیل آلودگی هوا، بدون تعطیلی و بدون غیرحضوری شدن مدارس یا ادارات (در این حالت `isHoliday: false` و `scope: "traffic"`). زوج و فرد را هرگز غیرحضوری ثبت نکن.
 - فیلد `nationwide`: اگر مصوبه برای **کل کشور / سراسر کشور** است مقدار `true` و `cities: ["سراسری"]` و `scope: "nationwide"` بگذار؛ در غیر این صورت `false` و نام دقیق شهرها/استان‌ها را بنویس.
-- **تفکیک هم‌زمان هر دو وضعیت (تعطیلی + غیرحضوری):** اگر در یک روز **هم** تعطیلی سراسری/ادارات اعلام شده و **هم** غیرحضوری شدن مدارس/دانشگاه‌ها، حتماً **دو آبجکت جداگانه** برای آن روز بساز (یکی با `type: "holiday"` و دیگری با `type: "remote"`) تا هر دو وضعیت به‌وضوح در تقویم نمایش داده شوند.
+- **تفکیک هم‌زمان وضعیت‌ها:** اگر در یک روز **هم** تعطیلی سراسری/ادارات اعلام شده و **هم** غیرحضوری شدن مدارس/دانشگاه‌ها، حتماً **دو آبجکت جداگانه** برای آن روز بساز (یکی با `type: "holiday"` و دیگری با `type: "remote"`). اگر در همان خبر **زوج و فرد** هم اعلام شده، آن را هم به‌صورت **آبجکت جداگانه** با `type: "traffic"` بساز؛ عنوان ترکیبی نساز.
 - **بازه‌های زمانی هوشمند (تا آخر ماه / تا پایان هفته / چندروزه):** اگر خبر می‌گوید «تا آخر آذر مجازی شد»، «تا پایان هفته غیرحضوری است» یا «از شنبه تا سه‌شنبه تعطیل است»، کافی است به‌جای `date` از دو فیلد `"startDate"` و `"endDate"` استفاده کنی (مثلاً `"startDate": "1405-9-21", "endDate": "1405-9-30"`)؛ سیستم به‌صورت خودکار تمام روزهای آن بازه را در تقویم اعمال می‌کند!
 - `date` را دقیقاً مطابق جدول تاریخ بالا و بدون صفر اضافی بنویس.
 - اگر خبر به «استان تهران»، «شهر تهران»، «پایتخت» یا «شهرستان‌های استان تهران» اشاره دارد، حتماً `"تهران"` را در آرایه `cities` قرار بده.
-- `scope` یکی از مقادیر `"nationwide"` (سراسری کل کشور)، `"all"` (ادارات و مدارس یک استان)، `"offices"` (ادارات/دورکاری) یا `"schools"` (مدارس، ابتدایی، مهدکودک‌ها یا دانشگاه‌های غیرحضوری/مجازی) باشد.
+- `scope` یکی از مقادیر `"nationwide"` (سراسری کل کشور)، `"all"` (ادارات و مدارس یک استان)، `"offices"` (ادارات/دورکاری)، `"schools"` (مدارس، ابتدایی، مهدکودک‌ها یا دانشگاه‌های غیرحضوری/مجازی) یا `"traffic"` (فقط محدودیت ترافیکی زوج و فرد) باشد.
 """
         try:
             detected = call_gemini_json(api_key, models, prompt)
@@ -1093,7 +1107,7 @@ def main():
             raw_title = str(raw_item.get("title", "تعطیلی اضطراری")).strip()
             title_norm = norm_fa_match(raw_title)
             raw_scope = raw_item.get("scope", "all")
-            if raw_scope not in ("nationwide", "all", "offices", "schools"):
+            if raw_scope not in ("nationwide", "all", "offices", "schools", "traffic"):
                 raw_scope = "all"
 
             raw_cities = raw_item.get("cities") if isinstance(raw_item.get("cities"), list) and raw_item.get("cities") else ["سراسری"]
@@ -1103,9 +1117,18 @@ def main():
                 if norm_fa_text(c)
             ] or ["سراسری"]
 
-            is_nationwide = bool(raw_item.get("nationwide", False)) or (raw_scope == "nationwide") or any(
+            # Odd-even traffic restriction is information-only, never a
+            # closure or non-in-person entry. Title forms arrive normalized
+            # (ZWNJ -> space), so «زوج‌وفرد» is «زوج وفرد» here. A combined
+            # title with real closure words stays a closure/remote entry.
+            raw_type_early = str(raw_item.get("type", "")).strip().lower()
+            has_closure_word = bool(re.search(r"تعطیل|غیرحضوری|مجازی|دورکاری|مدارس|دانشگاه|مهدکودک", title_norm))
+            is_traffic_title = bool(re.search(r"زوج\s*(?:و|یا)?\s*فرد|طرح ترافیک|محدودیت ترافیکی", title_norm))
+            is_traffic = (raw_type_early == "traffic" or raw_scope == "traffic" or is_traffic_title) and not has_closure_word
+
+            is_nationwide = not is_traffic and (bool(raw_item.get("nationwide", False)) or (raw_scope == "nationwide") or any(
                 c in ("سراسری", "کل کشور", "سراسر کشور", "ایران", "all") for c in clean_cities
-            ) or bool(re.search(r"سراسری|کل کشور|سراسر کشور", title_norm))
+            ) or bool(re.search(r"سراسری|کل کشور|سراسر کشور", title_norm)))
             if is_nationwide:
                 clean_cities = ["سراسری"]
 
@@ -1118,7 +1141,9 @@ def main():
             )
 
             raw_type = str(raw_item.get("type", "")).strip().lower()
-            if has_office_or_country_closure:
+            if is_traffic:
+                entry_type = "traffic"
+            elif has_office_or_country_closure:
                 entry_type = "holiday"
             elif raw_scope == "schools" or (has_remote_kw and not has_office_or_country_closure) or (is_schools_only_title and not raw_item.get("isHoliday", False)):
                 entry_type = "remote"
@@ -1127,7 +1152,9 @@ def main():
             else:
                 entry_type = "holiday" if bool(raw_item.get("isHoliday", True)) else "remote"
 
-            if entry_type == "holiday" and is_nationwide:
+            if entry_type == "traffic":
+                final_scope = "traffic"
+            elif entry_type == "holiday" and is_nationwide:
                 final_scope = "nationwide"
             elif entry_type == "remote" and raw_scope not in ("schools", "offices"):
                 final_scope = "schools"
@@ -1194,6 +1221,17 @@ def main():
                 entries_to_add.append(classify_emergency_item(r_copy))
             else:
                 entries_to_add.append(classify_emergency_item(item))
+                # Combined news (real closure/remote + odd-even in one
+                # title): keep the closure entry and add traffic as its
+                # own information-only entry.
+                t_norm = norm_fa_match(item.get("title", ""))
+                if (raw_type_in != "traffic"
+                        and re.search(r"زوج\s*(?:و|یا)?\s*فرد|طرح ترافیک|محدودیت ترافیکی", t_norm)
+                        and re.search(r"تعطیل|غیرحضوری|مجازی|دورکاری|مدارس|دانشگاه|مهدکودک", t_norm)):
+                    entries_to_add.append(classify_emergency_item(dict(
+                        item, type="traffic", scope="traffic", isHoliday=False,
+                        title="اجرای طرح زوج و فرد از درب منازل",
+                    )))
 
             expanded_keys = []
             for dkey in date_keys:
