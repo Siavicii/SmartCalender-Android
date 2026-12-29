@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v84.18";
+  const VER = "v84.19";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -2721,7 +2721,10 @@ async function saveWaqiTokenSetting() {
 }
 
 function applyStyleModalControl(field, value) {
-  cfg.autoFestive = false; // manual UI choice must persist across restarts
+  // NOTE: do NOT disable autoFestive here. Theme-mode/font/lang/calendar
+  // controls are not a manual UI-style choice; silently turning the
+  // occasion theme off here made it look broken (Chrome report v84.18).
+  // Only setUiStyle() (picking a UI style card) disables it.
   let langChangedNow = false;
   if (field === "theme") {
     cfg.systemSync = false;
