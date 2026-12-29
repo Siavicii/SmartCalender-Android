@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v84.17";
+  const VER = "v84.18";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -456,11 +456,12 @@ function getEmergencyHolidaysForDay(jy, jm, jd) {
       }
     }
   }
-  // Always sort full/nationwide holidays first, then remote/online notices
+  // Always sort full/nationwide holidays first, then remote/online
+  // notices, then information-only traffic restrictions
   deduped.sort((a, b) => {
     const ma = a._meta || classifyEmergencyItem(a);
     const mb = b._meta || classifyEmergencyItem(b);
-    const score = m => (m.isHoliday ? 2 : 0) + (m.isNationwide ? 1 : 0);
+    const score = m => (m.kind === "holiday" ? 4 : m.kind === "remote" ? 2 : 0) + (m.isNationwide ? 1 : 0);
     return score(mb) - score(ma);
   });
   return deduped;
@@ -580,6 +581,23 @@ function classifyEmergencyItem(it) {
     citiesArr.some(c => c === "سراسری" || c === "کل کشور" || c === "سراسر کشور" || c === "ایران" || c.toLowerCase() === "all") ||
     /سراسری|کل کشور|سراسر کشور/.test(titleNorm);
 
+  // Odd-even traffic restriction is information-only: never a calendar
+  // mark and never a «غیرحضوری» label. Detect it first, in every spelling
+  // (titleNorm already turned ZWNJ into a space, so «زوج‌وفرد» arrives as
+  // «زوج وفرد»). A combined title that also announces a real closure /
+  // school non-in-person stays a closure, not traffic.
+  const hasClosureWord = /تعطیل|غیر\s*حضوری|مجازی|دورکاری|مدارس|دانشگاه|مهدکودک/.test(titleNorm);
+  const isTrafficTitle = /زوج\s*(?:و|یا)?\s*فرد|طرح ترافیک|محدودیت ترافیکی/.test(titleNorm);
+  if ((it.type === "traffic" || it.scope === "traffic" || isTrafficTitle) && !hasClosureWord) {
+    return {
+      kind: "traffic",
+      isHoliday: false,
+      isNationwide,
+      icon: "🚗",
+      badge: tr("محدودیت ترافیکی زوج و فرد", "سنووردارکردنی هاتوچۆی تاک و جووت", "Odd-Even Traffic Restriction")
+    };
+  }
+
   const hasOfficeOrCountryClosure = /تعطیل/.test(titleNorm) && /سراسری|کل کشور|سراسر کشور|عمومی|ادارات|بانک|دستگاه|مراکز دولتی|دولتی|استان/.test(titleNorm);
   const hasRemoteWord = /غیر\s*حضوری|مجازی|دورکاری|شبکه شاد|بستر شاد/.test(titleNorm);
   const isSchoolsOnlyTitle = /مدارس|دانشگاه|پیش\s*دبستانی|مهدکودک/.test(titleNorm) && !/ادارات|بانک|دستگاه|مراکز دولتی|عمومی|سراسری|کل کشور/.test(titleNorm);
@@ -605,8 +623,7 @@ function classifyEmergencyItem(it) {
     else if (it.scope === "offices") badge = tr("تعطیلی ادارات", "پشووی فەرمانگەکان", "Offices Closed");
     else badge = tr("تعطیلی اضطراری", "پشووی نائاسایی", "Emergency Holiday");
   } else {
-    if (it.scope === "traffic" || /زوج و فرد/.test(titleNorm)) badge = tr("محدودیت ترافیکی", "سنووردارکردنی هاتوچۆ", "Traffic Restriction");
-    else if (it.scope === "offices" || /دورکاری/.test(titleNorm)) badge = tr("دورکاری / غیرحضوری", "دوورکاری / ئۆنلاین", "Remote Work");
+    if (it.scope === "offices" || /دورکاری/.test(titleNorm)) badge = tr("دورکاری / غیرحضوری", "دوورکاری / ئۆنلاین", "Remote Work");
     else badge = tr("مدارس / غیرحضوری", "قوتابخانەکان / ئۆنلاین", "Schools Online");
   }
 
@@ -647,8 +664,12 @@ function renderTopEmergencyBannerApp() {
   banner.innerHTML = entries.map((en, idx) => {
     const it = en.items[0];
     const meta = it._meta || classifyEmergencyItem(it);
-    const remotePeer = meta.isHoliday ? en.items.find(x => !(x._meta || classifyEmergencyItem(x)).isHoliday) : null;
-    const extraTag = remotePeer ? ` <span class="emg-mini-pill rem">+ ${tr("غیرحضوری", "ئۆنلاین", "Remote")}</span>` : (en.items.length > 1 ? ` (+${fa(en.items.length - 1)})` : "");
+    const peer = en.items.find(x => (x._meta || classifyEmergencyItem(x)).kind !== meta.kind);
+    const peerKind = peer ? (peer._meta || classifyEmergencyItem(peer)).kind : "";
+    const peerLbl = peerKind === "traffic" ? tr("محدودیت ترافیکی", "سنووردارکردنی هاتوچۆ", "Traffic Restriction")
+      : peerKind === "holiday" ? tr("تعطیلی", "پشوو", "Closure")
+      : tr("غیرحضوری", "ئۆنلاین", "Remote");
+    const extraTag = peer ? ` <span class="emg-mini-pill rem">+ ${peerLbl}</span>` : (en.items.length > 1 ? ` (+${fa(en.items.length - 1)})` : "");
     const citiesStr = meta.isNationwide
       ? tr("سراسری کشور", "سەرتاسەری وڵات", "Nationwide")
       : (Array.isArray(it.cities) && it.cities.length ? it.cities.map(c => trEmergencyText(trCity(c))).join(cfg.lang === "en" ? ", " : "، ") : tr("سراسری", "سەرتاسەری", "Nationwide"));
@@ -696,7 +717,8 @@ function renderEmergencyHolidayBox(jy, jm, jd) {
       ? tr("سراسری کشور", "سەرتاسەری وڵات", "Nationwide")
       : (Array.isArray(it.cities) && it.cities.length ? it.cities.map(c => trEmergencyText(trCity(c))).join(cfg.lang === "en" ? ", " : "، ") : tr("سراسری", "سەرتاسەری", "Nationwide"));
     const srcStr = it.source ? ` • ${esc(trEmergencyText(it.source))}` : "";
-    const reasonLbl = meta.isHoliday ? tr("علت تعطیلی:", "هۆکار:", "Reason:") : tr("علت غیرحضوری:", "هۆکار:", "Reason:");
+    const reasonLbl = meta.kind === "traffic" ? tr("علت محدودیت:", "هۆکار:", "Reason:")
+      : meta.isHoliday ? tr("علت تعطیلی:", "هۆکار:", "Reason:") : tr("علت غیرحضوری:", "هۆکار:", "Reason:");
     return `
       <div class="emg-item ${meta.isHoliday ? "emg-row-hol" : "emg-row-rem"}">
         <div class="emg-head">
@@ -982,6 +1004,9 @@ function getEv(y,m,d){
   if (showCountry && (userInIran || cfg?.lang === "fa") && typeof getEmergencyHolidaysForDay === "function") {
     const emgList = getEmergencyHolidaysForDay(y, m, d);
     emgList.forEach(it => {
+      // Odd-even traffic restriction: information only (banner / day box),
+      // no calendar mark, no monthly-list or search entry.
+      if ((it._meta || classifyEmergencyItem(it)).kind === "traffic") return;
       const isFull = isFullHolidayEmergency(it);
       const isH = isFull ? 1 : 2;
       const ico = isFull ? "🚨" : "💻";
