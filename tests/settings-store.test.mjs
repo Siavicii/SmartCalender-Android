@@ -13,8 +13,8 @@ const appPath = process.env.SMARTCAL_APP_JS || path.join(here, "..", "app", "src
 const src = fs.readFileSync(path.join(path.dirname(appPath), "settings-store.js"), "utf8");
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(src + ";Object.assign(this,{loadSettings,saveSettings,validateSettings,defaultSettings,clampFontScale,SETTINGS_KEY,FONT_SCALE_KEY});", ctx);
-const { loadSettings, saveSettings, validateSettings, defaultSettings, SETTINGS_KEY, FONT_SCALE_KEY } = ctx;
+vm.runInContext(src + ";Object.assign(this,{loadSettings,saveSettingsToStore,validateSettings,defaultSettings,clampFontScale,SETTINGS_KEY,FONT_SCALE_KEY});", ctx);
+const { loadSettings, saveSettingsToStore, validateSettings, defaultSettings, SETTINGS_KEY, FONT_SCALE_KEY } = ctx;
 const plain = v => JSON.parse(JSON.stringify(v));
 
 function fakeStorage(initial = {}) {
@@ -35,7 +35,7 @@ test("cold-start round-trip: font scale and theme persist after full close/reope
   cfg.fontScale = 112;
   cfg.ui = "glassdark";
   cfg.theme = "dark";
-  saveSettings(storage, cfg, bridge);
+  saveSettingsToStore(storage, cfg, bridge);
   // Simulate process death: brand-new load from storage only. The bridge
   // still holds a stale value (100) and must not overwrite the user choice.
   const reopened = loadSettings(storage, defaultSettings("android17"), 100);
@@ -70,7 +70,7 @@ test("migration preserves existing settings, keys and unknown fields", () => {
   assert.equal(cfg.lang, "ku");
   assert.equal(cfg.waqiToken, "keep-me");
   assert.deepEqual(plain(cfg.futureField), { x: 1 });
-  saveSettings(storage, cfg, null);
+  saveSettingsToStore(storage, cfg, null);
   assert.ok(storage.getItem("cal_notes_v4").includes("note")); // unrelated key untouched
 });
 
@@ -81,7 +81,7 @@ test("reset clears every source consistently", () => {
   });
   const bridgeCalls = [];
   const reset = { ...defaultSettings("ios26"), waqiToken: "k" };
-  saveSettings(storage, reset, { saveFontScale: n => bridgeCalls.push(n) });
+  saveSettingsToStore(storage, reset, { saveFontScale: n => bridgeCalls.push(n) });
   assert.equal(loadSettings(storage, defaultSettings(), 118).fontScale, 100);
   assert.equal(storage.getItem(FONT_SCALE_KEY), "100");
   assert.deepEqual(bridgeCalls, [100]);
@@ -91,7 +91,7 @@ test("import applies everywhere: blob, mirror and bridge agree", () => {
   const storage = fakeStorage({ [FONT_SCALE_KEY]: "118" });
   const bridgeCalls = [];
   const imported = validateSettings({ fontScale: 92, ui: "paper", theme: "light" }, defaultSettings());
-  saveSettings(storage, imported, { saveFontScale: n => bridgeCalls.push(n) });
+  saveSettingsToStore(storage, imported, { saveFontScale: n => bridgeCalls.push(n) });
   const reopened = loadSettings(storage, defaultSettings(), 118);
   assert.equal(reopened.fontScale, 92);
   assert.equal(reopened.ui, "paper");
@@ -130,4 +130,54 @@ test("validation coerces bad known fields and drops pollution keys", () => {
   assert.equal(out.countryCode, "IR");
   assert.deepEqual(plain(out.notifCals), ["jalali"]);
   assert.equal({}.polluted, undefined);
+});
+
+test("regression v84.16: persistCfg works after app.js declares its own saveSettings", () => {
+  // Real load order from index.html: settings-store.js first, app.js later.
+  // app.js declares function saveSettings(reload) (the settings UI handler)
+  // which itself calls persistCfg(). If the store's write function shares
+  // that name, the later declaration overrides it and persistCfg() recurses
+  // until RangeError — every design/settings control stopped reacting.
+  const storage = fakeStorage();
+  const c = { localStorage: storage, window: {} };
+  vm.createContext(c);
+  vm.runInContext(src, c);
+  vm.runInContext("function saveSettings(reload=false){ persistCfg(); }", c);
+  vm.runInContext(
+    "cfg = loadSettings(localStorage, defaultSettings('android17'), 0);" +
+    "cfg.theme = 'dark'; cfg.ui = 'glassdark'; cfg.font = 'sahel';" +
+    "cfg.lang = 'ku'; cfg.calType = 'kurdish'; cfg.showG = false; cfg.fontScale = 112;",
+    c
+  );
+  vm.runInContext("persistCfg()", c); // must not throw / recurse
+  const stored = JSON.parse(storage.getItem(SETTINGS_KEY));
+  assert.equal(stored.theme, "dark");
+  assert.equal(stored.ui, "glassdark");
+  assert.equal(stored.font, "sahel");
+  assert.equal(stored.lang, "ku");
+  assert.equal(stored.calType, "kurdish");
+  assert.equal(stored.showG, false);
+  assert.equal(stored.fontScale, 112);
+  assert.equal(storage.getItem(FONT_SCALE_KEY), "112");
+  // Cold start: design choices survive a full close/reopen.
+  const reopened = loadSettings(storage, defaultSettings("android17"), 100);
+  assert.equal(reopened.theme, "dark");
+  assert.equal(reopened.ui, "glassdark");
+  assert.equal(reopened.fontScale, 112);
+});
+
+test("regression v84.16: no duplicate top-level function names across www js modules", () => {
+  // All www scripts share one global scope; a duplicated function name
+  // silently overrides the earlier module (the saveSettings collision).
+  const jsDir = path.dirname(appPath);
+  const seen = new Map();
+  const dupes = [];
+  for (const file of fs.readdirSync(jsDir).filter(f => f.endsWith(".js")).sort()) {
+    const code = fs.readFileSync(path.join(jsDir, file), "utf8");
+    for (const m of code.matchAll(/^function ([A-Za-z_$][A-Za-z0-9_$]*)/gm)) {
+      if (seen.has(m[1])) dupes.push(`${m[1]}: ${seen.get(m[1])} + ${file}`);
+      else seen.set(m[1], file);
+    }
+  }
+  assert.deepEqual(dupes, []);
 });

@@ -9,7 +9,7 @@
 // - cal_cfg_v4 is the only source of truth; it carries a schema version
 //   (_v) and is validated/coerced on every load and save.
 // - The separate font-scale key and the Android bridge are write-through
-//   mirrors, updated by saveSettings() so they can never diverge or
+//   mirrors, updated by saveSettingsToStore() so they can never diverge or
 //   resurrect an old value after reset/import.
 // - The bridge value is only an initial seed when the user has never
 //   chosen a font scale; an explicit user choice always wins.
@@ -118,7 +118,11 @@ function loadSettings(storage, defaults, seedFontScale) {
 // The single write path. Validates, writes the blob, and mirrors the font
 // scale to the separate key and the Android bridge so all three copies
 // always agree (reset/import included).
-function saveSettings(storage, cfgObj, bridge) {
+// NOTE: must NOT be named saveSettings — app.js (loaded later) declares
+// its own saveSettings(reload) UI handler, which would override this
+// function and make persistCfg() recurse until stack overflow (v84.16
+// regression: every design/settings control stopped reacting).
+function saveSettingsToStore(storage, cfgObj, bridge) {
   const clean = validateSettings(cfgObj, defaultSettings(cfgObj && cfgObj.ui));
   try { storage.setItem(SETTINGS_KEY, JSON.stringify(clean)); } catch (e) {}
   try { storage.setItem(FONT_SCALE_KEY, String(clean.fontScale)); } catch (e) {}
@@ -134,7 +138,7 @@ function saveSettings(storage, cfgObj, bridge) {
 // localStorage.setItem("cal_cfg_v4", ...) call site goes through here.
 function persistCfg() {
   if (typeof cfg === "undefined" || !cfg) return;
-  const clean = saveSettings(localStorage, cfg);
+  const clean = saveSettingsToStore(localStorage, cfg);
   for (const k of Object.keys(cfg)) if (!(k in clean)) delete cfg[k];
   Object.assign(cfg, clean);
 }
