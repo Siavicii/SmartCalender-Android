@@ -13,10 +13,12 @@
     var ui = c.ui || defUi;
     if (c.autoFestive !== false) {
       var now = new Date(), gm = now.getMonth() + 1, gd = now.getDate();
-      if (gm === 12 && (gd === 24 || gd === 25 || gd === 31)) ui = "christmas";
-      else if (gm === 1 && gd === 1) ui = "christmas";
+      // Same windows as festive-theme.js getAutoFestiveThemeId(), so the
+      // first paint already matches the detected occasion theme (the old
+      // narrower boot windows missed e.g. Dec 26-30 and Farvardin 7-13).
+      if ((gm === 12 && gd >= 24) || (gm === 1 && gd <= 2)) ui = "christmas";
       else if (gm === 12 && (gd === 20 || gd === 21)) ui = "yalda";
-      else if (gm === 3 && gd >= 20 && gd <= 25) ui = "nowruz";
+      else if ((gm === 3 && gd >= 19) || (gm === 4 && gd <= 2)) ui = "nowruz";
     }
     var sysDark = (window.AndroidBridge && typeof window.AndroidBridge.isSystemDarkMode === "function")
       ? !!window.AndroidBridge.isSystemDarkMode()
