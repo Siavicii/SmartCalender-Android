@@ -2529,6 +2529,33 @@
         "isHoliday": false,
         "source": "ایرنا"
       }
+    ],
+    "1405-10-9": [
+      {
+        "title": "تعطیلی مهدکودک‌ها و پیش‌دبستانی‌ها و غیرحضوری شدن مدارس ابتدایی استان تهران",
+        "reason": "آلودگی هوا",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "تهران",
+          "تهران"
+        ],
+        "isHoliday": true,
+        "source": "ایسنا"
+      },
+      {
+        "title": "اجرای طرح زوج و فرد از درب منازل در پایتخت",
+        "reason": "آلودگی هوا",
+        "type": "traffic",
+        "nationwide": false,
+        "scope": "traffic",
+        "cities": [
+          "تهران"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
+      }
     ]
   },
   "_meta": {
@@ -2539,8 +2566,8 @@
     ],
     "last_time_ir_check": "1405-9-17",
     "last_time_ir_check_ts": 1796721872,
-    "rev": 1,
-    "updated_at": "2026-12-29T00:00:00Z"
+    "rev": 2,
+    "updated_at": "2026-12-29T23:15:18Z"
   },
   "1405": {
     "1-1": [
