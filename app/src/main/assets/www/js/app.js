@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v84.19";
+  const VER = "v84.20";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -3030,8 +3030,22 @@ window.__onExternalStorageSync = function() {
     }
     const freshNotes = safeStorageJson("cal_notes_v4", null);
     if (freshNotes && typeof freshNotes === "object") notes = freshNotes;
+    // Birthday may have been defined/edited on another surface (Chrome
+    // newtab writes the same cal_birth_v1 key into shared storage):
+    // reload it so banner, festive theme and fal tab agree live.
+    const freshBirth = safeStorageJson("cal_birth_v1", null);
+    const birthChanged = JSON.stringify(freshBirth || null) !== JSON.stringify(birthCfg || null);
+    if (birthChanged) {
+      birthCfg = (freshBirth && isFinite(Number(freshBirth.y)) && Number(freshBirth.m) >= 1 && Number(freshBirth.m) <= 12 && Number(freshBirth.d) >= 1 && Number(freshBirth.d) <= 31)
+        ? { y: Number(freshBirth.y), m: Number(freshBirth.m), d: Number(freshBirth.d), name: String(freshBirth.name || "") }
+        : null;
+    }
     applyCfg();
     render();
+    if (birthChanged) {
+      if (typeof checkBirthdaySurprise === "function") checkBirthdaySurprise(false);
+      if (document.getElementById("falContent")?.children.length && typeof renderFal === "function") renderFal(true, false);
+    }
     if (typeof renderAllNotes === "function") renderAllNotes();
   } catch (e) {}
 };
