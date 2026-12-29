@@ -396,7 +396,7 @@ function resetDefaultSettings() {
     waqiToken: preservedWaqiTok,
     iqairKey: preservedIqairKey
   };
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
   jumpToToday();
   applyCfg();
   render();
@@ -882,7 +882,7 @@ function importBackup(){
       // Keep this device's API keys; backups no longer carry them.
       if(cfg.waqiToken) obj.cfg.waqiToken=cfg.waqiToken;
       if(cfg.iqairKey) obj.cfg.iqairKey=cfg.iqairKey;
-      cfg=obj.cfg;localStorage.setItem("cal_cfg_v4",JSON.stringify(cfg));
+      cfg=obj.cfg;persistCfg();
     }
     if(obj.notes){notes=obj.notes;localStorage.setItem("cal_notes_v4",JSON.stringify(notes));
   updateOpenNotesBadge();}

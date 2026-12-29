@@ -844,7 +844,17 @@ def main():
                                         if item not in cur:
                                             cur.append(item)
                         elif k == "_meta" and isinstance(v, dict):
-                            data.setdefault("_meta", {}).update(v)
+                            meta = data.setdefault("_meta", {})
+                            prev_rev = int(meta.get("rev", 0) or 0)
+                            meta.update(v)
+                            # Monotonic revision: never go backwards when
+                            # merging the two copies of the document.
+                            meta["rev"] = max(prev_rev, int(v.get("rev", 0) or 0))
+                        elif k == "cancelled" and isinstance(v, list):
+                            cur_c = data.setdefault("cancelled", [])
+                            for t in v:
+                                if isinstance(t, dict) and t not in cur_c:
+                                    cur_c.append(t)
                         elif k not in data:
                             data[k] = v
             except Exception:
@@ -1029,7 +1039,8 @@ def main():
 تمام اطلاعیه‌های **قطعی و رسمی تعطیلی، مجازی شدن یا غیرحضوری شدن اضطراری** (ادارات، بانک‌ها، مدارس، مدارس ابتدایی/مهدکودک‌ها، دانشگاه‌ها یا کل کشور) را که برای امروز یا روزهای آینده صادر شده‌اند با دقت کامل استخراج کن؛ به‌خصوص اطلاعیه‌های **استان و شهر تهران** و سایر استان‌ها را به هیچ وجه از قلم نینداز.
 - اگر درباره شهری اصلاحیه آمده (مثلاً تعطیلی همه مقاطع لغو شد ولی **مدارس ابتدایی و پیش‌دبستانی غیرحضوری/مجازی یا تعطیل شد**)، حتماً همان مصوبه نهایی و قطعی (غیرحضوری شدن مدارس ابتدایی) را ثبت کن و آن شهر را حذف نکن!
 - اگر دو خبر متضاد وجود دارد، خبر جدیدتر (ساعت کمتر ago) را ملاک قرار بده.
-- شایعات، پیشنهادها، «احتمال تعطیلی» یا خبرهایی که کل تعطیلی را تکذیب کرده‌اند نادیده بگیر.
+- شایعات و پیشنهادها و «احتمال تعطیلی» را نادیده بگیر.
+- اگر خبر رسمی تعطیلی/غیرحضوریِ قبلاً اعلام‌شده‌ای را **لغو** کرده است (مثلاً «تعطیلی فردا لغو شد» یا «مدارس حضوری شدند»)، یک آبجکت با همان date و cities و titleِ تعطیلی لغوشده و فیلد `"cancelled": true` برگردان تا از تقویم حذف شود.
 - اگر هیچ تعطیلی یا غیرحضوری قطعی در خبرها نیست، آرایه خالی `[]` برگردان.
 
 خروجی را دقیقاً به صورت یک آرایه JSON معتبر (بدون هیچ متن اضافی یا Markdown) با این ساختار برگردان (دقت کن که باید بین **تعطیلی واقعی/سراسری** و **غیرحضوری شدن/دورکاری** کاملاً تفکیک قائل شوی):
@@ -1159,6 +1170,8 @@ def main():
                         cy += 1
             return out
 
+        cancelled_items = [it for it in detected if isinstance(it, dict) and it.get("cancelled")]
+        detected = [it for it in detected if not (isinstance(it, dict) and it.get("cancelled"))]
         for item in detected:
             start_k = norm_j_key(item.get("startDate") or item.get("date", ""))
             end_k = norm_j_key(item.get("endDate", "")) if item.get("endDate") else ""
@@ -1199,7 +1212,64 @@ def main():
                         cur_list.append(dict(entry))
                         changed = True
 
+        # Cancellations: remove matching entries and record tombstones so
+        # clients drop them too, even from old caches/archives. Tombstones
+        # are preserved across runs (pruned below after ~6 months).
+        tombstones = data.setdefault("cancelled", [])
+        for item in cancelled_items:
+            start_k = norm_j_key(item.get("startDate") or item.get("date", ""))
+            if not start_k:
+                continue
+            end_k = norm_j_key(item.get("endDate", "")) if item.get("endDate") else ""
+            entry = classify_emergency_item(item)
+            for dkey in expand_j_range(start_k, end_k):
+                cur_list = data["emergency"].get(dkey, [])
+                kept = [x for x in cur_list if not (
+                    norm_fa_match(x.get("title", "")) == norm_fa_match(entry["title"])
+                    or set(x.get("cities") or []) & set(entry["cities"])
+                )]
+                if len(kept) != len(cur_list):
+                    changed = True
+                if kept:
+                    data["emergency"][dkey] = kept
+                elif dkey in data["emergency"]:
+                    del data["emergency"][dkey]
+                tomb = {"date": dkey, "title": entry["title"], "cities": entry["cities"]}
+                if tomb not in tombstones:
+                    tombstones.append(tomb)
+                    changed = True
+        # A closure re-announced after cancellation clears its tombstone.
+        for dkey, cur_list in list(data["emergency"].items()):
+            for x in cur_list:
+                for tomb in list(tombstones):
+                    if tomb.get("date") == dkey and norm_fa_match(tomb.get("title", "")) == norm_fa_match(x.get("title", "")):
+                        # Only clear when this run actually re-added it.
+                        if any(norm_j_key(it.get("startDate") or it.get("date", "")) == dkey for it in detected):
+                            tombstones.remove(tomb)
+                            changed = True
         data["emergency"] = {k: data["emergency"][k] for k in sorted(data["emergency"].keys(), key=sort_j_key)}
+
+    # Tombstone retention: keep ~6 months past the closure date, then prune.
+    def _j_ord(k):
+        m = re.match(r"^(\d+)-(\d+)-(\d+)$", str(k or ""))
+        return (int(m.group(1)) * 372 + int(m.group(2)) * 31 + int(m.group(3))) if m else 0
+    today_ord = _j_ord(today_j)
+    kept_tombs = [t for t in data.get("cancelled", [])
+                   if isinstance(t, dict) and today_ord - _j_ord(t.get("date")) <= 190]
+    if kept_tombs != data.get("cancelled", []):
+        changed = True
+    data["cancelled"] = kept_tombs
+
+    # Monotonic document revision + timestamp. First new-format write
+    # initializes rev=1 even when nothing else changed, so clients can
+    # switch from union-merge to newest-document-wins.
+    meta = data.setdefault("_meta", {})
+    prev_rev = int(meta.get("rev", 0) or 0)
+    if not prev_rev:
+        changed = True  # one-time migration to the rev-versioned format
+    if changed:
+        meta["rev"] = prev_rev + 1
+        meta["updated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     if changed:
         for path in ("holidays.json", "app/src/main/assets/www/holidays.json"):

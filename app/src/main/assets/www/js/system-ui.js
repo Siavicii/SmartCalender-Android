@@ -47,8 +47,7 @@ function applyFontScaleUI(pct) {
 function onFontScaleInput(val) {
   const num = Math.max(90, Math.min(118, Number(val) || 100));
   cfg.fontScale = num;
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
-  try { localStorage.setItem("smartcal_font_scale", String(num)); if (window.AndroidBridge && AndroidBridge.saveFontScale) AndroidBridge.saveFontScale(num); } catch (e) {}
+  persistCfg(); // single write path: blob + mirror key + Android bridge
   applyFontScaleUI(num);
 }
 
@@ -82,7 +81,7 @@ function toggleSystemSync(enabled) {
   if (cfg.systemSync) {
     cfg.theme = "auto";
   }
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
   applyCfg();
   updateSystemSyncLabels();
   if (typeof syncThemeAndStatusBar === "function") syncThemeAndStatusBar();
@@ -198,7 +197,7 @@ function cycleCalendarType() {
   const cur = cfg.calType || "jalali";
   const next = order[(order.indexOf(cur) + 1) % order.length];
   cfg.calType = next;
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
 
   const gNow = new Date();
   const baseJ = (sel && sel.jy) ? sel : toJ(gNow.getFullYear(), gNow.getMonth() + 1, gNow.getDate());
@@ -321,7 +320,7 @@ function applyJumpDate() {
 
 
 
-window.addEventListener("pagehide", function(){ try{ localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg)); if(cfg.fontScale) localStorage.setItem("smartcal_font_scale", String(cfg.fontScale)); }catch(e){} });
+window.addEventListener("pagehide", function(){ try{ persistCfg(); }catch(e){} });
 document.addEventListener("DOMContentLoaded", function(){
   ["styleFontScale","setFontScale"].forEach(function(id){
     var el=document.getElementById(id);
