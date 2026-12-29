@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v84.14";
+  const VER = "v84.15";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -1215,10 +1215,10 @@ function renderStyleCards(){
 function syncCitySelect(){
   const selEl=document.getElementById("setCity");
   const all=[...DEFAULT_CITIES,...customCities];
-  selEl.innerHTML=all.map(c=>`<option value="${c.lat},${c.lon},${c.n}">${trCity(c.n)}</option>`).join("");
+  selEl.innerHTML=all.map(c=>`<option value="${esc(c.lat)},${esc(c.lon)},${esc(c.n)}">${esc(trCity(c.n))}</option>`).join("");
   if(![...selEl.options].some(o=>o.value===cfg.city)){
     const [lat,lon,n]=cfg.city.split(",");
-    selEl.innerHTML+=`<option value="${cfg.city}">${trCity(n)}</option>`;
+    selEl.innerHTML+=`<option value="${esc(cfg.city)}">${esc(trCity(n))}</option>`;
   }
   selEl.value=cfg.city;
 }

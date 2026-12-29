@@ -5,6 +5,7 @@ Syncs the master web core from SmartCalender-Android (app/src/main/assets/www)
 to SmartCalender-PWA, SmartCalender-Chrome, and SmartCalender-Windows.
 """
 import argparse
+import glob
 import json
 import os
 import re
@@ -33,12 +34,53 @@ def update_readme_version(repo_dir, ver, is_semver=False):
     open(rp, "w", encoding="utf8").write(txt)
 
 
+
+# Platform-only files that live beside the shared core downstream and must
+# never be deleted by the pattern sync.
+PLATFORM_ONLY = {"chrome-bridge.js", "windows-bridge.js",
+                 "chrome-ext.css", "windows-desktop.css"}
+MASTER_TEST_APP_PATH = '"..", "app", "src", "main", "assets", "www", "js", "app.js"'
+
+
+def sync_shared_tree(src_www, dst_dir):
+    """Copy every shared js/css file by pattern (not a hardcoded list, so a
+    new module can never be silently left behind) and remove downstream
+    shared files that no longer exist in master, except platform-only ones."""
+    for sub in ("js", "css"):
+        src_dir = os.path.join(src_www, sub)
+        dst_sub = os.path.join(dst_dir, sub)
+        os.makedirs(dst_sub, exist_ok=True)
+        master_files = {os.path.basename(f) for f in glob.glob(os.path.join(src_dir, "*.*"))}
+        for name in sorted(master_files):
+            shutil.copy2(os.path.join(src_dir, name), os.path.join(dst_sub, name))
+        for existing in os.listdir(dst_sub):
+            if existing not in master_files and existing not in PLATFORM_ONLY:
+                os.remove(os.path.join(dst_sub, existing))
+                print(f"  removed stale shared file: {sub}/{existing}")
+
+
+def sync_tests(src_root, dst_dir, app_path_parts):
+    """Sync the shared Node tests so downstream CI gates on current tests,
+    rewriting the default app.js path for the platform layout. The proxy-worker and dispatcher tests are Android-repo-only
+    (hardcoded master layout) and stay behind."""
+    src_tests = os.path.join(src_root, "tests")
+    dst_tests = os.path.join(dst_dir, "tests")
+    if not os.path.isdir(src_tests):
+        return
+    os.makedirs(dst_tests, exist_ok=True)
+    for f in sorted(glob.glob(os.path.join(src_tests, "*.test.mjs"))):
+        name = os.path.basename(f)
+        if name in ("proxy-worker.test.mjs", "dispatcher.test.mjs"):  # master-layout only
+            continue
+        text = open(f, encoding="utf8").read().replace(MASTER_TEST_APP_PATH, app_path_parts)
+        open(os.path.join(dst_tests, name), "w", encoding="utf8").write(text)
+
+
 def sync_pwa(src_www, src_root, pwa_dir):
     for f in ["index.html", "holidays.json", "daily_fal.json", "version.json", "manifest.json", "sw.js"]:
         shutil.copy2(os.path.join(src_www, f), os.path.join(pwa_dir, f))
-    for sub in ["css/app.css", "js/calendar-core.js", "js/holidays-data.js", "js/i18n-data.js", "js/sanitize.js", "js/world-data.js", "js/ai-notes.js", "js/horoscope.js", "js/dynamic-icon.js", "js/happy-occasions.js", "js/location.js", "js/festive-theme.js", "js/weather.js", "js/boot.js", "js/splash.js", "js/app.js", "js/gcal-sync.js", "js/ui-engines.js", "js/fal-bank.js", "js/system-ui.js", "js/card-tools.js", "js/market.js", "js/prosuite.js"]:
-        os.makedirs(os.path.dirname(os.path.join(pwa_dir, sub)), exist_ok=True)
-        shutil.copy2(os.path.join(src_www, sub), os.path.join(pwa_dir, sub))
+    sync_shared_tree(src_www, pwa_dir)
+    sync_tests(src_root, pwa_dir, '"..", "js", "app.js"')
     copy_tree(os.path.join(src_www, "fonts"), os.path.join(pwa_dir, "fonts"))
     updater = os.path.join(src_root, "scripts", "ai_holidays_updater.py")
     if os.path.exists(updater) and os.path.isdir(os.path.join(pwa_dir, "scripts")):
@@ -48,13 +90,12 @@ def sync_pwa(src_www, src_root, pwa_dir):
     print(f"[PWA] Synced v{ver} -> {pwa_dir}")
 
 
-def sync_chrome(src_www, chrome_dir, ver):
+def sync_chrome(src_www, src_root, chrome_dir, ver):
     app_dir = os.path.join(chrome_dir, "app")
     for f in ["holidays.json", "daily_fal.json", "version.json"]:
         shutil.copy2(os.path.join(src_www, f), os.path.join(app_dir, f))
-    for sub in ["css/app.css", "js/calendar-core.js", "js/holidays-data.js", "js/i18n-data.js", "js/sanitize.js", "js/world-data.js", "js/ai-notes.js", "js/horoscope.js", "js/dynamic-icon.js", "js/happy-occasions.js", "js/location.js", "js/festive-theme.js", "js/weather.js", "js/boot.js", "js/splash.js", "js/app.js", "js/gcal-sync.js", "js/ui-engines.js", "js/fal-bank.js", "js/system-ui.js", "js/card-tools.js", "js/market.js", "js/prosuite.js"]:
-        os.makedirs(os.path.dirname(os.path.join(app_dir, sub)), exist_ok=True)
-        shutil.copy2(os.path.join(src_www, sub), os.path.join(app_dir, sub))
+    sync_shared_tree(src_www, app_dir)
+    sync_tests(src_root, chrome_dir, '"..", "app", "js", "app.js"')
     copy_tree(os.path.join(src_www, "fonts"), os.path.join(app_dir, "fonts"))
 
     # Inject Chrome sandbox bridge & CSS into app/index.html
@@ -81,13 +122,12 @@ def sync_chrome(src_www, chrome_dir, ver):
     print(f"[Chrome] Synced v{ver} -> {chrome_dir}")
 
 
-def sync_windows(src_www, win_dir, ver):
+def sync_windows(src_www, src_root, win_dir, ver):
     www_dir = os.path.join(win_dir, "www")
     for f in ["holidays.json", "daily_fal.json", "version.json"]:
         shutil.copy2(os.path.join(src_www, f), os.path.join(www_dir, f))
-    for sub in ["css/app.css", "js/calendar-core.js", "js/holidays-data.js", "js/i18n-data.js", "js/sanitize.js", "js/world-data.js", "js/ai-notes.js", "js/horoscope.js", "js/dynamic-icon.js", "js/happy-occasions.js", "js/location.js", "js/festive-theme.js", "js/weather.js", "js/boot.js", "js/splash.js", "js/app.js", "js/gcal-sync.js", "js/ui-engines.js", "js/fal-bank.js", "js/system-ui.js", "js/card-tools.js", "js/market.js", "js/prosuite.js"]:
-        os.makedirs(os.path.dirname(os.path.join(www_dir, sub)), exist_ok=True)
-        shutil.copy2(os.path.join(src_www, sub), os.path.join(www_dir, sub))
+    sync_shared_tree(src_www, www_dir)
+    sync_tests(src_root, win_dir, '"..", "www", "js", "app.js"')
     copy_tree(os.path.join(src_www, "fonts"), os.path.join(www_dir, "fonts"))
 
     # Inject Windows Electron bridge & CSS into www/index.html
@@ -121,9 +161,9 @@ def main():
     if args.pwa and os.path.isdir(args.pwa):
         sync_pwa(src_www, src_root, args.pwa)
     if args.chrome and os.path.isdir(args.chrome):
-        sync_chrome(src_www, args.chrome, ver)
+        sync_chrome(src_www, src_root, args.chrome, ver)
     if args.windows and os.path.isdir(args.windows):
-        sync_windows(src_www, args.windows, ver)
+        sync_windows(src_www, src_root, args.windows, ver)
 
 
 if __name__ == "__main__":
