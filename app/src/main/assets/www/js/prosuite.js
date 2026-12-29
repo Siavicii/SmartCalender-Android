@@ -715,28 +715,30 @@
     try {
       const parsed = JSON.parse(String(rawText || "{}"));
       const d = parsed.data || parsed;
-      if (!d || typeof d !== "object") throw new Error("invalid");
-      let restoredAny = false;
-      const restoreMap = [
-        ["cal_cfg_v4", "cal_cfg_v4"],
-        ["cal_notes_v4", "cal_notes_v4"],
-        ["cal_birth_v1", "cal_birth_v1"],
-        ["cal_cities_v9", "cal_cities_v9"],
-        ["cal_user_ev_v11", "cal_user_ev_v11"],
-        ["cal_status_notif_v1", "cal_status_notif_v1"],
-        ["smartcal_ai_notes_cfg_v1", "smartcal_ai_notes_cfg_v1"],
-        ["smartcal_portfolio_v74", PF_KEY],
-        ["smartcal_price_alerts_v74", PA_KEY],
-        ["smartcal_recurring_v74", REC_KEY],
-        ["smartcal_mkt_prefs_v72", "smartcal_mkt_prefs_v72"]
-      ];
-      restoreMap.forEach(([srcKey, dstKey]) => {
-        if (d[srcKey] !== undefined && d[srcKey] !== null) {
-          localStorage.setItem(dstKey, typeof d[srcKey] === "string" ? d[srcKey] : JSON.stringify(d[srcKey]));
-          restoredAny = true;
+      const clean = (typeof sanitizeFullJsonBackup === "function") ? sanitizeFullJsonBackup(d) : null;
+      if (!clean) throw new Error("invalid");
+      // Keep this device's API keys; backups no longer carry them.
+      if (clean.cal_cfg_v4) {
+        if (typeof cfg !== "undefined" && cfg.waqiToken) clean.cal_cfg_v4.waqiToken = cfg.waqiToken;
+        if (typeof cfg !== "undefined" && cfg.iqairKey) clean.cal_cfg_v4.iqairKey = cfg.iqairKey;
+      }
+      if (clean.smartcal_ai_notes_cfg_v1) {
+        const deviceAi = safeJsonParse("smartcal_ai_notes_cfg_v1", null);
+        if (deviceAi && deviceAi.apiKey) clean.smartcal_ai_notes_cfg_v1.apiKey = deviceAi.apiKey;
+        if (!clean.smartcal_ai_notes_cfg_v1.endpoint && deviceAi && deviceAi.endpoint) {
+          clean.smartcal_ai_notes_cfg_v1.endpoint = deviceAi.endpoint;
         }
+      }
+      try {
+        localStorage.setItem("cal_safety_snapshot_v26", JSON.stringify({
+          cfg: typeof cfg !== "undefined" ? cfg : null,
+          notes: typeof notes !== "undefined" ? notes : null,
+          birthCfg: typeof birthCfg !== "undefined" ? birthCfg : null, ts: Date.now()
+        }));
+      } catch(e) {}
+      Object.entries(clean).forEach(([key, value]) => {
+        localStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
       });
-      if (!restoredAny) throw new Error("empty");
       triggerHaptic("medium");
       if (typeof showToast === "function") showToast(tr("بازیابی کامل انجام شد! در حال بارگذاری مجدد...", "گەڕاندنەوە سەرکەوتوو بوو!", "Restore complete! Reloading..."));
       setTimeout(() => { if (window.NativePlatformBridge && typeof window.NativePlatformBridge.reloadHostFrame === "function") window.NativePlatformBridge.reloadHostFrame(); else location.reload(); }, 700);
@@ -764,7 +766,7 @@
   window.downloadFullJsonBackup = function() {
     const payload = {
       app: "SmartCal",
-      version: "81.0",
+      version: (typeof APP_CURRENT_VER !== "undefined" ? APP_CURRENT_VER : "84.15"),
       exportedAt: new Date().toISOString(),
       data: {
         cal_cfg_v4: safeJsonParse("cal_cfg_v4", cfg),
@@ -780,6 +782,7 @@
         smartcal_mkt_prefs_v72: safeJsonParse("smartcal_mkt_prefs_v72", null)
       }
     };
+    payload.data = stripBackupSecrets(payload.data);
     const jsonStr = JSON.stringify(payload, null, 2);
     const filename = "SmartCal-Backup-" + new Date().toISOString().slice(0, 10) + ".json";
     triggerHaptic("medium");

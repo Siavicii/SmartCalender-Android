@@ -1,7 +1,7 @@
 {
-  "version": "84.4",
-  "updated_at": "2026-12-25",
-  "notes": "جدا شدن ماژول بازار و قیمت‌ها از هسته",
+  "version": "84.15",
+  "updated_at": "2026-12-29",
+  "notes": "امنیت بکاپ JSON، تک‌منبع شدن نسخه و گیت تست در CI",
   "apk_url": "https://github.com/Siavicii/SmartCalender-Android/releases/latest",
-  "date": "2026-12-27"
+  "date": "2026-12-29"
 }
