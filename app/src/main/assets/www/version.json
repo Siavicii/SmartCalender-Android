@@ -1,7 +1,7 @@
 {
-  "version": "84.15",
+  "version": "84.16",
   "updated_at": "2026-12-29",
-  "notes": "امنیت بکاپ JSON، تک‌منبع شدن نسخه و گیت تست در CI",
+  "notes": "لغو تعطیلی اضطراری ممکن شد (rev و tombstone) و تنظیمات تک‌مالک شد",
   "apk_url": "https://github.com/Siavicii/SmartCalender-Android/releases/latest",
   "date": "2026-12-29"
 }

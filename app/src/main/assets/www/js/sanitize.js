@@ -57,15 +57,155 @@ function sanitizeHolidaysDoc(d) {
     out.emergency = emg;
     recognized = true;
   }
+  if (Array.isArray(d.cancelled)) {
+    // Tombstones: closures that were announced and later cancelled. A
+    // tombstone without a title cancels every entry on that date.
+    const cancelled = [];
+    for (const t of d.cancelled.slice(0, 1000)) {
+      if (!t || typeof t !== "object") continue;
+      const dk = normJalaliDateKey(t.date);
+      if (!dk) continue;
+      const [cy, cm, cd] = dk.split("-").map(Number);
+      if (!isValidJalaliDate(cy, cm, cd)) continue;
+      cancelled.push({
+        date: dk,
+        title: capStr(t.title, 300),
+        cities: Array.isArray(t.cities) ? t.cities.filter(c => typeof c === "string").slice(0, 100).map(c => c.slice(0, 80)) : []
+      });
+    }
+    out.cancelled = cancelled;
+    if (cancelled.length) recognized = true;
+  }
   if (d._meta && typeof d._meta === "object" && !Array.isArray(d._meta)) {
+    const rev = Number(d._meta.rev);
     out._meta = {
       source: capStr(d._meta.source, 120),
-      last_time_ir_check_ts: Number(d._meta.last_time_ir_check_ts) || 0
+      last_time_ir_check_ts: Number(d._meta.last_time_ir_check_ts) || 0,
+      // Monotonic document revision: clients accept only the newest valid
+      // document, so a cancellation in a newer rev can never be undone by
+      // a stale mirror or an old cache.
+      rev: Number.isInteger(rev) && rev > 0 ? rev : 0,
+      updated_at: capStr(d._meta.updated_at, 40)
     };
   }
   return recognized ? out : null;
 }
 // [holidays-doc-sanitize:end]
+
+// [holidays-resolve:start]
+// Resolve fetched holiday documents + existing cache into the document to
+// store and render. New-format documents (rev > 0): newest valid document
+// wins wholesale — no union — so removed/cancelled closures disappear.
+// Older-rev documents and legacy (rev 0) documents can never overwrite a
+// newer cache. Legacy-only world (rollout): keep the old union behaviour,
+// but still honour any tombstones present.
+function holidaysDocRev(d) {
+  const rev = d && d._meta ? Number(d._meta.rev) : 0;
+  return Number.isInteger(rev) && rev > 0 ? rev : 0;
+}
+function _normFaLoose(s) {
+  if (typeof normFaCity === "function") return normFaCity(s);
+  return String(s || "").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\u200c/g, " ")
+    .replace(/^استان\s+/, "").replace(/\s+/g, " ").trim();
+}
+function _emgSig(it) {
+  return _normFaLoose(it && it.title) + "|" +
+    (Array.isArray(it && it.cities) ? it.cities.map(_normFaLoose).sort().join(",") : "");
+}
+function _tombstoneMatches(t, it) {
+  if (t.title && _normFaLoose(t.title) !== _normFaLoose(it.title)) return false;
+  const tc = Array.isArray(t.cities) ? t.cities.map(_normFaLoose).filter(Boolean) : [];
+  if (!tc.length) return true;
+  const ic = Array.isArray(it.cities) ? it.cities.map(_normFaLoose).filter(Boolean) : [];
+  if (!ic.length) return true;
+  return tc.some(c => ic.includes(c));
+}
+function _expandEmg(emgObj, out) {
+  if (!emgObj || typeof emgObj !== "object") return;
+  for (const rawDk of Object.keys(emgObj)) {
+    const dk = normJalaliDateKey(rawDk);
+    if (!dk || !Array.isArray(emgObj[rawDk])) continue;
+    for (const it of emgObj[rawDk]) {
+      if (!it || !it.title) continue;
+      const targetKeys = it._expanded ? [dk] : expandMultidayEmergencyKeys(dk, it.title, it.reason);
+      for (const tk of targetKeys) {
+        if (!out[tk]) out[tk] = [];
+        if (!out[tk].some(ex => _emgSig(ex) === _emgSig(it))) {
+          out[tk].push(tk === dk ? it : { ...it, _expanded: true });
+        }
+      }
+    }
+  }
+}
+function _applyTombstones(emg, cancelled) {
+  if (!Array.isArray(cancelled) || !cancelled.length) return emg;
+  for (const t of cancelled) {
+    const dk = normJalaliDateKey(t && t.date);
+    if (!dk) continue;
+    // A multi-day closure expands to several keys; cancel the whole span.
+    const keys = expandMultidayEmergencyKeys(dk, t.title || "", "");
+    for (const k of new Set([dk, ...keys])) {
+      if (!Array.isArray(emg[k])) continue;
+      emg[k] = emg[k].filter(it => !_tombstoneMatches(t, it));
+      if (!emg[k].length) delete emg[k];
+    }
+  }
+  return emg;
+}
+function resolveHolidaysDocs(docs, existingCache, archive) {
+  const valid = (Array.isArray(docs) ? docs : []).filter(d => d && typeof d === "object" && !Array.isArray(d));
+  if (!valid.length) return null;
+  const existingRev = holidaysDocRev(existingCache);
+  const revDocs = valid.filter(d => holidaysDocRev(d) > 0);
+  const official = (typeof IR_OFFICIAL_YEAR_HOL !== "undefined" && IR_OFFICIAL_YEAR_HOL) || {};
+  const buildYears = (srcDocs) => {
+    const years = {};
+    for (const d of srcDocs) {
+      for (const k of Object.keys(d)) {
+        if (!/^\d{4}$/.test(k) || !d[k] || typeof d[k] !== "object") continue;
+        if (official[k]) { years[k] = official[k]; continue; }
+        if (!years[k]) years[k] = {};
+        for (const rawMd of Object.keys(d[k])) {
+          const md = normMonthDayKey(rawMd) || rawMd;
+          if (!years[k][md]) years[k][md] = d[k][rawMd];
+        }
+      }
+    }
+    return years;
+  };
+  if (revDocs.length) {
+    revDocs.sort((a, b) =>
+      (holidaysDocRev(b) - holidaysDocRev(a)) ||
+      ((Number(b._meta && b._meta.last_time_ir_check_ts) || 0) -
+       (Number(a._meta && a._meta.last_time_ir_check_ts) || 0)));
+    const best = revDocs[0];
+    if (holidaysDocRev(best) < existingRev) return null; // stale mirror, keep cache
+    const emg = {};
+    _expandEmg(best.emergency, emg);
+    _applyTombstones(emg, best.cancelled);
+    return { ...buildYears([best]), emergency: emg,
+             cancelled: Array.isArray(best.cancelled) ? best.cancelled : [],
+             _meta: best._meta || { rev: holidaysDocRev(best) } };
+  }
+  if (existingRev > 0) return null; // legacy docs must not resurrect entries
+  const emg = {};
+  let bestMeta = null, bestTs = -1;
+  const cancelled = [];
+  for (const d of valid) {
+    _expandEmg(d.emergency, emg);
+    if (Array.isArray(d.cancelled)) cancelled.push(...d.cancelled);
+    const ts = Number(d._meta && d._meta.last_time_ir_check_ts) || 0;
+    if (ts >= bestTs) { bestTs = ts; bestMeta = d._meta || null; }
+  }
+  if (existingCache && existingCache.emergency) _expandEmg(existingCache.emergency, emg);
+  if (archive && typeof archive === "object") _expandEmg(archive, emg);
+  if (existingCache && Array.isArray(existingCache.cancelled)) cancelled.push(...existingCache.cancelled);
+  _applyTombstones(emg, cancelled);
+  const out = { ...buildYears(valid), emergency: emg, cancelled };
+  if (bestMeta) out._meta = bestMeta;
+  return out;
+}
+// [holidays-resolve:end]
 
 // Backup & Restore
 // A backup file is untrusted input: strip API keys on export and validate

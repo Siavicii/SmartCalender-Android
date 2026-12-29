@@ -233,7 +233,7 @@ function toggleStatusNotifCalendar(calKey) {
     cur.push(calKey);
   }
   cfg.notifCals = allowed.filter(c => cur.includes(c));
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
   lastNotifSignature = "";
   renderStatusNotifCalChips();
   updatePersistentStatusDate(true);

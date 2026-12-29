@@ -1,7 +1,7 @@
 // safeStorageJson lives in js/sanitize.js (loaded before the modules that use it).
 // Self-healing cache & Service Worker updater (Web/PWA only)
 (function(){
-  const VER = "v84.15";
+  const VER = "v84.16";
   const isNativeWebView = !!(window.AndroidBridge || location.hostname === "appassets.androidplatform.net" || location.protocol === "file:");
   try {
     if (localStorage.getItem("smartcal_sw_ver") !== VER) {
@@ -187,6 +187,12 @@ let remoteIrHol=safeStorageJson(REMOTE_IR_HOL_KEY,{});
   } catch (e) {}
 })();
 (function restorePersistentEmgArchive() {
+  // New-format caches (rev > 0) are authoritative: the legacy archive must
+  // never resurrect cancelled closures into them.
+  if (typeof holidaysDocRev === "function" && holidaysDocRev(remoteIrHol) > 0) {
+    try { localStorage.removeItem(EMG_ARCHIVE_KEY); } catch (e) {}
+    return;
+  }
   const savedEmg = safeStorageJson(EMG_ARCHIVE_KEY, {});
   if (savedEmg && typeof savedEmg === "object" && Object.keys(savedEmg).length) {
     if (!remoteIrHol || typeof remoteIrHol !== "object") remoteIrHol = {};
@@ -249,69 +255,11 @@ const CITY_TO_PROVINCE_APP = {
 
 // Date-key helpers (normJalaliDateKey, expandMultidayEmergencyKeys, nextJalaliDay) live in js/calendar-core.js.
 function mergeHolidaysPayloads(docs, existingCache = null) {
-  if (!Array.isArray(docs) || !docs.length) return null;
-  const merged = {};
-  const mergedEmg = {};
-  let bestMetaTs = -1;
-  let bestMeta = null;
-
-  const pushEmgMap = (emgObj) => {
-    if (!emgObj || typeof emgObj !== "object") return;
-    for (const rawDk of Object.keys(emgObj)) {
-      const dk = normJalaliDateKey(rawDk);
-      if (!dk) continue;
-      const arr = emgObj[rawDk];
-      if (!Array.isArray(arr) || !arr.length) continue;
-      for (const it of arr) {
-        if (!it || !it.title) continue;
-        const sig = normFaCity(it.title) + "|" + (Array.isArray(it.cities) ? it.cities.map(normFaCity).sort().join(",") : "");
-        const targetKeys = it._expanded ? [dk] : expandMultidayEmergencyKeys(dk, it.title, it.reason);
-        for (const tk of targetKeys) {
-          if (!mergedEmg[tk]) mergedEmg[tk] = [];
-          if (!mergedEmg[tk].some(ex => (normFaCity(ex.title) + "|" + (Array.isArray(ex.cities) ? ex.cities.map(normFaCity).sort().join(",") : "")) === sig)) {
-            mergedEmg[tk].push(tk === dk ? it : { ...it, _expanded: true });
-          }
-        }
-      }
-    }
-  };
-
-  for (const d of docs) {
-    if (!d || typeof d !== "object" || Array.isArray(d)) continue;
-    for (const k of Object.keys(d)) {
-      if (/^\d{4}$/.test(k) && d[k] && typeof d[k] === "object") {
-        if (IR_OFFICIAL_YEAR_HOL[k]) {
-          merged[k] = IR_OFFICIAL_YEAR_HOL[k];
-        } else {
-          if (!merged[k]) merged[k] = {};
-          for (const rawMd of Object.keys(d[k])) {
-            const md = normMonthDayKey(rawMd) || rawMd;
-            if (!merged[k][md]) merged[k][md] = d[k][rawMd];
-          }
-        }
-      }
-    }
-    if (d._meta && typeof d._meta === "object") {
-      const mts = Number(d._meta.last_time_ir_check_ts || 0);
-      if (mts >= bestMetaTs) { bestMetaTs = mts; bestMeta = d._meta; }
-    }
-    pushEmgMap(d.emergency);
-  }
-
-  // Always preserve past & existing cached emergency/remote days so historical closures never disappear
-  if (existingCache && existingCache.emergency) {
-    pushEmgMap(existingCache.emergency);
-  }
-  const savedArchive = safeStorageJson(EMG_ARCHIVE_KEY, {});
-  if (savedArchive && typeof savedArchive === "object") {
-    pushEmgMap(savedArchive);
-  }
-
-  merged.emergency = mergedEmg;
-  if (bestMeta) merged._meta = bestMeta;
-  return merged;
+  // Newest valid document wins (rev); legacy docs union only until the
+  // first rev-versioned document arrives. See resolveHolidaysDocs.
+  const archive = safeStorageJson(EMG_ARCHIVE_KEY, {});
+  return resolveHolidaysDocs(docs, existingCache, archive);
 }
-
 function saveMergedHolidaysToStorage(merged, updateRemoteTs = false) {
   if (!merged) return;
   remoteIrHol = merged;
@@ -329,6 +277,8 @@ function saveMergedHolidaysToStorage(merged, updateRemoteTs = false) {
     localStorage.setItem(REMOTE_IR_HOL_KEY, JSON.stringify(cleanPayload));
     if (Object.keys(cleanEmg).length) {
       localStorage.setItem(EMG_ARCHIVE_KEY, JSON.stringify(cleanEmg));
+    } else {
+      localStorage.removeItem(EMG_ARCHIVE_KEY);
     }
     if (updateRemoteTs) {
       localStorage.setItem(REMOTE_IR_HOL_KEY + "_ts", String(Date.now()));
@@ -412,6 +362,9 @@ async function syncRemoteIrHolidays(force=false){
     if (typeof render === "function") render();
     return true;
   }
+  // All mirrors were older/legacy than the cache: keep the cache and
+  // still stamp the fetch so we do not hammer the mirrors.
+  try { localStorage.setItem(REMOTE_IR_HOL_KEY + "_ts", String(Date.now())); } catch(e) {}
   return false;
 }
 setTimeout(()=>{try{loadBundledLocalHolidays();}catch(e){}}, 50);
@@ -851,7 +804,7 @@ async function detectAndSyncUserCountry(forceDetect = false) {
   if (COUNTRY_CATALOG.some(c => c.code === detectedCode)) {
     cfg.countryCode = detectedCode;
   }
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
   localStorage.setItem("smartcal_country_detected_v1", "1");
   const gNow = new Date();
   await fetchCountryHolidaysForYear(cfg.countryCode, gNow.getFullYear());
@@ -885,7 +838,7 @@ function syncCountrySelectorUI() {
 async function onCountryChange(newCode) {
   cfg.countryCode = newCode || "IR";
   const st = document.getElementById("evSyncStatus"); if (st) st.textContent = "";
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
   const gNow = new Date();
   await fetchCountryHolidaysForYear(cfg.countryCode, gNow.getFullYear());
   syncCountrySelectorUI();
@@ -894,14 +847,14 @@ async function onCountryChange(newCode) {
 
 function toggleWorldDaysFilter() {
   cfg.showWorldDays = !cfg.showWorldDays;
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
   syncCountrySelectorUI();
   render();
 }
 
 function toggleCountryHolFilter() {
   cfg.showCountryHol = !cfg.showCountryHol;
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
   syncCountrySelectorUI();
   render();
 }
@@ -1137,18 +1090,8 @@ const __uaStr = navigator.userAgent || "";
 const __isAppleOS = /iPhone|iPad|iPod|Macintosh/i.test(__uaStr) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const __isAndroidOS = /Android/i.test(__uaStr);
 const __defaultAdaptiveUi = __isAppleOS ? "ios26" : (__isAndroidOS ? "android17" : "classic");
-let cfg=safeStorageJson("cal_cfg_v4",{theme:"auto",color:0,ui:__defaultAdaptiveUi,city:"35.6892,51.3890,تهران",showW:true,showG:true,calType:"jalali",lang:"fa",font:"vazirmatn",firstDay:0,weekends:[6],autoLoc:false,autoSyncCalLang:true,notifCals:["jalali","kurdish","gregorian"]});
-if(!cfg.ui) cfg.ui="ios26";
-if(!cfg.calType || cfg.calType==="hijri") cfg.calType="jalali";
-if(!cfg.lang) cfg.lang="fa";
-if(!cfg.font) cfg.font="vazirmatn";
-if(cfg.firstDay===undefined) cfg.firstDay=0;
-if(!Array.isArray(cfg.weekends)) cfg.weekends=[6];
-if(cfg.autoLoc===undefined) cfg.autoLoc=false;
-if(cfg.autoSyncCalLang===undefined) cfg.autoSyncCalLang=true;
-if(cfg.autoFestive===undefined) cfg.autoFestive=true;
-try{ var __nativeFs = (window.AndroidBridge && AndroidBridge.getFontScale) ? Number(AndroidBridge.getFontScale()) : 0; if(__nativeFs) cfg.fontScale = __nativeFs; else if(!cfg.fontScale) cfg.fontScale = Number(localStorage.getItem("smartcal_font_scale")) || 100; }catch(e){ if(!cfg.fontScale) cfg.fontScale = 100; }
-if(!Array.isArray(cfg.notifCals) || !cfg.notifCals.length) cfg.notifCals=["jalali","kurdish","gregorian"];
+let cfg = loadSettings(localStorage, defaultSettings(__defaultAdaptiveUi),
+  (window.AndroidBridge && AndroidBridge.getFontScale) ? Number(AndroidBridge.getFontScale()) : 0);
 if(cfg.calType==="gregorian"){ vy=now.getFullYear(); vm=now.getMonth()+1; }
 else if(cfg.calType==="kurdish"){ vy=tod.jy+1321; vm=tod.jm; }
 let notes=safeStorageJson("cal_notes_v4",{});
@@ -1161,7 +1104,7 @@ if (cfg.showCountryHol === undefined) cfg.showCountryHol = true;
 function setUiStyle(uiId){
   cfg.ui=uiId;
   cfg.autoFestive=false; // manual choice wins over the auto festive theme
-  localStorage.setItem("cal_cfg_v4",JSON.stringify(cfg));
+  persistCfg();
   applyCfg();
   renderStyleCards();
   if (typeof syncQuickDayNightUI === "function") syncQuickDayNightUI();
@@ -1242,7 +1185,7 @@ window.__citySelectMode = "weather";
 function selectCity(lat,lon,name,province="",exactLocObj=null){
   if (window.__citySelectMode === "prayer") {
     cfg.prayerCity = `${lat},${lon},${name}`;
-    localStorage.setItem("cal_cfg_v4",JSON.stringify(cfg));
+    persistCfg();
     window.__citySelectMode = "weather";
     closeModals();
     if (typeof renderPrayerTimes === "function") renderPrayerTimes();
@@ -1261,7 +1204,7 @@ function selectCity(lat,lon,name,province="",exactLocObj=null){
     const found = [...DEFAULT_CITIES,...customCities].find(c => c.n === name);
     cfg.province = (found && found.p) ? found.p : "";
   }
-  localStorage.setItem("cal_cfg_v4",JSON.stringify(cfg));
+  persistCfg();
   syncCitySelect();
   closeModals();
   render();
@@ -2233,7 +2176,7 @@ function toggleWeekendDay(wd) {
   } else {
     cfg.weekends.push(wd);
   }
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
   renderWeekendChips();
   if (typeof syncCountrySelectorUI === "function") syncCountrySelectorUI();
   render();
@@ -2658,7 +2601,7 @@ async function saveIqairKeySetting() {
   if (!inp) return;
   const key = String(inp.value || "").trim();
   cfg.iqairKey = key;
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
   const [lat, lon, cityName] = String(cfg.city || "35.6892,51.3890,تهران").split(",");
   try { localStorage.removeItem("aqi_cache_" + (cityName || "تهران")); } catch (e) {}
 
@@ -2708,7 +2651,7 @@ async function saveWaqiTokenSetting() {
   if (!inp) return;
   const tok = String(inp.value || "").trim();
   cfg.waqiToken = tok;
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
   const [lat, lon, cityName] = String(cfg.city || "35.6892,51.3890,تهران").split(",");
   try { localStorage.removeItem("aqi_cache_" + (cityName || "تهران")); } catch (e) {}
 
@@ -2780,7 +2723,7 @@ function applyStyleModalControl(field, value) {
   } else if (field === "showW") {
     cfg.showW = !!value;
   }
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
   if (window.AndroidBridge && window.AndroidBridge.syncCalendarAndLangToIcon) {
     try { window.AndroidBridge.syncCalendarAndLangToIcon(cfg.calType || "jalali", cfg.lang || "fa"); } catch (e) {}
   }
@@ -2838,7 +2781,7 @@ function saveSettings(reload=false){
   if (autoLocEl) cfg.autoLoc = autoLocEl.checked;
   const cityEl = document.getElementById("setCity");
   if (cityEl && cityEl.value) cfg.city = cityEl.value;
-  localStorage.setItem("cal_cfg_v4", JSON.stringify(cfg));
+  persistCfg();
   if (window.AndroidBridge && window.AndroidBridge.syncCalendarAndLangToIcon) {
     try { window.AndroidBridge.syncCalendarAndLangToIcon(cfg.calType || "jalali", cfg.lang || "fa"); } catch (e) {}
   }
@@ -3112,7 +3055,7 @@ function runDataCalls(el,calls,e){
     if(name==='$removeShow'){el.classList.remove('show');continue}
     if(name==='$removeParent'){if(el.parentElement)el.parentElement.remove();continue}
     if(name==='$self'){if(e.target===el&&typeof window[cargs[0]]==='function')window[cargs[0]]();continue}
-    if(name==='$cfgChecked'){cfg[cargs[0]]=el.checked;try{localStorage.setItem('cal_cfg_v4',JSON.stringify(cfg))}catch(_){}continue}
+    if(name==='$cfgChecked'){cfg[cargs[0]]=el.checked;try{persistCfg()}catch(_){}continue}
     if(name==='$ifCheckedCall'){if(el.checked&&typeof window[cargs[0]]==='function')window[cargs[0]](cargs[1]);continue}
     if(name==='$enter'){if(e.key==='Enter'&&typeof window[cargs[0]]==='function')window[cargs[0]]();continue}
     if(name==='$enterSpace'){if((e.key==='Enter'||e.key===' ')&&typeof window[cargs[0]]==='function'){e.preventDefault();window[cargs[0]]()}continue}
