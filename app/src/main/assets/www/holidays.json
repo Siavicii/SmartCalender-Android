@@ -2555,6 +2555,30 @@
         ],
         "isHoliday": false,
         "source": "ایسنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس مهدکودک‌ها، پیش‌دبستانی‌ها و مدارس ابتدایی استان تهران",
+        "reason": "آلودگی هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "تهران"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا اجتماعی"
+      },
+      {
+        "title": "اجرای ۲۴ ساعته طرح زوج و فرد از درب منازل در تهران",
+        "reason": "آلودگی هوا",
+        "type": "traffic",
+        "nationwide": false,
+        "scope": "traffic",
+        "cities": [
+          "تهران"
+        ],
+        "isHoliday": false,
+        "source": "فرارو"
       }
     ]
   },
@@ -2566,8 +2590,8 @@
     ],
     "last_time_ir_check": "1405-9-17",
     "last_time_ir_check_ts": 1796721872,
-    "rev": 2,
-    "updated_at": "2026-12-29T23:15:18Z"
+    "rev": 3,
+    "updated_at": "2026-12-30T05:30:34Z"
   },
   "1405": {
     "1-1": [
