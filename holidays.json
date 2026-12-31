@@ -2580,6 +2580,20 @@
         "isHoliday": false,
         "source": "فرارو"
       }
+    ],
+    "1405-10-13": [
+      {
+        "title": "تعطیلی ادارات و مراکز آموزشی شهر کرمان",
+        "reason": "هفتمین سالگرد شهادت سپهبد شهید حاج‌قاسم سلیمانی",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "all",
+        "cities": [
+          "کرمان"
+        ],
+        "isHoliday": true,
+        "source": "باشگاه خبرنگاران"
+      }
     ]
   },
   "_meta": {
@@ -2590,8 +2604,8 @@
     ],
     "last_time_ir_check": "1405-9-17",
     "last_time_ir_check_ts": 1796721872,
-    "rev": 3,
-    "updated_at": "2026-12-30T05:30:34Z"
+    "rev": 4,
+    "updated_at": "2026-12-31T21:14:54Z"
   },
   "1405": {
     "1-1": [
