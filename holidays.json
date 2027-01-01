@@ -2623,6 +2623,58 @@
         ],
         "isHoliday": false,
         "source": "فرارو"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس طارم و کوهین در روز شنبه ۱۲ دی",
+        "reason": "بارش برف، یخبندان و برودت هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "طارم",
+          "کوهین"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
+      },
+      {
+        "title": "غیرحضوری شدن آموزش برخی مدارس گیلان و لغو امتحانات منطقه عمارلو",
+        "reason": "بارش برف، یخبندان و برودت هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "گیلان",
+          "عمارلو",
+          "دیلمان",
+          "تالش"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس استان اردبیل در روز شنبه ۱۲ دی",
+        "reason": "بارش برف و برودت هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "اردبیل"
+        ],
+        "isHoliday": false,
+        "source": "فرارو"
+      },
+      {
+        "title": "تعطیلی کودکستان‌ها و غیرحضوری شدن مدارس ابتدایی استان یزد",
+        "reason": "یخبندان و مدیریت مصرف انرژی",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "یزد"
+        ],
+        "isHoliday": true,
+        "source": "تابناک"
       }
     ],
     "1405-10-13": [
@@ -2648,8 +2700,8 @@
     ],
     "last_time_ir_check": "1405-9-17",
     "last_time_ir_check_ts": 1796721872,
-    "rev": 5,
-    "updated_at": "2027-01-01T14:42:34Z"
+    "rev": 6,
+    "updated_at": "2027-01-01T21:38:11Z"
   },
   "1405": {
     "1-1": [
