@@ -2771,6 +2771,30 @@
         ],
         "isHoliday": false,
         "source": "ایسنا"
+      },
+      {
+        "title": "دورکاری ادارات و غیرحضوری شدن مدارس و دانشگاه‌های استان کرمان",
+        "reason": "شرایط اضطراری و امنیتی",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "کرمان"
+        ],
+        "isHoliday": false,
+        "source": "تابناک"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس و لغو تمامی آزمون‌ها در استان هرمزگان",
+        "reason": "شرایط اضطراری",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "هرمزگان"
+        ],
+        "isHoliday": false,
+        "source": "تابناک"
       }
     ],
     "1405-10-13": [
@@ -2797,6 +2821,232 @@
         ],
         "isHoliday": true,
         "source": "ایسنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس ابتدایی استان گلستان",
+        "reason": "شرایط جوی و برودت هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "گلستان"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
+      },
+      {
+        "title": "دورکاری حداکثر ۵۰ درصد کارکنان ادارات استان سمنان",
+        "reason": "مدیریت مصرف انرژی و شرایط جوی",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "سمنان"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس و لغو تمامی آزمون‌ها در استان هرمزگان",
+        "reason": "شرایط اضطراری",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "هرمزگان"
+        ],
+        "isHoliday": false,
+        "source": "تابناک"
+      }
+    ],
+    "1405-10-14": [
+      {
+        "title": "غیرحضوری شدن مدارس ابتدایی استان گلستان",
+        "reason": "شرایط جوی و برودت هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "گلستان"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
+      },
+      {
+        "title": "دورکاری حداکثر ۵۰ درصد کارکنان ادارات استان سمنان",
+        "reason": "مدیریت مصرف انرژی و شرایط جوی",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "سمنان"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس و لغو تمامی آزمون‌ها در استان هرمزگان",
+        "reason": "شرایط اضطراری",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "هرمزگان"
+        ],
+        "isHoliday": false,
+        "source": "تابناک"
+      }
+    ],
+    "1405-10-15": [
+      {
+        "title": "غیرحضوری شدن مدارس ابتدایی استان گلستان",
+        "reason": "شرایط جوی و برودت هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "گلستان"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
+      },
+      {
+        "title": "دورکاری حداکثر ۵۰ درصد کارکنان ادارات استان سمنان",
+        "reason": "مدیریت مصرف انرژی و شرایط جوی",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "سمنان"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس و لغو تمامی آزمون‌ها در استان هرمزگان",
+        "reason": "شرایط اضطراری",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "هرمزگان"
+        ],
+        "isHoliday": false,
+        "source": "تابناک"
+      }
+    ],
+    "1405-10-16": [
+      {
+        "title": "غیرحضوری شدن مدارس ابتدایی استان گلستان",
+        "reason": "شرایط جوی و برودت هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "گلستان"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
+      },
+      {
+        "title": "دورکاری حداکثر ۵۰ درصد کارکنان ادارات استان سمنان",
+        "reason": "مدیریت مصرف انرژی و شرایط جوی",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "سمنان"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس و لغو تمامی آزمون‌ها در استان هرمزگان",
+        "reason": "شرایط اضطراری",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "هرمزگان"
+        ],
+        "isHoliday": false,
+        "source": "تابناک"
+      }
+    ],
+    "1405-10-17": [
+      {
+        "title": "غیرحضوری شدن مدارس ابتدایی استان گلستان",
+        "reason": "شرایط جوی و برودت هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "گلستان"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
+      },
+      {
+        "title": "دورکاری حداکثر ۵۰ درصد کارکنان ادارات استان سمنان",
+        "reason": "مدیریت مصرف انرژی و شرایط جوی",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "سمنان"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس و لغو تمامی آزمون‌ها در استان هرمزگان",
+        "reason": "شرایط اضطراری",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "هرمزگان"
+        ],
+        "isHoliday": false,
+        "source": "تابناک"
+      }
+    ],
+    "1405-10-18": [
+      {
+        "title": "غیرحضوری شدن مدارس ابتدایی استان گلستان",
+        "reason": "شرایط جوی و برودت هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "گلستان"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
+      },
+      {
+        "title": "دورکاری حداکثر ۵۰ درصد کارکنان ادارات استان سمنان",
+        "reason": "مدیریت مصرف انرژی و شرایط جوی",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "سمنان"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "غیرحضوری شدن مدارس و لغو تمامی آزمون‌ها در استان هرمزگان",
+        "reason": "شرایط اضطراری",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "هرمزگان"
+        ],
+        "isHoliday": false,
+        "source": "تابناک"
       }
     ]
   },
@@ -2808,8 +3058,8 @@
     ],
     "last_time_ir_check": "1405-9-17",
     "last_time_ir_check_ts": 1796721872,
-    "rev": 7,
-    "updated_at": "2027-01-02T05:23:01Z"
+    "rev": 8,
+    "updated_at": "2027-01-02T13:16:37Z"
   },
   "1405": {
     "1-1": [
