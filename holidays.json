@@ -2675,6 +2675,102 @@
         ],
         "isHoliday": true,
         "source": "تابناک"
+      },
+      {
+        "title": "غیرحضوری شدن فعالیت آموزشی مدارس سراسر کشور",
+        "reason": "شرایط جوی و برودت هوا",
+        "type": "remote",
+        "nationwide": true,
+        "scope": "schools",
+        "cities": [
+          "سراسری"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "دورکاری ادارات، دستگاه‌های اجرایی و غیرحضوری شدن مدارس و دانشگاه‌های استان تهران",
+        "reason": "شرایط جوی و برودت هوا",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "تهران"
+        ],
+        "isHoliday": false,
+        "source": "تابناک"
+      },
+      {
+        "title": "دورکاری کارکنان دستگاه‌های اجرایی و ادارات استان آذربایجان‌غربی",
+        "reason": "شرایط جوی",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "آذربایجان‌غربی"
+        ],
+        "isHoliday": false,
+        "source": "خبرآنلاین"
+      },
+      {
+        "title": "دورکاری تمامی حوزه‌های قضایی و واحدهای ستادی استان فارس",
+        "reason": "شرایط جوی",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "فارس"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
+      },
+      {
+        "title": "دورکاری ادارات و غیرحضوری شدن مدارس و مراکز آموزشی استان همدان",
+        "reason": "شرایط جوی",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "همدان"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
+      },
+      {
+        "title": "دورکاری ادارات کل و مناطق آموزش و پرورش سراسر کشور",
+        "reason": "شرایط جوی",
+        "type": "remote",
+        "nationwide": true,
+        "scope": "offices",
+        "cities": [
+          "سراسری"
+        ],
+        "isHoliday": false,
+        "source": "ایرنا"
+      },
+      {
+        "title": "تعطیلی فعالیت رویه کولبری مرزنشینان در مرز تمرچین",
+        "reason": "درخواست مقامات اقلیم کردستان عراق و تعطیلات سال میلادی",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "پیرانشهر"
+        ],
+        "isHoliday": true,
+        "source": "ایسنا"
+      },
+      {
+        "title": "دورکاری ادارات و غیرحضوری شدن مدارس و دانشگاه‌ها در استان بوشهر",
+        "reason": "شرایط جوی",
+        "type": "remote",
+        "nationwide": false,
+        "scope": "schools",
+        "cities": [
+          "بوشهر"
+        ],
+        "isHoliday": false,
+        "source": "ایسنا"
       }
     ],
     "1405-10-13": [
@@ -2689,6 +2785,18 @@
         ],
         "isHoliday": true,
         "source": "باشگاه خبرنگاران"
+      },
+      {
+        "title": "تعطیلی فعالیت رویه کولبری مرزنشینان در مرز تمرچین",
+        "reason": "درخواست مقامات اقلیم کردستان عراق و تعطیلات سال میلادی",
+        "type": "holiday",
+        "nationwide": false,
+        "scope": "offices",
+        "cities": [
+          "پیرانشهر"
+        ],
+        "isHoliday": true,
+        "source": "ایسنا"
       }
     ]
   },
@@ -2700,8 +2808,8 @@
     ],
     "last_time_ir_check": "1405-9-17",
     "last_time_ir_check_ts": 1796721872,
-    "rev": 6,
-    "updated_at": "2027-01-01T21:38:11Z"
+    "rev": 7,
+    "updated_at": "2027-01-02T05:23:01Z"
   },
   "1405": {
     "1-1": [
